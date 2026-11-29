@@ -38,21 +38,25 @@ export function TabBar() {
       <button type="button" onClick={() => { haptic("medium"); nav.sheet("create"); }} className="fill-accent mb-5 flex h-11 items-center justify-center gap-2 rounded-[14px] text-callout font-semibold text-[var(--accent-on)] shadow-[0_10px_24px_-12px_var(--accent)] transition-transform active:scale-[0.98]">
         <Plus size={19} />{tr("Создать")}
       </button>
-      <div role="tablist" aria-orientation="vertical" className="flex flex-col gap-1">
+      <div role="tablist" aria-orientation="vertical" className="flex flex-col gap-1.5">
         {ITEMS.map(({ id, label, icon: Icon }) => {
           const active = id === current;
           const target: Tab = id === "money" ? moneyTab : id;
           return (
-            <button key={id} type="button" role="tab" aria-selected={active} aria-label={label} onClick={() => setTab(active ? tab : target)} className={cn("flex h-11 items-center gap-3 rounded-[13px] px-3 text-callout font-medium transition-colors", active ? "bg-[color-mix(in_srgb,var(--ink)_8%,transparent)] text-ink" : "text-ink-2 hover:bg-[color-mix(in_srgb,var(--ink)_5%,transparent)]")}>
-              <Icon size={21} weight={active ? "fill" : "regular"} className={active ? "text-accent-ink" : undefined} />
+            <button key={id} type="button" role="tab" aria-selected={active} aria-label={label} onClick={() => setTab(active ? tab : target)} className={cn("flex h-11 items-center gap-3 rounded-full px-3.5 text-callout font-medium transition-colors", active ? "bg-[var(--ink)] text-[var(--bg)] shadow-[0_6px_18px_-10px_rgba(0,0,0,0.45)]" : "text-ink-2 hover:bg-[color-mix(in_srgb,var(--ink)_5%,transparent)] hover:text-ink")}>
+              <Icon size={20} weight={active ? "fill" : "regular"} className={active ? "text-[var(--bg)]" : undefined} />
               {label}
             </button>
           );
         })}
       </div>
-      <button type="button" onClick={() => nav.sheet("search")} className="mt-auto flex h-11 items-center gap-3 rounded-[13px] px-3 text-callout text-ink-2 hover:bg-[color-mix(in_srgb,var(--ink)_5%,transparent)]">
-        <Search size={20} />{tr("Поиск")}
-      </button>
+      <div className="mt-auto pt-4 hairline-t">
+        <button type="button" onClick={() => nav.sheet("search")} className="tile flex h-11 w-full items-center gap-2.5 rounded-full px-3.5 text-subhead text-ink-2 transition-colors hover:text-ink">
+          <Search size={18} />
+          <span className="flex-1 text-left">{tr("Поиск")}</span>
+          <kbd className="rounded-md bg-[color-mix(in_srgb,var(--ink)_8%,transparent)] px-1.5 py-0.5 font-sans text-[11px] font-medium text-ink-3">⌘K</kbd>
+        </button>
+      </div>
     </aside>
     <nav aria-label={tr("Разделы")} className="desk-hide pointer-events-none fixed inset-x-0 z-40 px-3 max-[389px]:px-2" style={{ bottom: "var(--tabbar-bottom)" }}>
       <motion.div

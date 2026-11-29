@@ -58,7 +58,7 @@ export function BalanceHero({ children }: { children?: ReactNode }) {
 
   return (
     <div role="region" aria-roledescription={tr("карусель")} aria-label={tr("Кошельки")}>
-      <div className={cn("relative isolate -mt-[calc(var(--safe-top)+52px)] flex min-h-[calc(var(--safe-top)+clamp(352px,45svh,410px))] flex-col overflow-hidden bg-[#7b121d] pt-[calc(var(--safe-top)+73px)]", light ? "text-[#16140F]" : "text-white")}>
+      <div className={cn("relative isolate -mt-[calc(var(--safe-top)+52px)] flex min-h-[calc(var(--safe-top)+clamp(352px,45svh,410px))] flex-col overflow-hidden bg-[#7b121d] pt-[calc(var(--safe-top)+73px)] lg:mx-5 lg:mt-0 lg:min-h-[280px] lg:rounded-[28px] lg:pt-7 lg:shadow-[0_24px_56px_-28px_rgba(0,0,0,0.65)]", light ? "text-[#16140F]" : "text-white")}>
         <AnimatePresence initial={false} mode="sync">
           <motion.div
             key={card?.key ?? "none"}
@@ -80,7 +80,7 @@ export function BalanceHero({ children }: { children?: ReactNode }) {
         </AnimatePresence>
 
         <motion.div
-          className="relative flex flex-1 touch-pan-y flex-col justify-center px-6 pb-[78px]"
+          className="relative flex flex-1 touch-pan-y flex-col justify-center px-6 pb-[78px] lg:px-7 lg:pb-12"
           drag={cards.length > 1 ? "x" : false}
           dragConstraints={{ left: 0, right: 0 }}
           dragElastic={animateCard ? 0.2 : 0}
@@ -149,7 +149,7 @@ export function BalanceHero({ children }: { children?: ReactNode }) {
         </motion.div>
 
         {cards.length > 1 && (
-          <div className="absolute inset-x-0 bottom-[46px] flex justify-center gap-[5px]" aria-hidden="true">
+          <div className="absolute inset-x-0 bottom-[46px] flex justify-center gap-[5px] lg:bottom-5" aria-hidden="true">
             {cards.map((c, k) => (
               <motion.span key={c.key} className={cn("h-[5px] rounded-full", k === i ? (light ? "bg-[#16140F]" : "bg-white") : light ? "bg-[#16140F]/35" : "bg-white/45")} animate={{ width: k === i ? 20 : 5 }} transition={animateCard ? spring.snappy : { duration: 0 }} />
             ))}
@@ -157,8 +157,8 @@ export function BalanceHero({ children }: { children?: ReactNode }) {
         )}
       </div>
 
-      {/* the sheet that rises over the colour */}
-      <div className="home-bento relative -mt-8 rounded-t-[32px] bg-[var(--bg)] pt-4">{children}</div>
+      {/* the sheet that rises over the colour on mobile/tablet; clean bento grid on desktop */}
+      <div className="home-bento relative -mt-8 rounded-t-[32px] bg-[var(--bg)] pt-4 lg:mt-4 lg:rounded-none lg:pt-0">{children}</div>
     </div>
   );
 }
