@@ -516,12 +516,15 @@ test("цель: «а если откладывать больше» показы
   await onView.getByRole("button", { name: /Открыть цель/ }).click();
   const panel = onView.getByRole("region", { name: "А если откладывать больше?" });
   await expect(panel).toContainText("Сейчас вы откладываете");
+  const remainingRow = onView.getByText("Осталось накопить").locator("../..");
+  const remainingBefore = (await remainingRow.textContent()) ?? "";
+  expect(remainingBefore).toMatch(/\d/);
   const before = await panel.textContent();
   await panel.getByRole("button", { name: /^\+/ }).last().click();
   await expect(panel).toContainText("раньше, чем при текущем темпе");
   expect(await panel.textContent()).not.toEqual(before);
   // nothing was saved: the goal still shows the same amount
-  await expect(onView).toContainText("195 000");
+  await expect(remainingRow).toHaveText(remainingBefore);
 });
 
 /* ---------------- a salary that comes in pieces ---------------- */
