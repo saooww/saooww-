@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { Pause, Play, Plus, Repeat, SkipForward, Trash2, Zap } from "../../ui/glyphs";
 import { cn } from "../../lib/cn";
 import { addDays, capitalize, formatDate, formatRelative, todayKey } from "../../lib/dates";
-import { activeWallets } from "../../lib/finance";
+import { activeWallets, toBase } from "../../lib/finance";
 import { haptic } from "../../lib/haptics";
 import { amountToInput, formatMoney, parseAmount } from "../../lib/money";
 import { anchorOf, freqLabel, freqShort, monthlyEquivalent } from "../../lib/recurrence";
@@ -23,8 +23,11 @@ export function SubscriptionsScreen() {
   const recurring = useData((s) => s.recurring);
   const wallets = useData((s) => s.wallets);
   const cats = useCategoryMap();
-  const base = useData((s) => s.settings.baseCurrency);
-  const defaultWalletId = useData((s) => s.settings.defaultWalletId);
+  const settings = useData((s) => s.settings);
+  const base = settings.baseCurrency;
+  const defaultWalletId = settings.defaultWalletId;
+  const walletCur = (id: ID) => wallets.find((x) => x.id === id)?.currency ?? base;
+  const monthlyBase = (r: Recurring) => toBase(monthlyEquivalent(r), walletCur(r.walletId), settings) ?? 0;
 
   const groups = useMemo(() => {
     const sorted = [...recurring].sort((a, b) => Number(b.active) - Number(a.active) || (a.nextDate < b.nextDate ? -1 : 1));
@@ -36,10 +39,10 @@ export function SubscriptionsScreen() {
     };
   }, [recurring]);
 
-  const monthlySubs = groups.subs.filter((r) => r.active).reduce((s, r) => s + monthlyEquivalent(r), 0);
-  const monthlyAll = recurring.filter((r) => r.active && r.kind === "expense").reduce((s, r) => s + monthlyEquivalent(r), 0);
+  const monthlySubs = groups.subs.filter((r) => r.active).reduce((s, r) => s + monthlyBase(r), 0);
+  const monthlyAll = recurring.filter((r) => r.active && r.kind === "expense").reduce((s, r) => s + monthlyBase(r), 0);
   const unused = groups.subs.filter((r) => r.active && (r.usage === "never" || r.usage === "rarely"));
-  const unusedYear = unused.reduce((s, r) => s + monthlyEquivalent(r) * 12, 0);
+  const unusedYear = unused.reduce((s, r) => s + monthlyBase(r) * 12, 0);
 
   const row = (r: Recurring) => {
     const w = wallets.find((x) => x.id === r.walletId);
@@ -98,7 +101,7 @@ export function SubscriptionsScreen() {
             <div className="mx-4 mt-3 flex items-start gap-3 rounded-lg border border-line-strong px-4 py-3">
               <Zap size={18} className="mt-0.5 shrink-0 text-warning" />
               <p className="text-subhead">
-                {unused.length === 1 ? `«${unused[0].title}»` : tr("{0} подписки", unused.length)}{" "}{tr("вы почти не используете. Отмена сэкономит")}{" "}<span className="font-semibold">{formatMoney(unusedYear)}</span>{" "}{tr("в год.")}</p>
+                {unused.length === 1 ? `«${unused[0].title}»` : tr("{0} подписки", unused.length)}{" "}{tr("вы почти не используете. Отмена сэкономит")}{" "}<span className="font-semibold">{formatMoney(unusedYear, { currency: base })}</span>{" "}{tr("в год.")}</p>
             </div>
           )}
 

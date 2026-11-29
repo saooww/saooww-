@@ -1,20 +1,45 @@
-import { addDays, addMonths, dayOf, monthsBetween, monthTitle, type DayKey } from "./dates";
-import { balanceSeries, type GoalInfo } from "./finance";
+import { addDays, addMonths, dayOf, eachDay, monthsBetween, monthTitle, type DayKey } from "./dates";
+import { walletEffects, type GoalInfo } from "./finance";
 import { formatMoney, type Minor } from "./money";
 import type { AppData, Goal, ID, Transaction } from "../store/types";
 import { tr } from "../i18n/i18n";
 
-/** How much the goal grew per month over the last 90 days (can be ≤ 0). */
+/** Native-currency daily balance series for a single wallet (never mixed with baseCurrency). */
+function walletNativeSeries(data: AppData, balances: Record<ID, Minor>, walletId: ID, from: DayKey, to: DayKey): Array<{ day: DayKey; value: Minor }> {
+  const wallet = data.wallets.find((w) => w.id === walletId);
+  if (!wallet) return [{ day: to, value: 0 }];
+  const deltaByDay = new Map<DayKey, Minor>();
+  let futureDelta = 0;
+  for (const tx of data.transactions) {
+    const d = dayOf(tx.date);
+    for (const [id, delta] of walletEffects(tx)) {
+      if (id !== walletId) continue;
+      if (d > to) futureDelta += delta;
+      else if (d > from) deltaByDay.set(d, (deltaByDay.get(d) ?? 0) + delta);
+    }
+  }
+  const endVal = (balances[walletId] ?? 0) - futureDelta;
+  const days = eachDay(from, to);
+  const out: Array<{ day: DayKey; value: Minor }> = new Array(days.length);
+  let cur = endVal;
+  for (let i = days.length - 1; i >= 0; i--) {
+    out[i] = { day: days[i], value: cur };
+    cur -= deltaByDay.get(days[i]) ?? 0;
+  }
+  return out;
+}
+
+/** How much the goal grew per month over the last 90 days (can be ≤ 0), in the goal's currency. */
 export function goalPace(goal: Goal, data: AppData, balances: Record<ID, Minor>, today: DayKey): Minor {
   const from = addDays(today, -90);
   if (goal.walletId) {
-    const s = balanceSeries(data, balances, new Set([goal.walletId]), from, today);
-    return s.length > 1 ? (s[s.length - 1].value - s[0].value) / 3 : 0;
+    const s = walletNativeSeries(data, balances, goal.walletId, from, today);
+    return s.length > 1 ? Math.round((s[s.length - 1].value - s[0].value) / 3) : 0;
   }
   const net = data.transactions
-    .filter((t: Transaction) => t.goalId === goal.id && dayOf(t.date) >= from)
+    .filter((t: Transaction) => t.goalId === goal.id && dayOf(t.date) >= from && dayOf(t.date) <= today)
     .reduce((acc, t) => acc + (t.flow === "out" ? t.amount : -t.amount), 0);
-  return net / 3;
+  return Math.round(net / 3);
 }
 
 export type GoalStatus =
@@ -58,7 +83,7 @@ export function goalStatusText(s: GoalStatus, currency: string): { text: string;
 /** What was saved for the goal, day by day: the line the pace chart draws. */
 export function goalHistory(goal: Goal, data: AppData, balances: Record<ID, Minor>, today: DayKey): Array<{ day: DayKey; value: Minor }> {
   const floor = addDays(today, -150);
-  if (goal.walletId) return balanceSeries(data, balances, new Set([goal.walletId]), floor, today);
+  if (goal.walletId) return walletNativeSeries(data, balances, goal.walletId, floor, today);
   const txs = data.transactions.filter((t: Transaction) => t.goalId === goal.id).sort((a, b) => (a.date < b.date ? -1 : 1));
   if (!txs.length) return [{ day: today, value: 0 }];
   let run = 0;

@@ -156,12 +156,13 @@ function Main({ formatKey }: { formatKey: string }) {
 
   /* regular payments that came due */
   useEffect(() => {
+    if (locked) return;
     const created = useData.getState().processRecurring(today);
     useData.getState().rollPlans(today);
     if (created.length) {
       nav.toast(tr("Записано {0}", pluralN(created.length, ["регулярная операция", "регулярные операции", "регулярных операций"])), { tone: "positive" });
     }
-  }, [today]);
+  }, [today, locked]);
 
   /* keep sheets above the on-screen keyboard */
   useEffect(() => {
@@ -181,13 +182,17 @@ function Main({ formatKey }: { formatKey: string }) {
 
   return (
     <>
-      <div className="app-canvas app-main fixed inset-0 overflow-hidden" key={formatKey}>
-        {TABS.map((t) => (visited.has(t) ? <TabLayer key={t} tab={t} active={t === tab} /> : null))}
-      </div>
-      <TabBar />
-      <SheetHost />
-      <MonthStoryLayer />
-      <Splash />
+      {!locked && (
+        <>
+          <div className="app-canvas app-main fixed inset-0 overflow-hidden" key={formatKey}>
+            {TABS.map((t) => (visited.has(t) ? <TabLayer key={t} tab={t} active={t === tab} /> : null))}
+          </div>
+          <TabBar />
+          <SheetHost />
+          <MonthStoryLayer />
+          <Splash />
+        </>
+      )}
       <LockLayer />
     </>
   );

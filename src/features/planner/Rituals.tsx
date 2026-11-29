@@ -6,6 +6,7 @@ import { addDays, formatDate, pluralN, type DayKey } from "../../lib/dates";
 import { haptic } from "../../lib/haptics";
 import { parseTask } from "../../lib/quickParse";
 import { compareByDue, compareTasks, dayPlan, doneStreak, dueLabel, isInbox, projectName, quickDate } from "../../lib/tasks";
+import { photoIdsOf, textToHtml } from "../../lib/richText";
 import { useToday } from "../../store/hooks";
 import { useData } from "../../store/store";
 import type { ID, Task } from "../../store/types";
@@ -345,9 +346,17 @@ export function ReviewDaySheet() {
 
   const finish = () => {
     const st = useData.getState();
-    if (text.trim() !== (journal?.body ?? "").trim()) {
+    const trimmed = text.trim();
+    if (trimmed !== (journal?.body ?? "").trim()) {
       const id = st.journalNote(today);
-      st.updateNote(id, { body: text.trim() });
+      const existing = st.notes.find((n) => n.id === id);
+      const photos = existing?.html ? photoIdsOf(existing.html) : [];
+      if (photos.length) {
+        const figures = photos.map((pid) => `<figure data-photo="${pid}"></figure>`).join("");
+        st.updateNote(id, { body: trimmed, html: `${textToHtml(trimmed)}${figures}` });
+      } else {
+        st.updateNote(id, { body: trimmed });
+      }
     }
     st.updateSettings({ dayReviewedOn: today });
     haptic("success");

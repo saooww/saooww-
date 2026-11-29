@@ -1,4 +1,4 @@
-import { memo, type ReactNode } from "react";
+import { memo, useId, type ReactNode } from "react";
 import { motion, useMotionValue, useTransform, type MotionValue } from "framer-motion";
 import { Eye, EyeOff, type LucideIcon } from "./glyphs";
 import { cn } from "../lib/cn";
@@ -68,17 +68,19 @@ export const Sail = memo(function Sail({ color }: { color: string }) {
 
 /** A metal contact chip and the contactless sign, as on a real card. */
 function CardChip({ light }: { light: boolean }) {
+  const uid = useId().replace(/:/g, "");
+  const gradId = `chip-metal-${uid}`;
   return (
     <span className="flex items-center gap-1.5" aria-hidden="true">
       <svg width="26" height="20" viewBox="0 0 26 20">
         <defs>
-          <linearGradient id="chip-metal" x1="0" y1="0" x2="1" y2="1">
+          <linearGradient id={gradId} x1="0" y1="0" x2="1" y2="1">
             <stop offset="0" stopColor="#f1e4c3" />
             <stop offset="0.5" stopColor="#c9b07a" />
             <stop offset="1" stopColor="#e9d7a8" />
           </linearGradient>
         </defs>
-        <rect x="0.5" y="0.5" width="25" height="19" rx="4.5" fill="url(#chip-metal)" stroke="rgba(0,0,0,0.25)" strokeWidth="0.6" />
+        <rect x="0.5" y="0.5" width="25" height="19" rx="4.5" fill={`url(#${gradId})`} stroke="rgba(0,0,0,0.25)" strokeWidth="0.6" />
         <path d="M9 0.5v19M17 0.5v19M0.5 7h8.5M17 7h8.5M0.5 13h8.5M17 13h8.5M9 10h8" stroke="rgba(90,70,30,0.45)" strokeWidth="0.8" fill="none" />
       </svg>
       <svg width="12" height="16" viewBox="0 0 12 16" fill="none" stroke={light ? "rgba(0,0,0,0.55)" : "rgba(255,255,255,0.8)"} strokeWidth="1.4" strokeLinecap="round">
@@ -103,21 +105,25 @@ const Waves = memo(function Waves({ color }: { color: string }) {
 
 /** A dot grid fading in from the right. */
 const Dots = memo(function Dots({ color }: { color: string }) {
+  const uid = useId().replace(/:/g, "");
+  const patId = `card-dots-${uid}`;
+  const fadeId = `card-dots-fade-${uid}`;
+  const maskId = `card-dots-mask-${uid}`;
   return (
     <svg className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden="true">
       <defs>
-        <pattern id="card-dots" width="12" height="12" patternUnits="userSpaceOnUse">
+        <pattern id={patId} width="12" height="12" patternUnits="userSpaceOnUse">
           <circle cx="2" cy="2" r="1.1" fill={color} />
         </pattern>
-        <linearGradient id="card-dots-fade" x1="0" x2="1">
+        <linearGradient id={fadeId} x1="0" x2="1">
           <stop offset="0.35" stopColor="#fff" stopOpacity="0" />
           <stop offset="1" stopColor="#fff" stopOpacity="1" />
         </linearGradient>
-        <mask id="card-dots-mask">
-          <rect width="100%" height="100%" fill="url(#card-dots-fade)" />
+        <mask id={maskId}>
+          <rect width="100%" height="100%" fill={`url(#${fadeId})`} />
         </mask>
       </defs>
-      <rect width="100%" height="100%" fill="url(#card-dots)" mask="url(#card-dots-mask)" />
+      <rect width="100%" height="100%" fill={`url(#${patId})`} mask={`url(#${maskId})`} />
     </svg>
   );
 });

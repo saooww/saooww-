@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { entriesBetween, sleepStats } from "../../lib/sleep";
 import { CalendarDays, Moon, Palette, FlaskConical, Gauge, HandCoins, Repeat, Search, Settings, Shapes, Target } from "../../ui/glyphs";
 import { budgetStates } from "../../lib/insights";
-import { goalInfo, goalSaved } from "../../lib/finance";
+import { goalInfo, goalSaved, toBase } from "../../lib/finance";
 import { debtPeople } from "../../lib/debts";
 import { formatMoney } from "../../lib/money";
 import { monthlyEquivalent } from "../../lib/recurrence";
@@ -37,11 +37,15 @@ export function MoreScreen() {
     const over = budgets.filter((b) => b.level === "over").length;
     const near = budgets.filter((b) => b.level === "near").length;
     const subs = data.recurring.filter((r) => r.active && r.kind === "expense");
-    const monthly = subs.reduce((acc, r) => acc + monthlyEquivalent(r), 0);
+    const base = data.settings.baseCurrency;
+    const monthly = subs.reduce((acc, r) => {
+      const cur = data.wallets.find((w) => w.id === r.walletId)?.currency ?? base;
+      return acc + (toBase(monthlyEquivalent(r), cur, data.settings) ?? 0);
+    }, 0);
     const people = debtPeople(data.debts, data.transactions, today).filter((p) => !p.closed);
     const debts = people;
-    const owedToMe = people.reduce((a, p) => a + p.toMe, 0);
-    const iOwe = people.reduce((a, p) => a + p.fromMe, 0);
+    const owedToMe = people.reduce((a, p) => a + (toBase(p.toMe, p.currency, data.settings) ?? 0), 0);
+    const iOwe = people.reduce((a, p) => a + (toBase(p.fromMe, p.currency, data.settings) ?? 0), 0);
     const plans = data.plans.filter((p) => p.status === "planned" && p.date >= today).length;
     return { goals: goals.length, goalProgress, budgets: budgets.length, over, near, monthly, subs: subs.length, owedToMe, iOwe, debtCount: debts.length, plans };
   }, [data, entries, balances, env, today]);
@@ -90,7 +94,7 @@ export function MoreScreen() {
             {
               icon: HandCoins,
               title: tr("Долги"),
-              sub: s.debtCount ? [s.owedToMe ? tr("вам {0}", formatMoney(s.owedToMe)) : "", s.iOwe ? tr("вы {0}", formatMoney(s.iOwe)) : ""].filter(Boolean).join(" · ") : tr("Кто кому и сколько"),
+              sub: s.debtCount ? [s.owedToMe ? tr("вам {0}", formatMoney(s.owedToMe, { currency: data.settings.baseCurrency })) : "", s.iOwe ? tr("вы {0}", formatMoney(s.iOwe, { currency: data.settings.baseCurrency })) : ""].filter(Boolean).join(" · ") : tr("Кто кому и сколько"),
               tone: "",
               go: () => nav.push("debts")
             },
@@ -102,11 +106,11 @@ export function MoreScreen() {
               go: () => nav.push("budgets")
             },
             { icon: Moon, title: tr("Сон"), sub: sleepSub, tone: "", go: () => nav.push("sleep") },
-            { icon: Repeat, title: tr("Подписки"), sub: s.subs ? tr("{0} в месяц", formatMoney(s.monthly)) : tr("Регулярные списания"), tone: "", go: () => nav.push("subscriptions") },
+            { icon: Repeat, title: tr("Подписки"), sub: s.subs ? tr("{0} в месяц", formatMoney(s.monthly, { currency: data.settings.baseCurrency })) : tr("Регулярные списания"), tone: "", go: () => nav.push("subscriptions") },
             { icon: CalendarDays, title: tr("Планы"), sub: s.plans ? pluralN(s.plans, ["операция", "операции", "операций"]) : tr("Покупки и прогноз"), tone: "", go: () => nav.push("plans") },
             { icon: Shapes, title: tr("Категории"), sub: tr("{0} штук", data.categories.filter((c) => !c.archived).length), tone: "", go: () => nav.push("categories") }
           ].map((t) => (
-            <button key={t.title} type="button" onClick={t.go} className="panel relative flex h-[116px] flex-col justify-between rounded-[22px] p-3.5 text-left active:opacity-80">
+            <button key={t.title} type="button" onClick={t.go} className="panel relative flex min-h-[116px] flex-col justify-between rounded-[22px] p-3.5 text-left active:opacity-80">
               <span className="tile grid h-10 w-10 place-items-center rounded-[14px] text-ink">
                 <t.icon size={21} />
               </span>

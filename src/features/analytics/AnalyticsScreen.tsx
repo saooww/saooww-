@@ -429,7 +429,7 @@ export function AnalyticsScreen() {
                   {!capShown && (
                     <span className={cn("text-footnote font-medium tnum", capDelta >= 0 ? "text-positive" : "text-negative")}>
                       {capDelta >= 0 ? "+" : "−"}
-                      {formatMoney(Math.abs(capDelta))}
+                      {formatMoney(Math.abs(capDelta), { currency: base })}
                     </span>
                   )}
                 </div>
@@ -550,7 +550,7 @@ export function AnalyticsScreen() {
                 <div className="mt-3 flex flex-col gap-1.5 text-subhead text-ink-2">
                   {hab.peakWeekday !== null && <p>{tr("Больше всего тратите по")}{" "}{WEEKDAYS_ACC[hab.peakWeekday]}.</p>}
                   {hab.topNote && (
-                    <p>{tr("Чаще всего — «")}{hab.topNote.label}»: {pluralN(hab.topNote.count, ["раз", "раза", "раз"])}{tr(", всего")}{" "}{formatMoney(hab.topNote.total)}.
+                    <p>{tr("Чаще всего — «")}{hab.topNote.label}»: {pluralN(hab.topNote.count, ["раз", "раза", "раз"])}{tr(", всего")}{" "}{formatMoney(hab.topNote.total, { currency: base })}.
                     </p>
                   )}
                 </div>

@@ -1,5 +1,5 @@
-import { diffDays, endOfMonth, startOfMonth, type DayKey } from "./dates";
-import { scheduledBetween } from "./analytics";
+import { addDays, diffDays, endOfMonth, startOfMonth, type DayKey } from "./dates";
+import { pendingPlans, scheduledBetween } from "./analytics";
 import { rateOf, totalWallets, type LedgerEntry } from "./finance";
 import type { Minor } from "./money";
 import type { AppData, ID } from "../store/types";
@@ -57,17 +57,20 @@ export function safeToSpend(data: AppData, balances: Record<ID, Minor>, entries:
     } else spentBeforeToday += e.base;
   }
 
-  // Plans due today that haven't happened yet still count; regular payments
-  // due today were already posted when the app opened.
+  // Plans due today or overdue that haven't happened yet still count; regular
+  // payments due today were already posted when the app opened.
   const sch = scheduledBetween(data, today, mTo);
-  const pool = available + spentTodayEveryday + sch.income - sch.expense;
+  const overdue = pendingPlans(data, addDays(today, -1));
+  const overdueIn = overdue.filter((i) => i.kind === "income").reduce((s, i) => s + i.amount, 0);
+  const overdueOut = overdue.filter((i) => i.kind === "expense").reduce((s, i) => s + i.amount, 0);
+  const pool = available + spentTodayEveryday + sch.income + overdueIn - sch.expense - overdueOut;
   const cashAllowance = Math.floor(pool / daysLeft);
 
   let allowance = cashAllowance;
   let basis: SafeToSpend["basis"] = "cash";
   const overall = data.budgets.find((b) => b.categoryId === null);
   if (overall) {
-    const scheduledSpend = scheduledBetween(data, today, mTo, false).expense;
+    const scheduledSpend = scheduledBetween(data, today, mTo, false).expense + overdueOut;
     const budgetAllowance = Math.floor((overall.limit - spentBeforeToday - scheduledSpend) / daysLeft);
     if (budgetAllowance < cashAllowance) {
       allowance = budgetAllowance;
@@ -76,6 +79,6 @@ export function safeToSpend(data: AppData, balances: Record<ID, Minor>, entries:
   }
   allowance = Math.floor(allowance / 100) * 100;
   const spent = basis === "budget" ? spentToday : spentTodayEveryday;
-  return { today: allowance - spent, allowance, spentToday: spent, daysLeft, obligations: sch.expense, basis };
+  return { today: allowance - spent, allowance, spentToday: spent, daysLeft, obligations: sch.expense + overdueOut, basis };
 }
 

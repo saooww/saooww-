@@ -12,6 +12,30 @@ import { tr } from "../../i18n/i18n";
 
 const MAX_TRIES = 5;
 const COOLDOWN_S = 30;
+const LOCK_STATE_KEY = "ardessa-lock-state";
+
+function readLockState(): { tries: number; waitUntil: number } {
+  try {
+    const raw = localStorage.getItem(LOCK_STATE_KEY);
+    if (!raw) return { tries: 0, waitUntil: 0 };
+    const p = JSON.parse(raw) as { tries?: unknown; waitUntil?: unknown };
+    return {
+      tries: typeof p.tries === "number" && Number.isFinite(p.tries) ? Math.max(0, Math.floor(p.tries)) : 0,
+      waitUntil: typeof p.waitUntil === "number" && Number.isFinite(p.waitUntil) ? p.waitUntil : 0
+    };
+  } catch {
+    return { tries: 0, waitUntil: 0 };
+  }
+}
+
+function writeLockState(tries: number, waitUntil: number) {
+  try {
+    if (tries === 0 && waitUntil <= Date.now()) localStorage.removeItem(LOCK_STATE_KEY);
+    else localStorage.setItem(LOCK_STATE_KEY, JSON.stringify({ tries, waitUntil }));
+  } catch {
+    /* ignore */
+  }
+}
 
 export function LockLayer() {
   const locked = useUI((s) => s.locked);
@@ -21,13 +45,15 @@ export function LockLayer() {
 function LockScreen() {
   const settings = useData((s) => s.settings);
   const [bio, setBio] = useState(false);
-  const [tries, setTries] = useState(0);
-  const [waitUntil, setWaitUntil] = useState(0);
+  const initialLock = useRef(readLockState()).current;
+  const [tries, setTries] = useState(initialLock.tries);
+  const [waitUntil, setWaitUntil] = useState(initialLock.waitUntil);
   const [now, setNow] = useState(Date.now());
   const [forgot, setForgot] = useState(false);
   const autoTried = useRef(false);
 
   const unlock = () => {
+    writeLockState(0, 0);
     haptic("success");
     useUI.setState({ locked: false });
   };
@@ -70,22 +96,30 @@ function LockScreen() {
   const left = Math.ceil((waitUntil - now) / 1000);
 
   const check = async (pin: string) => {
-    if (!settings.lockPinHash || !settings.lockSalt) return true;
+    if (!settings.lockPinHash || !settings.lockSalt) {
+      unlock();
+      return true;
+    }
     if ((await hashPin(pin, settings.lockSalt)) === settings.lockPinHash) {
       unlock();
       return true;
     }
     const n = tries + 1;
-    setTries(n);
     if (n >= MAX_TRIES) {
+      const until = Date.now() + COOLDOWN_S * 1000;
       setTries(0);
-      setWaitUntil(Date.now() + COOLDOWN_S * 1000);
+      setWaitUntil(until);
       setNow(Date.now());
+      writeLockState(0, until);
+    } else {
+      setTries(n);
+      writeLockState(n, waitUntil);
     }
     return false;
   };
 
   const reset = async () => {
+    writeLockState(0, 0);
     await wipeDevice();
     const fresh = freshData("empty");
     useData.getState().replaceAll(fresh);

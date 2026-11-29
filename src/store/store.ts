@@ -167,18 +167,18 @@ const useDataStore = create<DataState>()(
       },
 
       updateTransaction(id, patch) {
+        const prevPlanId = get().transactions.find((t) => t.id === id)?.planId;
         set((s) => ({ transactions: mapById(s.transactions, id, { ...patch, updatedAt: nowISO() }) }));
         // a part of an expected income was edited: the plan is done only while the parts add up to the whole
-        const planId = get().transactions.find((t) => t.id === id)?.planId;
-        if (planId) get().syncPlan(planId);
+        const nextPlanId = get().transactions.find((t) => t.id === id)?.planId;
+        if (prevPlanId) get().syncPlan(prevPlanId);
+        if (nextPlanId && nextPlanId !== prevPlanId) get().syncPlan(nextPlanId);
       },
 
       deleteTransaction(id) {
-        set((s) => {
-          const tx = s.transactions.find((t) => t.id === id);
-          const plans = tx?.planId ? s.plans.map((p) => (p.id === tx.planId ? { ...p, status: "planned" as const, txId: undefined } : p)) : s.plans;
-          return { transactions: s.transactions.filter((t) => t.id !== id), plans };
-        });
+        const planId = get().transactions.find((t) => t.id === id)?.planId;
+        set((s) => ({ transactions: s.transactions.filter((t) => t.id !== id) }));
+        if (planId) get().syncPlan(planId);
       },
 
       /* ---------------- wallets ---------------- */
@@ -199,8 +199,9 @@ const useDataStore = create<DataState>()(
 
       setWalletBalance(id, balance) {
         const s = get();
+        if (!s.wallets.some((w) => w.id === id) || !Number.isFinite(balance)) return;
         const current = computeBalances(s.wallets, s.transactions)[id] ?? 0;
-        const delta = balance - current;
+        const delta = Math.round(balance) - current;
         if (!delta) return;
         get().addTransaction({
           kind: "adjustment",
@@ -213,6 +214,7 @@ const useDataStore = create<DataState>()(
       },
 
       deleteWallet(id) {
+        const affectedPlans = new Set<ID>();
         set((s) => {
           const name = s.wallets.find((w) => w.id === id)?.name ?? tr("кошелёк");
           const transactions: Transaction[] = [];
@@ -236,6 +238,7 @@ const useDataStore = create<DataState>()(
               continue;
             }
             // income / expense / adjustment of this wallet go with it
+            if (t.planId) affectedPlans.add(t.planId);
           }
           const wallets = s.wallets.filter((w) => w.id !== id);
           return {
@@ -248,6 +251,7 @@ const useDataStore = create<DataState>()(
             settings: s.settings.defaultWalletId === id ? { ...s.settings, defaultWalletId: wallets.find((w) => !w.archived)?.id } : s.settings
           };
         });
+        for (const pid of affectedPlans) get().syncPlan(pid);
       },
 
       moveWallet(id, dir) {
