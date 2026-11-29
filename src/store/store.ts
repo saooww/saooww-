@@ -328,16 +328,31 @@ const useDataStore = create<DataState>()(
       },
 
       moveGoalMoney(goalId, walletId, amount, direction, date) {
-        const goal = get().goals.find((g) => g.id === goalId);
-        if (!goal || amount <= 0) return;
+        const s = get();
+        const goal = s.goals.find((g) => g.id === goalId);
+        if (!goal || !Number.isFinite(amount) || amount <= 0) return;
+        const intAmount = Math.round(amount);
+        if (intAmount <= 0) return;
         if (goal.walletId) {
           // Linked goal: money moves between wallets.
           if (walletId === goal.walletId) return;
+          const fromId = direction === "deposit" ? walletId : goal.walletId;
+          const toId = direction === "deposit" ? goal.walletId : walletId;
+          const fromW = s.wallets.find((w) => w.id === fromId);
+          const toW = s.wallets.find((w) => w.id === toId);
+          if (!fromW || !toW) return;
+          let toAmount: Minor | undefined;
+          if (fromW.currency !== toW.currency) {
+            const converted = crossAmount(intAmount, fromW.currency, toW.currency, s.settings);
+            if (converted === null) return;
+            toAmount = converted;
+          }
           get().addTransaction({
             kind: "transfer",
-            amount,
-            walletId: direction === "deposit" ? walletId : goal.walletId,
-            toWalletId: direction === "deposit" ? goal.walletId : walletId,
+            amount: intAmount,
+            toAmount,
+            walletId: fromId,
+            toWalletId: toId,
             goalId,
             note: goal.name,
             date: date ?? nowISO()
@@ -346,7 +361,7 @@ const useDataStore = create<DataState>()(
         }
         get().addTransaction({
           kind: "goal",
-          amount,
+          amount: intAmount,
           walletId,
           goalId,
           flow: direction === "deposit" ? "out" : "in",
@@ -806,7 +821,18 @@ export const useData = Object.assign(useDataHook, useDataStore) as unknown as ty
 /* ------------------------------------------------------------------ */
 
 export function exportJSON(): string {
-  return JSON.stringify({ app: "kapital", version: 2, exportedAt: nowISO(), data: pickData(useData.getState()) }, null, 2);
+  const picked = pickData(useData.getState());
+  const portable: AppData = {
+    ...picked,
+    settings: {
+      ...picked.settings,
+      lockEnabled: false,
+      lockPinHash: undefined,
+      lockSalt: undefined,
+      lockCredentialId: undefined
+    }
+  };
+  return JSON.stringify({ app: "kapital", version: 2, exportedAt: nowISO(), data: portable }, null, 2);
 }
 
 export function parseImport(text: string): AppData {
@@ -822,9 +848,20 @@ export function parseImport(text: string): AppData {
   const base = createEmptyData();
   const out = { ...base } as Record<string, unknown>;
   for (const k of DATA_KEYS) {
-    if (k === "settings") out[k] = { ...defaultSettings(), ...(data.settings ?? {}) };
-    else if (k === "meta") out[k] = { ...base.meta, ...(data.meta ?? {}), demo: !!data.meta?.demo };
-    else out[k] = Array.isArray(data[k]) ? data[k] : (base as unknown as Record<string, unknown>)[k];
+    if (k === "settings") {
+      const merged = { ...defaultSettings(), ...(data.settings && typeof data.settings === "object" ? data.settings : {}) };
+      const cleanRates: Record<string, number> = {};
+      if (merged.rates && typeof merged.rates === "object") {
+        for (const [code, val] of Object.entries(merged.rates)) {
+          if (typeof val === "number" && Number.isFinite(val) && val > 0) cleanRates[code] = val;
+        }
+      }
+      out[k] = { ...merged, rates: cleanRates };
+    } else if (k === "meta") {
+      out[k] = { ...base.meta, ...(data.meta && typeof data.meta === "object" ? data.meta : {}), demo: !!data.meta?.demo };
+    } else {
+      out[k] = Array.isArray(data[k]) ? data[k].filter((item: unknown) => item && typeof item === "object") : (base as unknown as Record<string, unknown>)[k];
+    }
   }
   return out as unknown as AppData;
 }

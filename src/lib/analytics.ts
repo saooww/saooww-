@@ -495,6 +495,13 @@ export function capitalForecast(data: AppData, balances: Record<ID, Minor>, entr
     cashPath.push({ day: d, value: cash });
     if (!shortfall && cash < 0) shortfall = { day: d, value: cash, inDays: diffDays(d, today) };
   }
+  if (daysLeft === 0 && (incomeLeft !== 0 || obligations !== 0)) {
+    run += incomeLeft - obligations;
+    cash += incomeLeft - obligations;
+    path.push({ day: today, value: run });
+    cashPath.push({ day: today, value: cash });
+    if (!shortfall && cash < 0) shortfall = { day: today, value: cash, inDays: 0 };
+  }
   return { until, now, incomeLeft, obligations, everyday, dailyRate, daysLeft, end: now + incomeLeft - obligations - everyday, path, items, cashNow, cashPath, shortfall };
 }
 

@@ -25,15 +25,16 @@ import { materialOf } from "../../store/catalog";
 const isFast = (b: BudgetState, monthShare: number) => b.level === "ok" && b.progress > monthShare + 0.15 && b.projected > b.limit;
 const toneOf = (b: BudgetState, monthShare: number) => (b.level === "over" ? "negative" : b.level === "near" || isFast(b, monthShare) ? "warning" : "ink");
 
-function statusOf(b: BudgetState, monthShare: number, daysLeft: number): { text: string; cls: string } {
-  if (b.level === "over") return { text: tr("Превышен на {0}", formatMoney(-b.remaining)), cls: "text-negative" };
-  if (b.level === "near") return { text: tr("Почти исчерпан · осталось {0}", formatMoney(b.remaining)), cls: "text-warning" };
-  if (isFast(b, monthShare)) return { text: tr("Быстрее плана · к концу месяца ~{0}", formatMoney(Math.round(b.projected / 10_000) * 10_000)), cls: "text-warning" };
-  return { text: tr("≈ {0} в день до конца месяца", formatMoney(Math.floor(b.remaining / daysLeft / 100) * 100)), cls: "text-ink-2" };
+function statusOf(b: BudgetState, monthShare: number, daysLeft: number, currency: string): { text: string; cls: string } {
+  if (b.level === "over") return { text: tr("Превышен на {0}", formatMoney(-b.remaining, { currency })), cls: "text-negative" };
+  if (b.level === "near") return { text: tr("Почти исчерпан · осталось {0}", formatMoney(b.remaining, { currency })), cls: "text-warning" };
+  if (isFast(b, monthShare)) return { text: tr("Быстрее плана · к концу месяца ~{0}", formatMoney(Math.round(b.projected / 10_000) * 10_000, { currency })), cls: "text-warning" };
+  return { text: tr("≈ {0} в день до конца месяца", formatMoney(Math.floor(b.remaining / daysLeft / 100) * 100, { currency })), cls: "text-ink-2" };
 }
 
 export function BudgetsScreen() {
   const data = useAppData();
+  const base = data.settings.baseCurrency;
   const { entries } = useLedger();
   const today = useToday();
   const cats = useCategoryMap();
@@ -59,7 +60,7 @@ export function BudgetsScreen() {
     <Screen title={tr("Бюджеты")} large actions={<IconButton icon={Plus} label={tr("Новый бюджет")} onClick={() => nav.sheet("budget")} />}>
       <div className="-mt-2 px-5 pb-4 text-subhead text-ink-2">
         {monthTitle(today)}{" "}{tr("· осталось")}{" "}{pluralN(daysLeft, ["день", "дня", "дней"])}
-        {items.length > 0 && <>{tr("· в норме")}{" "}{calm}{" "}{tr("из")}{" "}{items.length}</>}
+        {items.length > 0 && <>{" "}{tr("· в норме")}{" "}{calm}{" "}{tr("из")}{" "}{items.length}</>}
       </div>
 
       {states.length === 0 ? (
@@ -76,26 +77,26 @@ export function BudgetsScreen() {
                   </span>
                 </div>
                 <div className="mt-2 flex items-baseline justify-between gap-3">
-                  <Money value={overall.spent} variant="hero" className="text-[40px] leading-none text-white" />
-                  <span className="text-footnote text-white/70">{tr("из")} <Money value={overall.limit} /></span>
+                  <Money value={overall.spent} currency={base} variant="hero" className="text-[40px] leading-none text-white" />
+                  <span className="text-footnote text-white/70">{tr("из")} <Money value={overall.limit} currency={base} /></span>
                 </div>
                 <ProgressBar value={overall.progress} tone={overall.level === "over" ? "negative" : toneOf(overall, monthShare) === "warning" ? "warning" : "positive"} height={10} className="mt-4" marker={monthShare} />
                 <div className="mt-2.5 text-footnote text-white/75">
                   {overall.remaining >= 0 ? (
-                    <>{tr("Осталось")}{" "}<span className="font-semibold text-white">{formatMoney(overall.remaining)}</span>{" "}{tr("· примерно")}{" "}{formatMoney(Math.floor(overall.remaining / daysLeft / 100) * 100)}{" "}{tr("в день")}</>
+                    <>{tr("Осталось")}{" "}<span className="font-semibold text-white">{formatMoney(overall.remaining, { currency: base })}</span>{" "}{tr("· примерно")}{" "}{formatMoney(Math.floor(overall.remaining / daysLeft / 100) * 100, { currency: base })}{" "}{tr("в день")}</>
                   ) : (
-                    <span className="text-negative">{tr("Превышен на")}{" "}{formatMoney(-overall.remaining)}</span>
+                    <span className="text-negative">{tr("Превышен на")}{" "}{formatMoney(-overall.remaining, { currency: base })}</span>
                   )}
                 </div>
                 {overall.level === "ok" && overall.projected > overall.limit && (
-                  <div className="mt-1 text-footnote text-warning">{tr("При текущем темпе к концу месяца выйдет около")}{" "}{formatMoney(Math.round(overall.projected / 10_000) * 10_000)}</div>
+                  <div className="mt-1 text-footnote text-warning">{tr("При текущем темпе к концу месяца выйдет около")}{" "}{formatMoney(Math.round(overall.projected / 10_000) * 10_000, { currency: base })}</div>
                 )}
               </div>
             </HeroCard>
           )}
           {items.map((b, i) => {
             const c = b.categoryId ? cats.get(b.categoryId) : undefined;
-            const st = statusOf(b, monthShare, daysLeft);
+            const st = statusOf(b, monthShare, daysLeft, base);
             return (
               <motion.button
                 key={b.id}
@@ -112,7 +113,7 @@ export function BudgetsScreen() {
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-body font-medium">{c?.name ?? tr("Категория")}</div>
                     <div className="text-footnote text-ink-2">
-                      <Money value={b.spent} className="text-ink" />{" "}{tr("из")}{" "}<Money value={b.limit} />
+                      <Money value={b.spent} currency={base} className="text-ink" />{" "}{tr("из")}{" "}<Money value={b.limit} currency={base} />
                     </div>
                   </div>
                   <span className={cn("text-callout font-semibold tnum", b.level === "over" ? "text-negative" : toneOf(b, monthShare) === "warning" ? "text-warning" : "text-ink-2")}>{Math.round(b.progress * 100)}%</span>
@@ -133,7 +134,7 @@ export function BudgetsScreen() {
                       <IconChip name={c?.icon} color={c?.color} size={30} />
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-body text-ink">{c?.name ?? tr("Категория")}</span>
-                        <span className="block text-footnote text-ink-2">{tr("потрачено")}{" "}{formatMoney(spent)}</span>
+                        <span className="block text-footnote text-ink-2">{tr("потрачено")}{" "}{formatMoney(spent, { currency: base })}</span>
                       </span>
                       <span className="tile flex h-8 shrink-0 items-center gap-1 rounded-full px-3 text-footnote font-semibold text-ink">
                         <Plus size={14} strokeWidth={2.4} />{tr("Лимит")}</span>
@@ -153,6 +154,7 @@ export function BudgetsScreen() {
 export function BudgetSheet({ editId, categoryId: presetCategory }: { editId?: ID; categoryId?: ID }) {
   const { close } = useSheet();
   const existing = useData((s) => (editId ? s.budgets.find((b) => b.id === editId) : undefined));
+  const base = useData((s) => s.settings.baseCurrency);
   const budgets = useData((s) => s.budgets);
   const categories = useData((s) => s.categories);
   const today = useToday();
@@ -192,13 +194,13 @@ export function BudgetSheet({ editId, categoryId: presetCategory }: { editId?: I
       right={<SheetAction strong disabled={!valid} onClick={save}>{tr("Готово")}</SheetAction>}
     >
       <div className="flex flex-col gap-5 pt-1">
-        <Group footer={typical > 0 ? tr("Обычно вы тратите здесь около {0} в месяц.", formatMoney(typical)) : undefined}>
+        <Group footer={typical > 0 ? tr("Обычно вы тратите здесь около {0} в месяц.", formatMoney(typical, { currency: base })) : undefined}>
           <FormRow label={tr("Лимит в месяц")}>
             <input autoFocus inputMode="decimal" value={limit} onChange={(e) => setLimit(e.target.value.replace(/[^\d.,]/g, ""))} placeholder="0" className={cn(inputCls, "text-right tnum")} />
           </FormRow>
           {typical > 0 && !limit && (
             <div className="px-4 pb-3">
-              <button type="button" onClick={() => setLimit(String(Math.ceil(typical / 100 / 1000) * 1000))} className="text-subhead font-medium text-accent-ink">{tr("Подставить")}{" "}{formatMoney(Math.ceil(typical / 100 / 1000) * 100_000)}
+              <button type="button" onClick={() => setLimit(String(Math.ceil(typical / 100 / 1000) * 1000))} className="text-subhead font-medium text-accent-ink">{tr("Подставить")}{" "}{formatMoney(Math.ceil(typical / 100 / 1000) * 100_000, { currency: base })}
               </button>
             </div>
           )}

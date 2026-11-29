@@ -235,7 +235,7 @@ export function CurrenciesScreen() {
                     setExtra((x) => [...x, c.code]);
                     if (s.autoRates) {
                       update({ rates: { ...s.rates } });
-                      void refreshRatesIfStale(true);
+                      void refreshRatesIfStale(true, [c.code]);
                     }
                   }}
                   className="h-8 rounded-full tile px-3 text-subhead font-medium active:opacity-60"
@@ -361,7 +361,7 @@ export function DataScreen() {
           nav.toast(tr("Данные изменились во время подготовки. Откройте копию ещё раз."), { tone: "warning" });
           return;
         }
-        const restoredData = archive ? {
+        const restoredData = {
           ...staged.data,
           settings: {
             ...staged.data.settings,
@@ -371,7 +371,7 @@ export function DataScreen() {
             lockCredentialId: before.settings.lockCredentialId,
             lockAfter: before.settings.lockAfter
           }
-        } : staged.data;
+        };
         before.replaceAll(restoredData);
         await flushPersist();
         if (!storageHealthy()) {

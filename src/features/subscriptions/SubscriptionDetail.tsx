@@ -9,7 +9,7 @@ import { useCategoryMap, useToday } from "../../store/hooks";
 import { useData } from "../../store/store";
 import type { ID } from "../../store/types";
 import { nav } from "../../store/ui";
-import { confirmDelete } from "../../store/undo";
+import { confirmDelete, undoable } from "../../store/undo";
 import { Money } from "../../ui/Money";
 import { Badge, Button, Group, IconChip, Row } from "../../ui/primitives";
 import { Sheet, useSheet } from "../../ui/Sheet";
@@ -87,7 +87,24 @@ export function SubscriptionDetailSheet({ id }: { id: ID }) {
           {history.length === 0 ? (
             <div className="px-4 py-3.5 text-subhead text-ink-3">{tr("Первый платёж запишется в день списания")}</div>
           ) : (
-            shown.map((t) => <Row key={t.id} title={formatDate(t.date.slice(0, 10), { year: "auto" })} subtitle={wallets.find((x) => x.id === t.walletId)?.name} value={<Money value={-t.amount} currency={cur} sign="always" privacy className="text-ink" />} onClick={() => nav.sheet("tx", { id: t.id })} chevron />)
+            shown.map((t) => (
+              <Row
+                key={t.id}
+                title={formatDate(t.date.slice(0, 10), { year: "auto" })}
+                subtitle={wallets.find((x) => x.id === t.walletId)?.name}
+                value={
+                  <Money
+                    value={t.kind === "income" ? t.amount : t.kind === "expense" ? -t.amount : t.amount}
+                    currency={cur}
+                    sign={t.kind === "transfer" ? "never" : "always"}
+                    privacy
+                    className={t.kind === "income" ? "text-positive" : "text-ink"}
+                  />
+                }
+                onClick={() => nav.sheet("tx", { id: t.id })}
+                chevron
+              />
+            ))
           )}
         </Group>
         {history.length > 4 && (
@@ -105,7 +122,7 @@ export function SubscriptionDetailSheet({ id }: { id: ID }) {
           <Button variant="secondary" size="md" icon={r.active ? Pause : Play} onClick={() => { haptic(); useData.getState().updateRecurring(r.id, { active: !r.active, nextDate: r.active ? r.nextDate : r.nextDate < todayKey() ? todayKey() : r.nextDate }); }}>
             {r.active ? tr("Пауза") : tr("Возобновить")}
           </Button>
-          <Button variant="secondary" size="md" className={cn("text-negative")} onClick={() => confirmDelete({ title: tr("Удалить «{0}»?", r.title), message: tr("Записанные платежи останутся в истории операций."), onConfirm: () => { useData.getState().deleteRecurring(r.id); close(); } })}>
+          <Button variant="secondary" size="md" className={cn("text-negative")} onClick={() => confirmDelete({ title: tr("Удалить «{0}»?", r.title), message: tr("Записанные платежи останутся в истории операций."), onConfirm: () => { undoable(tr("Платёж удалён"), () => useData.getState().deleteRecurring(r.id)); close(); } })}>
             {tr("Удалить")}
           </Button>
         </div>

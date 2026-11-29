@@ -54,10 +54,11 @@ export function BalanceHero({ children }: { children?: ReactNode }) {
   };
   const open = (c: CardModel) => (c.walletId ? nav.push("wallet", { id: c.walletId }) : nav.tab("wallets"));
   const bg = !card || !card.walletId ? RED.background : card.material.background;
+  const light = Boolean(card?.walletId && card.material.light);
 
   return (
     <div role="region" aria-roledescription={tr("карусель")} aria-label={tr("Кошельки")}>
-      <div className="relative isolate -mt-[calc(var(--safe-top)+52px)] flex min-h-[calc(var(--safe-top)+clamp(352px,45svh,410px))] flex-col overflow-hidden bg-[#7b121d] pt-[calc(var(--safe-top)+73px)] text-white">
+      <div className={cn("relative isolate -mt-[calc(var(--safe-top)+52px)] flex min-h-[calc(var(--safe-top)+clamp(352px,45svh,410px))] flex-col overflow-hidden bg-[#7b121d] pt-[calc(var(--safe-top)+73px)]", light ? "text-[#16140F]" : "text-white")}>
         <AnimatePresence initial={false} mode="sync">
           <motion.div
             key={card?.key ?? "none"}
@@ -88,7 +89,7 @@ export function BalanceHero({ children }: { children?: ReactNode }) {
             else if (info.offset.x > 50 || info.velocity.x > 400) go(i - 1);
           }}
         >
-          <div className="mb-3 text-callout font-medium text-white/85">{greeting(new Date().getHours())}{name ? `, ${name}` : ""}</div>
+          <div className={cn("mb-3 text-callout font-medium", light ? "text-[#16140F]/80" : "text-white/85")}>{greeting(new Date().getHours())}{name ? `, ${name}` : ""}</div>
           <div className="flex items-center justify-between gap-2">
             <button
               type="button"
@@ -102,7 +103,7 @@ export function BalanceHero({ children }: { children?: ReactNode }) {
                 });
               }}
               className="inline-flex min-h-11 min-w-0 items-center gap-1.5 rounded-[14px] px-2 text-subhead font-semibold"
-              style={{ background: "rgba(0,0,0,0.16)" }}
+              style={{ background: light ? "rgba(0,0,0,0.08)" : "rgba(0,0,0,0.16)" }}
             >
               <span className="truncate">{card ? (card.walletId ? card.title : tr("Все счета · {0}", wallets.length)) : tr("Счета")}</span>
               <ChevronDown size={14} className="shrink-0 opacity-70" />
@@ -111,7 +112,7 @@ export function BalanceHero({ children }: { children?: ReactNode }) {
               <button
                 type="button"
                 aria-label={hidden ? tr("Показать баланс") : tr("Скрыть баланс")}
-                className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-black/15 text-white"
+                className={cn("grid h-11 w-11 shrink-0 place-items-center rounded-full", light ? "bg-black/10 text-[#16140F]" : "bg-black/15 text-white")}
                 onClick={() => {
                   haptic();
                   useData.getState().updateSettings({ hideAmounts: !useData.getState().settings.hideAmounts });
@@ -121,7 +122,7 @@ export function BalanceHero({ children }: { children?: ReactNode }) {
               </button>
             )}
           </div>
-          <div className="mt-4 text-subhead text-white/80">{!card || !card.walletId ? tr("Сейчас на счетах") : card.subtitle ?? tr("Баланс")}</div>
+          <div className={cn("mt-4 text-subhead", light ? "text-[#16140F]/70" : "text-white/80")}>{!card || !card.walletId ? tr("Сейчас на счетах") : card.subtitle ?? tr("Баланс")}</div>
           {card ? (
             <button type="button" aria-label={tr("Подробнее")} onClick={() => open(card)} className="mt-1 flex min-h-11 w-full items-center gap-1 text-left">
               <AnimatePresence mode="popLayout" initial={false}>
@@ -134,7 +135,7 @@ export function BalanceHero({ children }: { children?: ReactNode }) {
           ) : (
             <button type="button" onClick={() => nav.sheet("wallet")} className="mt-1 text-title-2 font-semibold">{tr("Добавьте первый счёт")}</button>
           )}
-          {hidden && <div className="mt-1 text-caption text-white/70">{tr("Суммы скрыты")}</div>}
+          {hidden && <div className={cn("mt-1 text-caption", light ? "text-[#16140F]/65" : "text-white/70")}>{tr("Суммы скрыты")}</div>}
           {card && !card.walletId && !hidden && change.delta !== 0 && (
             <div className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-footnote font-semibold" aria-label={tr("Капитал за месяц")}>
               <span className={change.delta > 0 ? "text-[#9bf5cf]" : "text-[#ffd0d0]"}>
@@ -150,7 +151,7 @@ export function BalanceHero({ children }: { children?: ReactNode }) {
         {cards.length > 1 && (
           <div className="absolute inset-x-0 bottom-[46px] flex justify-center gap-[5px]" aria-hidden="true">
             {cards.map((c, k) => (
-              <motion.span key={c.key} className={cn("h-[5px] rounded-full", k === i ? "bg-white" : "bg-white/45")} animate={{ width: k === i ? 20 : 5 }} transition={animateCard ? spring.snappy : { duration: 0 }} />
+              <motion.span key={c.key} className={cn("h-[5px] rounded-full", k === i ? (light ? "bg-[#16140F]" : "bg-white") : light ? "bg-[#16140F]/35" : "bg-white/45")} animate={{ width: k === i ? 20 : 5 }} transition={animateCard ? spring.snappy : { duration: 0 }} />
             ))}
           </div>
         )}

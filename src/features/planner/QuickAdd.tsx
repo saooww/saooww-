@@ -142,11 +142,11 @@ export function QuickAddSheet({ due: ctxDue, projectId: ctxProject, focus }: Qui
   };
 
   /** Removes the words a token was read from (when the value is replaced by hand). */
-  const strip = (kind: TokenKind) => {
+  const strip = (...kinds: TokenKind[]) => {
     if (!single) return;
     const p = parseTask(text, today, { projects: live, ignore });
     let t = text;
-    for (const tok of p.tokens) if (tok.kind === kind && tok.text) t = t.replace(tok.text, " ");
+    for (const tok of p.tokens) if (kinds.includes(tok.kind) && tok.text) t = t.replace(tok.text, " ");
     setText(t.replace(/\s{2,}/g, " ").trimStart());
   };
 
@@ -156,8 +156,7 @@ export function QuickAddSheet({ due: ctxDue, projectId: ctxProject, focus }: Qui
       time: preview.time,
       withTime: true,
       onPick: (d: DayKey | undefined, t?: string) => {
-        strip("date");
-        strip("time");
+        strip("date", "time");
         setManual((m) => ({ ...m, due: d ?? null, time: t }));
       }
     });

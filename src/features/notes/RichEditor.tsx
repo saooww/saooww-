@@ -237,7 +237,7 @@ export function RichEditor({
                 style={{ background: c }}
               />
             ))}
-            <button type="button" aria-label={tr("Сбросить")} onPointerDown={(e) => e.preventDefault()} onClick={() => { run(panel === "color" ? "foreColor" : "hiliteColor", panel === "color" ? "#f5f3f0" : "transparent"); setPanel(null); }} className="grid h-7 w-7 place-items-center rounded-full text-ink-3 shadow-[inset_0_0_0_1px_var(--line-strong)]">
+            <button type="button" aria-label={tr("Сбросить")} onPointerDown={(e) => e.preventDefault()} onClick={() => { if (panel === "color") run("removeFormat"); else run("hiliteColor", "transparent"); setPanel(null); }} className="grid h-7 w-7 place-items-center rounded-full text-ink-3 shadow-[inset_0_0_0_1px_var(--line-strong)]">
               <X size={14} />
             </button>
           </div>

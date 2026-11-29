@@ -214,8 +214,8 @@ function writePending(): Promise<unknown> {
   lastWrite = Date.now();
   const mySeq = ++seq;
   lastWriting = Promise.resolve(appStorage.setItem(name, JSON.stringify(value))).then(() => {
-    // The database has caught up with the rescue copy — it is no longer needed.
-    if (rescueSeq && mySeq >= rescueSeq) {
+    // Only discard the rescue copy if the database/storage write actually succeeded.
+    if (rescueSeq && mySeq >= rescueSeq && storageHealthy()) {
       rescueSeq = 0;
       try {
         localStorage.removeItem(rescueKey(name));
@@ -271,7 +271,12 @@ export function persistStorage<S>(): PersistStorage<S> {
         }
       }
       const raw = await appStorage.getItem(name);
-      return raw ? (JSON.parse(raw) as StorageValue<S>) : null;
+      if (!raw) return null;
+      try {
+        return JSON.parse(raw) as StorageValue<S>;
+      } catch {
+        return null;
+      }
     },
     setItem(name, value) {
       pending = { name, value: value as StorageValue<unknown> };
@@ -281,7 +286,17 @@ export function persistStorage<S>(): PersistStorage<S> {
       timer = setTimeout(() => void writePending(), SAVE_EVERY - since);
     },
     removeItem(name) {
+      if (timer) {
+        clearTimeout(timer);
+        timer = null;
+      }
       pending = null;
+      rescueSeq = 0;
+      try {
+        localStorage.removeItem(rescueKey(name));
+      } catch {
+        /* ignore */
+      }
       return appStorage.removeItem(name);
     }
   };

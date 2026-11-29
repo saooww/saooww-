@@ -17,10 +17,10 @@ import { monthSummary } from "../src/lib/story";
 import { parseTask, splitLines } from "../src/lib/quickParse";
 import { dayPlan, nextOccurrence, nextRepeatDate } from "../src/lib/tasks";
 import { taskToICS } from "../src/lib/ics";
-import { lastDays, meanBed, sleepMinutes, sleepScore, sleepStats, sleepStreak } from "../src/lib/sleep";
+import { hm, lastDays, meanBed, sleepMinutes, sleepScore, sleepStats, sleepStreak } from "../src/lib/sleep";
 import { htmlToText, photoIdsOf, textToHtml } from "../src/lib/richText";
 import { decodeBackup, encodeBackup, remapBackupPhotos } from "../src/lib/backupArchive";
-import { parseImport } from "../src/store/store";
+import { exportJSON, parseImport } from "../src/store/store";
 import { applyCalcKey, evaluate, formatExpression } from "../src/lib/calc";
 import { SAVE_EVERY, flushPersist } from "../src/store/storage";
 import { STORAGE_KEY } from "../src/store/store";
@@ -609,9 +609,10 @@ test("калькулятор суммы: порядок действий, коп
 
 test("зарплата по частям: аванс снижает остаток, прогноз ждёт только остаток", () => {
   const ledger = () => buildLedger(data()).entries;
-  const f0 = capitalForecast(data(), computeBalances(st().wallets, st().transactions), ledger(), today);
+  const horizon = addDays(today, 10);
+  const f0 = capitalForecast(data(), computeBalances(st().wallets, st().transactions), ledger(), today, horizon);
   const id = st().addPlan({ kind: "income", title: "Зарплата", amount: 15_000_000, date: addDays(today, 3), walletId: "w-main" });
-  const f1 = capitalForecast(data(), computeBalances(st().wallets, st().transactions), ledger(), today);
+  const f1 = capitalForecast(data(), computeBalances(st().wallets, st().transactions), ledger(), today, horizon);
   const m0 = bal("w-main");
   assert.equal(f1.incomeLeft - f0.incomeLeft, 15_000_000);
   st().receivePlan(id, 9_000_000, { walletId: "w-main" });
@@ -620,7 +621,7 @@ test("зарплата по частям: аванс снижает остато
   assert.equal(plan().status, "planned");
   assert.equal(planReceived(plan(), st().transactions), 9_000_000);
   assert.equal(planLeft(plan(), st().transactions), 6_000_000);
-  const f2 = capitalForecast(data(), computeBalances(st().wallets, st().transactions), ledger(), today);
+  const f2 = capitalForecast(data(), computeBalances(st().wallets, st().transactions), ledger(), today, horizon);
   assert.equal(f2.incomeLeft - f0.incomeLeft, 6_000_000);
   // «Получил всё» берёт остаток, а не всю сумму ещё раз
   st().completePlan(id, { walletId: "w-main" });
@@ -734,3 +735,18 @@ const damaged = JSON.parse(exported);
 damaged.data.transactions[0].walletId = "nonexistent-wallet";
 assert.throws(() => decodeBackup(damaged));
 console.log("  ✓ полная копия: остатки, сон, фото чеков, дел, заметок и проверка повреждений");
+
+{
+  // text export must never leak PIN credentials, and hm() must never output 60 minutes
+  useData.getState().updateSettings({ lockEnabled: true, lockPinHash: "secret-hash", lockSalt: "secret-salt" });
+  const txt = exportJSON();
+  const parsed = JSON.parse(txt);
+  assert.equal(parsed.data.settings.lockEnabled, false);
+  assert.equal(parsed.data.settings.lockPinHash, undefined);
+  assert.equal(parsed.data.settings.lockSalt, undefined);
+  assert.deepEqual(hm(479.667), { h: 8, m: 0 });
+  const cbr = parseCbr({ Date: "2026-11-30", Valute: { USD: { CharCode: "USD", Nominal: 1, Value: 95 }, BAD: { CharCode: "BAD", Nominal: 1, Value: Infinity } } });
+  assert.equal(cbr.rub.USD, 95);
+  assert.equal(cbr.rub.BAD, undefined);
+  console.log("  ✓ текстовая копия без PIN, округление сна без 60 мин и фильтр некорректных курсов");
+}

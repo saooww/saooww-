@@ -30,11 +30,11 @@ export function LogoWord({ size = 14, color = "var(--brand)", className }: { siz
 }
 
 /** Mark and word for the top bar. */
-export function Wordmark() {
+export function Wordmark({ markColor = "var(--brand)", wordColor = "var(--ink)", className }: { markColor?: string; wordColor?: string; className?: string } = {}) {
   return (
-    <div className="flex items-center gap-2" role="img" aria-label="Ardessa">
-      <LogoMark size={24} />
-      <LogoWord size={13.5} color="var(--ink)" className="mt-[3px]" />
+    <div className={cn("flex items-center gap-2", className)} role="img" aria-label="Ardessa">
+      <LogoMark size={24} color={markColor} />
+      <LogoWord size={13.5} color={wordColor} className="mt-[3px]" />
     </div>
   );
 }

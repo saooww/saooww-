@@ -22,7 +22,10 @@ export function sleepMinutes(bed: string, wake: string): number {
 }
 
 /** «7 ч 20 мин» parts. */
-export const hm = (min: number): { h: number; m: number } => ({ h: Math.floor(min / 60), m: Math.round(min % 60) });
+export const hm = (min: number): { h: number; m: number } => {
+  const total = Math.max(0, Math.round(min));
+  return { h: Math.floor(total / 60), m: total % 60 };
+};
 
 /** Bed time on a clock that runs 18:00 → 18:00, so 23:30 and 00:30 are an hour apart. */
 const bedAxis = (hhmm: string): number => {

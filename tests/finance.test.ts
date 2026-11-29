@@ -428,6 +428,27 @@ test("цель, привязанная к счёту: прогресс = бал�
   assert.equal(nw().total, nw0);
 });
 
+test("цель в другой валюте, привязанная к валютному счёту: сумма пересчитывается по курсу, не 1:1", () => {
+  const g = st().addGoal({ name: "Поездка", icon: "Plane", target: 5_000_00, currency: "USD", walletId: "usd" });
+  const usd0 = bal().usd;
+  const card0 = bal().card;
+  // 9 500 RUB -> 100 USD at rate 95
+  st().moveGoalMoney(g, "card", 9_500_00, "deposit", "2027-01-10T12:00");
+  assert.equal(bal().card, card0 - 9_500_00);
+  assert.equal(bal().usd, usd0 + 100_00);
+});
+
+test("прогноз в последний день месяца: путь заканчивается в итоге даже при открытом плане на сегодня", () => {
+  const lastDay = "2027-01-31";
+  st().addPlan({ kind: "income", title: "Аванс", amount: 50_000_00, date: lastDay, walletId: "card" });
+  const f = capitalForecast(data(), bal(), buildLedger(data()).entries, lastDay, lastDay);
+  assert.equal(f.daysLeft, 0);
+  assert.equal(f.incomeLeft, 50_000_00);
+  assert.equal(f.end, f.now + 50_000_00);
+  assert.equal(f.path[0].value, f.now);
+  assert.equal(f.path[f.path.length - 1].value, f.end);
+});
+
 /* ---------------- forecast ---------------- */
 
 test("прогноз объясним: итог = сейчас + ожидаемое − платежи − обычные траты; путь заканчивается в итоге", () => {

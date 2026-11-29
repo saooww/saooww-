@@ -270,15 +270,16 @@ function Cushion() {
   if (!info) return null;
   const m = Math.round(info.months * 10) / 10;
   const tone = m >= 6 ? "positive" : m >= 3 ? undefined : "warning";
+  const base = data.settings.baseCurrency;
   return (
     <div className="mt-7">
-      <Group footer={tr("Накопительные счета против средних расходов за 3 месяца ({0} в месяц). Рекомендуемый запас — 3–6 месяцев.", formatMoney(Math.round(info.avg)))}>
+      <Group footer={tr("Накопительные счета против средних расходов за 3 месяца ({0} в месяц). Рекомендуемый запас — 3–6 месяцев.", formatMoney(Math.round(info.avg), { currency: base }))}>
         <Row
           icon={LifeBuoy}
           iconTone={tone}
           title={tr("Финансовая подушка")}
           subtitle={info.reserve > 0 ? tr("Хватит на {0} мес. обычной жизни", String(m).replace(".", ",")) : tr("Отметьте накопительные счета типом «Накопления»")}
-          value={<Money value={Math.round(info.reserve)} privacy />}
+          value={<Money value={Math.round(info.reserve)} currency={base} privacy />}
         />
       </Group>
     </div>
