@@ -64,7 +64,7 @@ export function monthSummary(entries: LedgerEntry[], categories: Map<ID, Categor
 
   let biggest: MonthSummary["biggest"] = null;
   for (const e of entries) {
-    if (e.tx.kind !== "expense" || e.day < from || e.day > to) continue;
+    if (e.tx.kind !== "expense" || e.day < from || e.day > end) continue;
     if (!biggest || e.base > biggest.amount) {
       const c = e.tx.categoryId ? categories.get(e.tx.categoryId) : undefined;
       biggest = { title: e.tx.note || c?.name || tr("Расход"), amount: e.base, day: e.day, icon: c?.icon ?? OTHER.icon, color: c?.color ?? OTHER.color };

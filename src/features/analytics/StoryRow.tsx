@@ -35,7 +35,6 @@ export function StoryRow() {
         return (
           <motion.button
             key={m}
-            role="listitem"
             type="button"
             aria-label={tr("Итоги: {0}", `${MONTHS_SHORT_NOM[month]} ${m.slice(0, 4)}`)}
             onClick={() => {

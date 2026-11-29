@@ -80,7 +80,7 @@ export function WalletSheet({ editId }: { editId?: ID }) {
               key={m.id}
               type="button"
               aria-label={m.name}
-              aria-pressed={style === m.id}
+              aria-pressed={style === m.id && !customColor}
               onClick={() => {
                 haptic();
                 setStyle(m.id);

@@ -86,12 +86,16 @@ export function RichEditor({
     setViewer({ ids, i: Math.max(0, ids.indexOf(id)) });
   }, []);
 
+  const lastSaved = useRef("");
+
   const flush = useCallback(() => {
     if (timer.current) window.clearTimeout(timer.current);
     timer.current = null;
     const el = root.current;
     if (!el) return;
     const h = serialize(el);
+    if (h === lastSaved.current) return;
+    lastSaved.current = h;
     latest.current(h, htmlToText(h));
   }, []);
 
@@ -101,6 +105,7 @@ export function RichEditor({
     if (!el) return;
     el.innerHTML = sanitizeHtml(html ?? textToHtml(body));
     hydrate(el, openPhoto);
+    lastSaved.current = serialize(el);
     setEmpty(!el.textContent && !el.querySelector("figure"));
     if (autoFocus) el.focus();
     return () => flush();

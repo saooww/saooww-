@@ -16,8 +16,9 @@ const RRULE: Record<Exclude<Task["repeat"], "none">, string> = {
   year: "FREQ=YEARLY"
 };
 
-const esc = (s: string) => s.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
-const compact = (d: DayKey) => d.replace(/-/g, "");
+const esc = (s: string) => s.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r\n|\r|\n/g, "\\n");
+const compact = (d: DayKey) => d.replace(/[^0-9]/g, "");
+const safeId = (s: string) => s.replace(/[^A-Za-z0-9._-]/g, "");
 
 /** Lines longer than 75 octets are folded, as the format requires. */
 function fold(line: string): string {
@@ -42,14 +43,16 @@ function utcStamp(d = new Date()): string {
 export function taskToICS(task: Task, opts: { listName?: string; remindBefore?: number } = {}): string {
   if (!task.due) throw new Error("A task needs a date to become an event");
   const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Ardessa//Planner//RU", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", "BEGIN:VEVENT"];
-  lines.push(`UID:${task.id}@ardessa.app`, `DTSTAMP:${utcStamp()}`);
-  if (task.time) {
-    const [h, m] = task.time.split(":").map(Number);
+  lines.push(`UID:${safeId(task.id)}@ardessa.app`, `DTSTAMP:${utcStamp()}`);
+  const timeMatch = task.time?.match(/^(\d{2}):(\d{2})$/);
+  const h = timeMatch ? Number(timeMatch[1]) : -1;
+  const m = timeMatch ? Number(timeMatch[2]) : -1;
+  if (timeMatch && h >= 0 && h < 24 && m >= 0 && m < 60) {
     const endMin = h * 60 + m + 30;
     const endDay = endMin >= 24 * 60 ? addDays(task.due, 1) : task.due;
     const em = endMin % (24 * 60);
     // Floating local time: the event stays at the same clock time wherever the phone is.
-    lines.push(`DTSTART:${compact(task.due)}T${task.time.replace(":", "")}00`);
+    lines.push(`DTSTART:${compact(task.due)}T${timeMatch[1]}${timeMatch[2]}00`);
     lines.push(`DTEND:${compact(endDay)}T${String(Math.floor(em / 60)).padStart(2, "0")}${String(em % 60).padStart(2, "0")}00`);
   } else {
     lines.push(`DTSTART;VALUE=DATE:${compact(task.due)}`, `DTEND;VALUE=DATE:${compact(addDays(task.due, 1))}`);

@@ -301,7 +301,7 @@ export function DebtDetail({ id }: { id: ID }) {
       <div className="mt-5">
         <Group>
           {p.closed ? (
-            <Row icon={RotateCcw} title={tr("Открыть снова")} onClick={() => p.debts.forEach(({ debt }) => useData.getState().setDebtClosed(debt.id, false))} />
+            <Row icon={RotateCcw} title={tr("Открыть снова")} onClick={() => undoable(tr("Открыть снова"), () => p.debts.forEach(({ debt }) => useData.getState().setDebtClosed(debt.id, false)))} />
           ) : (
             <Row
               icon={CircleCheck}

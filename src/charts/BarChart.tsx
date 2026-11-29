@@ -214,7 +214,7 @@ export function BarChart({
         const cx = slot * hi + slot / 2;
         return (
           <span
-            className="num pointer-events-none absolute z-[1] -translate-x-1/2 whitespace-nowrap rounded-full bg-white px-2 py-[3px] text-[11px] font-bold leading-none text-black shadow-[0_6px_16px_-6px_rgba(0,0,0,0.6)]"
+            className="num pointer-events-none absolute z-[1] -translate-x-1/2 whitespace-nowrap rounded-full bg-[var(--ink)] px-2 py-[3px] text-[11px] font-bold leading-none text-[var(--bg)] shadow-[0_6px_16px_-6px_rgba(0,0,0,0.45)]"
             style={{ left: Math.max(34, Math.min(width - 34, cx)), top: Math.max(-8, y(data[hi].value) - 24) }}
           >
             {formatValue(data[hi].value)}

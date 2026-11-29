@@ -311,7 +311,7 @@ export function NoteEditor({ id, isNew }: { id: ID; isNew?: boolean }) {
       }
     >
       <div className={cn("relative px-5", note.font === "serif" && "font-note-serif", note.font === "mono" && "font-note-mono")}>
-        <span aria-hidden className="pointer-events-none absolute -top-24 left-0 right-0 h-56" style={{ background: `radial-gradient(70% 100% at 20% 0%, color-mix(in srgb, ${note.color ?? "var(--plan)"} 20%, transparent), transparent 70%)` }} />
+        <span aria-hidden className="pointer-events-none absolute -top-24 left-0 right-0 h-56" style={{ background: `radial-gradient(70% 100% at 20% 0%, color-mix(in srgb, ${note.color && /^#[0-9a-fA-F]{3,8}$/.test(note.color) ? note.color : "var(--plan)"} 20%, transparent), transparent 70%)` }} />
         <div className="relative">
           {note.journal ? (
             <>

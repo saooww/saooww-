@@ -75,9 +75,10 @@ export function weekSummary(entries: LedgerEntry[], tasks: Task[], notes: Note[]
   const byCat = new Map<string, Minor>();
   const spendDays = new Set<DayKey>();
   let biggest: WeekSummary["biggest"] = null;
+  const end = today < to ? today : to;
   for (const e of entries) {
     if (e.day >= prevFrom && e.day <= prevTo && e.tx.kind === "expense") prevExpense += e.base;
-    if (e.day < from || e.day > to) continue;
+    if (e.day < from || e.day > end) continue;
     if (e.tx.kind === "income") income += e.base;
     else if (e.tx.kind === "expense") {
       expense += e.base;

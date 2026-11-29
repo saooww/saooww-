@@ -748,5 +748,17 @@ console.log("  ✓ полная копия: остатки, сон, фото ч�
   const cbr = parseCbr({ Date: "2026-11-30", Valute: { USD: { CharCode: "USD", Nominal: 1, Value: 95 }, BAD: { CharCode: "BAD", Nominal: 1, Value: Infinity } } });
   assert.equal(cbr.rub.USD, 95);
   assert.equal(cbr.rub.BAD, undefined);
-  console.log("  ✓ текстовая копия без PIN, округление сна без 60 мин и фильтр некорректных курсов");
+  // parseAmount exact decimal math (no IEEE-754 drift) and strict rejection of negatives/exponents
+  assert.equal(parseAmount("1.005"), 101);
+  assert.equal(parseAmount("35.855"), 3586);
+  assert.equal(parseAmount("-500"), 0);
+  assert.equal(parseAmount("1e20"), 0);
+  assert.equal(formatMoney(-0.1, { currency: "RUB" }), "0\u00A0₽");
+  assert.equal(formatMoney(NaN, { currency: "RUB" }), "0\u00A0₽");
+  // ICS export resists CRLF injection and malformed time
+  const badIcs = taskToICS({ id: "t-1\r\nSUMMARY:HACK", title: "Тест\rперенос", due: "2026-12-01", time: "bad", repeat: "none", done: false, createdAt: "2026-12-01T10:00" });
+  assert.ok(!badIcs.includes("SUMMARY:HACK"));
+  assert.ok(!badIcs.includes("NaN"));
+  assert.ok(badIcs.includes("DTSTART;VALUE=DATE:20261201"));
+  console.log("  ✓ текстовая копия без PIN, округление сна, точный parseAmount, ICS-санитизация и фильтр курсов");
 }
