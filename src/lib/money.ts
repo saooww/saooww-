@@ -87,15 +87,16 @@ export function moneyParts(minor: Minor, opts: FormatOptions = {}): MoneyParts {
   const currency = opts.currency ?? "RUB";
   const signMode = opts.sign ?? "auto";
   const kopecks = opts.kopecks ?? fmtConfig.kopecks;
-  const abs = Math.abs(Math.round(minor));
+  const rounded = Number.isFinite(minor) ? Math.round(minor) : 0;
+  const abs = Math.abs(rounded);
   const intPart = Math.floor(abs / 100);
   const fracPart = abs % 100;
   const groupSep = fmtConfig.numberFormat === "ru" ? GROUP_RU : ",";
   const decSep = fmtConfig.numberFormat === "ru" ? "," : ".";
   const showFrac = kopecks === "always" || (kopecks === "auto" && fracPart !== 0);
   let sign: MoneyParts["sign"] = "";
-  if (signMode === "always" && minor !== 0) sign = minor > 0 ? "+" : MINUS;
-  else if (signMode === "auto" && minor < 0) sign = MINUS;
+  if (signMode === "always" && rounded !== 0) sign = rounded > 0 ? "+" : MINUS;
+  else if (signMode === "auto" && rounded < 0) sign = MINUS;
   return {
     sign,
     int: groupDigits(String(intPart), groupSep),
@@ -144,10 +145,13 @@ export function formatPercent(value: number, digits = 0): string {
 /** Keypad buffer such as "1250,5" → 125050 minor units. */
 export function parseAmount(input: string): Minor {
   const clean = input.replace(/[\s  ]/g, "").replace(",", ".");
-  if (!clean || clean === ".") return 0;
-  const n = Number(clean);
-  if (!Number.isFinite(n)) return 0;
-  return Math.round(n * 100);
+  if (!clean || clean === "." || !/^\d*(?:\.\d*)?$/.test(clean)) return 0;
+  const [intStr = "", fracStr = ""] = clean.split(".");
+  const major = intStr ? Number(intStr) : 0;
+  if (!Number.isSafeInteger(major) || major > Math.floor(Number.MAX_SAFE_INTEGER / 100) - 1) return 0;
+  const frac2 = Number((fracStr + "00").slice(0, 2));
+  const roundUp = fracStr.length > 2 && Number(fracStr[2]) >= 5 ? 1 : 0;
+  return major * 100 + frac2 + roundUp;
 }
 
 /** Minor units → keypad buffer: 125050 → "1250,5" */

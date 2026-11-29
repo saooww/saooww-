@@ -227,7 +227,24 @@ export function SleepScreen() {
           </div>
 
           <section className="panel mx-4 rounded-[22px] px-3 pb-2 pt-3.5">
-            <div className="flex items-baseline justify-between px-1 pb-2 text-footnote text-ink-2"><span>{range === "quarter" ? tr("Средний сон по неделям") : tr("Когда вы спали")}</span><span className="text-ink-3">{tr("цель {0}", dur(goal))}</span></div>
+            <div className="flex items-baseline justify-between px-1 pb-2 text-footnote text-ink-2">
+              <span>{range === "quarter" ? tr("Средний сон по неделям") : tr("Когда вы спали")}</span>
+              <button
+                type="button"
+                onClick={() => {
+                  haptic();
+                  nav.sheet("picker", {
+                    title: tr("Цель"),
+                    value: String(goal),
+                    options: [360, 390, 420, 450, 480, 510, 540, 570].map((m) => ({ value: String(m), label: dur(m) })),
+                    onSelect: (v: string) => useData.getState().updateSettings({ sleepGoal: Number(v) })
+                  });
+                }}
+                className="rounded-full px-2 py-0.5 text-ink-3 underline decoration-dotted underline-offset-4 active:opacity-60"
+              >
+                {tr("цель {0}", dur(goal))}
+              </button>
+            </div>
             {range === "quarter" ? <WeekBars days={days} goal={goal} /> : <WindowChart days={days} onPick={open} />}
           </section>
 

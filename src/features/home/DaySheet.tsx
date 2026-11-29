@@ -65,13 +65,15 @@ export function DaySheet() {
       )}
 
       {s && s.allowance > 0 && (
-        <Group header={tr("Дни этого месяца")} footer={tr("Норма — сегодняшняя сумма на день.")}>
-          <div className="grid grid-cols-3 gap-2 p-3">
-            <Legend color="var(--positive)" label={tr("без трат")} n={count("free")} />
-            <Legend color="color-mix(in srgb, var(--ink) 62%, transparent)" label={tr("в норме")} n={count("ok")} />
-            <Legend color="var(--accent)" label={tr("сверх нормы")} n={count("over")} />
-          </div>
-        </Group>
+        <div className="mt-4">
+          <Group header={tr("Дни этого месяца")} footer={tr("Норма — сегодняшняя сумма на день.")}>
+            <div className="grid grid-cols-3 gap-2 p-3">
+              <Legend color="var(--positive)" label={tr("без трат")} n={count("free")} />
+              <Legend color="color-mix(in srgb, var(--ink) 62%, transparent)" label={tr("в норме")} n={count("ok")} />
+              <Legend color="var(--accent)" label={tr("сверх нормы")} n={count("over")} />
+            </div>
+          </Group>
+        </div>
       )}
 
       {todays.length > 0 && (

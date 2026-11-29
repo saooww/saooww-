@@ -37,7 +37,7 @@ export function SearchSheet() {
       setTimeout(fn, 60);
     };
     const tx = s.transactions
-      .filter((t) => has(t.note, t.categoryId ? cat.get(t.categoryId) : undefined, ...t.tags) || (digits.length >= 3 && String(Math.round(t.amount / 100)).includes(digits)))
+      .filter((t) => has(t.note, t.categoryId ? cat.get(t.categoryId) : undefined, ...t.tags) || (digits.length >= 2 && String(Math.round(t.amount / 100)).includes(digits)))
       .sort((a, b) => (a.date < b.date ? 1 : -1))
       .slice(0, 12);
     const groups: Array<{ title: string; hits: Hit[] }> = [
@@ -113,7 +113,7 @@ export function SearchSheet() {
                 {res.tx.map((t) => (
                   <div key={t.id}>
                     <div className="px-4 pt-2 text-caption text-ink-3">{formatDate(dayOf(t.date))}</div>
-                    <TxRow tx={t} ctx={ctx} dense onOpen={(x) => nav.sheet("tx", { id: x.id })} />
+                    <TxRow tx={t} ctx={ctx} dense onOpen={(x) => { close(); setTimeout(() => nav.sheet("tx", { id: x.id }), 60); }} />
                   </div>
                 ))}
               </div>

@@ -55,7 +55,7 @@ function walk(src: Node, dst: Node, doc: Document) {
     }
     if (n.nodeType !== 1) return;
     const el = n as HTMLElement;
-    const tag = el.tagName;
+    const tag = el.tagName.toUpperCase();
     if (tag === "FIGURE") {
       const id = el.getAttribute("data-photo");
       if (!id || !/^p-[\w-]+$/.test(id)) return;
@@ -67,7 +67,7 @@ function walk(src: Node, dst: Node, doc: Document) {
     }
     if (!TAGS.has(tag)) {
       // unknown wrapper (font, a, script…): keep its text, drop the tag
-      if (tag === "SCRIPT" || tag === "STYLE" || tag === "IFRAME") return;
+      if (tag === "SCRIPT" || tag === "STYLE" || tag === "IFRAME" || tag === "NOSCRIPT" || tag === "TEMPLATE" || tag === "SVG" || tag === "MATH") return;
       walk(el, dst, doc);
       return;
     }
@@ -81,7 +81,7 @@ function walk(src: Node, dst: Node, doc: Document) {
 
 /** Keeps only the tags and styles the editor itself can make. */
 export function sanitizeHtml(html: string): string {
-  if (typeof DOMParser === "undefined") return html;
+  if (typeof DOMParser === "undefined") return textToHtml(htmlToText(html));
   const doc = new DOMParser().parseFromString(`<body>${html}</body>`, "text/html");
   const out = doc.createElement("div");
   walk(doc.body, out, doc);

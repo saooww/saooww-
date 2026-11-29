@@ -318,7 +318,8 @@ export function TaskListScreen({ kind }: { kind: ListKind }) {
     }
     if (kind === "all") {
       const open = tasks.filter(isOpen);
-      const out = [{ key: "none", title: tr("Без списка"), tasks: open.filter((t) => !t.projectId).sort(compareByDue) }];
+      const activeIds = new Set(projects.filter((x) => !x.archived).map((x) => x.id));
+      const out = [{ key: "none", title: tr("Без списка"), tasks: open.filter((t) => !t.projectId || !activeIds.has(t.projectId)).sort(compareByDue) }];
       for (const p of projects.filter((x) => !x.archived)) out.push({ key: p.id, title: p.name, tasks: open.filter((t) => t.projectId === p.id).sort(compareByDue) });
       return out.filter((s) => s.tasks.length);
     }

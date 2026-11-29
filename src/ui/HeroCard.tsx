@@ -64,7 +64,7 @@ export function HeroCard({
         onPointerUp={rest}
         onPointerLeave={rest}
         onPointerCancel={rest}
-        whileTap={{ scale: 0.985 }}
+        whileTap={onClick ? { scale: 0.985 } : undefined}
         className={cn("relative block w-full overflow-hidden rounded-[26px] text-left", !material.light && "on-dark")}
         style={{
           rotateX,
