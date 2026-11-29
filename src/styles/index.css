@@ -96,7 +96,6 @@
   src: url("../assets/fonts/montserrat-latin-700.woff2") format("woff2");
   font-weight: 700;
   font-display: swap;
-  unicode-range: ;
 }
 
 /* ------------------------------------------------------------------ */
@@ -274,6 +273,8 @@
   --sheet-panel: #ffffff;
   --sheet-tile-top: #f7f5f1;
   --sheet-tile-bottom: #ebe8e2;
+  --panel-bg: #ffffff;
+  --panel-edge: rgba(30, 20, 10, 0.08);
 }
 
 /*

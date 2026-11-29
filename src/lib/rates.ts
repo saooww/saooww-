@@ -26,8 +26,10 @@ interface CbrJson {
 export function parseCbr(json: CbrJson): CbrRates {
   const rub: Record<string, number> = { RUB: 1 };
   for (const v of Object.values(json.Valute ?? {})) {
-    if (!v?.CharCode || !(v.Value! > 0) || !(v.Nominal! > 0)) continue;
-    rub[v.CharCode] = v.Value! / v.Nominal!;
+    if (!v?.CharCode || !Number.isFinite(v.Value) || !Number.isFinite(v.Nominal) || !(v.Value! > 0) || !(v.Nominal! > 0)) continue;
+    const ratio = v.Value! / v.Nominal!;
+    if (!Number.isFinite(ratio) || ratio <= 0) continue;
+    rub[v.CharCode] = ratio;
   }
   if (Object.keys(rub).length < 2) throw new Error("no rates in response");
   return { date: (json.Date ?? nowISO()).slice(0, 10), rub };
@@ -61,7 +63,7 @@ export type RefreshResult = "updated" | "fresh" | "off" | "failed";
 let inflight: Promise<RefreshResult> | null = null;
 
 /** Updates settings.rates from the CBR when automatic rates are on and the last fetch is old. */
-export function refreshRatesIfStale(force = false): Promise<RefreshResult> {
+export function refreshRatesIfStale(force = false, extraCodes: string[] = []): Promise<RefreshResult> {
   if (inflight) return inflight;
   const s = useData.getState().settings;
   if (!s.autoRates && !force) return Promise.resolve("off");
@@ -74,7 +76,13 @@ export function refreshRatesIfStale(force = false): Promise<RefreshResult> {
     try {
       const cbr = await fetchCbr();
       const st = useData.getState();
-      const codes = new Set([...st.wallets.map((w) => w.currency), ...Object.keys(st.settings.rates)]);
+      const codes = new Set([
+        ...st.wallets.map((w) => w.currency),
+        ...st.goals.map((g) => g.currency),
+        ...st.debts.map((d) => d.currency),
+        ...Object.keys(st.settings.rates),
+        ...extraCodes
+      ]);
       const fresh = ratesFor(st.settings.baseCurrency, codes, cbr.rub);
       if (!Object.keys(fresh).length && codes.size > 1) return "failed";
       st.updateSettings({ rates: { ...st.settings.rates, ...fresh }, ratesDate: cbr.date, ratesFetchedAt: nowISO() });

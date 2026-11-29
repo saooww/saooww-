@@ -61,7 +61,7 @@ export function isFlow(tx: Transaction): tx is Transaction & { kind: "income" | 
 export function rateOf(currency: string, settings: Settings): number | null {
   if (currency === settings.baseCurrency) return 1;
   const r = settings.rates[currency];
-  return r && r > 0 ? r : null;
+  return typeof r === "number" && Number.isFinite(r) && r > 0 ? r : null;
 }
 
 /** Converts minor units to the base currency, or null when no rate is set. */

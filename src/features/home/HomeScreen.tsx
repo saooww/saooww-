@@ -29,7 +29,7 @@ export function HomeScreen() {
     <Screen
       header={
         <Reveal intro={intro} delay={0.55} y={-6} className="flex w-full items-center justify-between">
-          <Wordmark />
+          <Wordmark markColor="#ffffff" wordColor="#ffffff" className="lg:invisible" />
           <div className="flex items-center gap-2">
             <IconButton icon={Sparkles} label={tr("Спросить Ardessa")} size={36} iconSize={18} onClick={() => nav.push("assistant", {})} />
             <IconButton icon={Search} label={tr("Поиск")} size={36} iconSize={18} onClick={() => nav.sheet("search")} />

@@ -248,7 +248,7 @@ export function NoteEditor({ id, isNew }: { id: ID; isNew?: boolean }) {
   useEffect(
     () => () => {
       const n = useData.getState().notes.find((x) => x.id === id);
-      if (n && isNew && !n.title.trim() && !n.body.trim() && !(n.checklist ?? []).some((c) => c.title.trim())) useData.getState().deleteNote(id);
+      if (n && isNew && !n.title.trim() && !n.body.trim() && !photoIdsOf(n.html).length && !(n.checklist ?? []).some((c) => c.title.trim())) useData.getState().deleteNote(id);
     },
     [id, isNew]
   );
