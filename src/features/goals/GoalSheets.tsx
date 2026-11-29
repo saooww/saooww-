@@ -114,7 +114,7 @@ export function GoalSheet({ editId }: { editId?: ID }) {
           </FormRow>
         </Group>
         {name === tr("Финансовая подушка") && avgExpense > 0 && (
-          <p className="-mt-3 px-8 text-footnote text-ink-3">{tr("Рекомендация: 6 месяцев ваших обычных расходов ≈")}{" "}{formatMoney(Math.round(avgExpense * 6))}.</p>
+          <p className="-mt-3 px-8 text-footnote text-ink-3">{tr("Рекомендация: 6 месяцев ваших обычных расходов ≈")}{" "}{formatMoney(Math.round(avgExpense * 6), { currency: base })}.</p>
         )}
 
         <Group header={tr("Оформление")}>

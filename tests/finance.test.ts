@@ -19,7 +19,8 @@ import { nextMonthPlan, nextSlot, planItems, planLeft, planReceived, planSchedul
 import { debtPeople, splitRepayment } from "../src/lib/debts";
 import { budgetStates } from "../src/lib/insights";
 import { goalInfo, goalSaved, goalEnvelopes } from "../src/lib/finance";
-import { goalPace, goalWhatIf, whatIfSteps } from "../src/lib/goals";
+import { goalHistory, goalPace, goalWhatIf, whatIfSteps } from "../src/lib/goals";
+import { safeToSpend } from "../src/lib/safeToSpend";
 import { amountToInput, parseAmount } from "../src/lib/money";
 import { addDays, addMonths, diffDays, endOfMonth, startOfMonth } from "../src/lib/dates";
 import { nextAfter, occurrencesInRange, subscriptionStats } from "../src/lib/recurrence";
@@ -436,6 +437,30 @@ test("цель в другой валюте, привязанная к валю�
   st().moveGoalMoney(g, "card", 9_500_00, "deposit", "2027-01-10T12:00");
   assert.equal(bal().card, card0 - 9_500_00);
   assert.equal(bal().usd, usd0 + 100_00);
+  // goalPace and goalHistory must stay in USD, not RUB (baseCurrency)
+  const goal = st().goals.find((x) => x.id === g)!;
+  const pace = goalPace(goal, data(), bal(), T0);
+  assert.equal(pace, Math.round(100_00 / 3));
+  assert.ok(Number.isInteger(pace));
+  const hist = goalHistory(goal, data(), bal(), T0);
+  assert.equal(hist[hist.length - 1].value, usd0 + 100_00);
+});
+
+test("просроченный открытый план учитывается в «можно потратить сегодня»", () => {
+  const s0 = safeToSpend(data(), bal(), buildLedger(data()).entries, T0)!;
+  st().addPlan({ kind: "expense", title: "Налог", amount: 17_000_00, date: "2027-01-10", walletId: "card" });
+  const s1 = safeToSpend(data(), bal(), buildLedger(data()).entries, T0)!;
+  assert.equal(s1.obligations - s0.obligations, 17_000_00);
+  assert.ok(s1.today < s0.today);
+});
+
+test("смена planId в операции возвращает прежний план в статус «запланировано»", () => {
+  const p = st().addPlan({ kind: "income", title: "Премия", amount: 10_000_00, date: "2027-01-15", walletId: "card" });
+  st().receivePlan(p, 10_000_00, { walletId: "card", date: "2027-01-15T12:00" });
+  assert.equal(st().plans.find((x) => x.id === p)!.status, "done");
+  const tx = st().transactions.find((t) => t.planId === p)!;
+  st().updateTransaction(tx.id, { planId: undefined });
+  assert.equal(st().plans.find((x) => x.id === p)!.status, "planned");
 });
 
 test("прогноз в последний день месяца: путь заканчивается в итоге даже при открытом плане на сегодня", () => {

@@ -290,6 +290,7 @@ export function PlanSheet({ editId, date: d0, kind: k0 }: { editId?: ID; date?: 
   const wallets = useData((s) => s.wallets);
   const categories = useData((s) => s.categories);
   const defaultWalletId = useData((s) => s.settings.defaultWalletId);
+  const base = useData((s) => s.settings.baseCurrency);
   const live = activeWallets(wallets);
   const [kind, setKind] = useState<Plan["kind"]>(existing?.kind ?? k0 ?? "expense");
   const [title, setTitle] = useState(existing?.title ?? "");
@@ -350,7 +351,7 @@ export function PlanSheet({ editId, date: d0, kind: k0 }: { editId?: ID; date?: 
           </FormRow>
           <FormRow label={split ? tr("Всего") : tr("Сумма")}>
             {split ? (
-              <span className="tnum text-right text-body font-semibold">{partsTotal ? formatMoney(partsTotal) : "—"}</span>
+              <span className="tnum text-right text-body font-semibold">{partsTotal ? formatMoney(partsTotal, { currency: wallets.find((w) => w.id === walletId)?.currency ?? base }) : "—"}</span>
             ) : (
               <input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^\d.,]/g, ""))} placeholder="0" className={cn(inputCls, "text-right tnum")} />
             )}

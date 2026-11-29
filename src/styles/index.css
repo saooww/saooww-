@@ -168,8 +168,8 @@
   --pastel-ink: #f5f3f0;
   --pastel-ink-2: rgba(245, 243, 240, 0.7);
   --sleep: #8f7cff;
-  --plan: #e440d4;
-  --plan-soft: rgba(228, 64, 212, 0.16);
+  --plan: var(--accent);
+  --plan-soft: var(--accent-soft);
   --positive: #3cc896;
   --positive-hi: #63dcb0;
   --positive-soft: rgba(60, 200, 150, 0.14);
@@ -244,8 +244,8 @@
   --pastel-ink: #1b1a1c;
   --pastel-ink-2: rgba(27, 26, 28, 0.66);
   --sleep: #5b45d6;
-  --plan: #a5148f;
-  --plan-soft: rgba(165, 20, 143, 0.11);
+  --plan: var(--accent);
+  --plan-soft: var(--accent-soft);
   --positive: #117b4d;
   --positive-hi: #16915c;
   --positive-soft: rgba(17, 123, 77, 0.1);

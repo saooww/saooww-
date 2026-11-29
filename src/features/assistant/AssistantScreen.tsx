@@ -5,7 +5,7 @@ import { cn } from "../../lib/cn";
 import { addDays } from "../../lib/dates";
 import { freeCash } from "../../lib/analytics";
 import { answerSave, answerTop, answerUpcoming, answerWhy, intentOf, type Answer, type Intent } from "../../lib/assistant";
-import { goalInfo, goalSaved } from "../../lib/finance";
+import { goalInfo, goalSaved, toBase } from "../../lib/finance";
 import { haptic } from "../../lib/haptics";
 import { useAppData, useBalances, useCategoryMap, useEnvelopes, useLedger, useToday } from "../../store/hooks";
 import { nav } from "../../store/ui";
@@ -54,7 +54,15 @@ export function AssistantScreen({ ask }: { ask?: number }) {
     if (intent === "why") return answerWhy(entries, categories, today, base);
     if (intent === "save") return answerSave(freeCash(data, balances, entries, today), goal, base);
     return answerUpcoming(
-      events.filter((e) => !e.done && e.date >= today).map((e) => ({ date: e.date, title: e.title, amount: e.currency === base ? e.amount : undefined, direction: e.direction, kind: e.kind })),
+      events
+        .filter((e) => !e.done && e.date >= today)
+        .map((e) => ({
+          date: e.date,
+          title: e.title,
+          amount: e.amount !== undefined ? (toBase(e.amount, e.currency ?? base, data.settings) ?? undefined) : undefined,
+          direction: e.direction,
+          kind: e.kind
+        })),
       base
     );
   };

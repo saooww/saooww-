@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 import { motion } from "framer-motion";
 import { haptic } from "../lib/haptics";
 import { tr } from "../i18n/i18n";
@@ -58,19 +58,20 @@ export function Donut({
     }
   };
 
+  const glowId = `donut-glow-${useId().replace(/:/g, "")}`;
   return (
     <div className="relative" style={{ width: size, height: size }}>
       <svg width={size} height={size} className="-rotate-90" onPointerDown={onTap} role="img" aria-label={tr("Распределение по категориям")}>
         {glow && (
           <defs>
-            <filter id="donut-glow" x="-30%" y="-30%" width="160%" height="160%">
+            <filter id={glowId} x="-30%" y="-30%" width="160%" height="160%">
               <feGaussianBlur stdDeviation={thickness * 0.55} />
             </filter>
           </defs>
         )}
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--line)" strokeWidth={thickness} />
         {glow && total > 0 && (
-          <g filter="url(#donut-glow)" opacity={0.55}>
+          <g filter={`url(#${glowId})`} opacity={0.55}>
             {(() => {
               let o = 0;
               return slices.map((s) => {

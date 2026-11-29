@@ -34,10 +34,10 @@ export function MoneyHeader({ current, actions }: { current: Tab; actions?: Reac
                 haptic();
                 useUI.getState().setTab(o.value);
               }}
-              className={cn("relative h-[34px] shrink-0 whitespace-nowrap rounded-full px-3.5 text-[14.5px] font-semibold leading-none transition-colors", on ? "text-[var(--bg)]" : "text-ink")}
+              className={cn("relative h-[34px] shrink-0 whitespace-nowrap rounded-full px-3 text-[14px] font-semibold leading-none transition-colors sm:px-3.5 sm:text-[14.5px]", on ? "text-[var(--bg)]" : "text-ink")}
             >
               {on ? (
-                <motion.span layoutId={`money-pill-${current}`} className="absolute inset-0 rounded-full bg-[var(--ink)]" transition={spring.snappy} />
+                <motion.span layoutId="money-pill" className="absolute inset-0 rounded-full bg-[var(--ink)]" transition={spring.snappy} />
               ) : (
                 <span className="tile absolute inset-0 rounded-full" />
               )}
