@@ -648,12 +648,55 @@
   }
 }
 
-/* The card brightens at the edge and stays quiet behind the number. */
+/* The card brightens with fluid ambient light (Refs 07/08) and stays quiet behind the balance. */
 .hero-light {
   background:
-    radial-gradient(75% 65% at 98% 0%, rgba(255, 214, 208, 0.30), transparent 73%),
-    linear-gradient(146deg, transparent 38%, rgba(255, 219, 211, 0.13) 43%, transparent 61%),
-    linear-gradient(180deg, rgba(45, 5, 11, 0.05), rgba(45, 5, 11, 0.42));
+    radial-gradient(85% 75% at 96% -4%, rgba(255, 224, 214, 0.34), transparent 64%),
+    radial-gradient(65% 60% at 14% 18%, rgba(255, 110, 96, 0.22), transparent 58%),
+    linear-gradient(142deg, transparent 32%, rgba(255, 228, 220, 0.14) 41%, transparent 56%),
+    linear-gradient(180deg, rgba(24, 4, 8, 0.04) 0%, rgba(24, 4, 8, 0.46) 100%);
+}
+
+/* Atmospheric metric widgets (Ref 10 dark ambient washes; Ref 02/09 crisp studio cards in light). */
+.atmo-mint {
+  background:
+    radial-gradient(125% 110% at 100% 0%, color-mix(in srgb, var(--positive) 18%, transparent), transparent 64%),
+    var(--panel-bg, var(--surface));
+}
+.atmo-indigo {
+  background:
+    radial-gradient(125% 110% at 100% 0%, color-mix(in srgb, var(--transfer) 20%, transparent), transparent 64%),
+    var(--panel-bg, var(--surface));
+}
+.atmo-crimson {
+  background:
+    radial-gradient(125% 110% at 100% 0%, color-mix(in srgb, var(--accent) 20%, transparent), transparent 64%),
+    var(--panel-bg, var(--surface));
+}
+.atmo-amber {
+  background:
+    radial-gradient(125% 110% at 100% 0%, color-mix(in srgb, var(--saving) 20%, transparent), transparent 64%),
+    var(--panel-bg, var(--surface));
+}
+[data-theme="light"] .atmo-mint {
+  background:
+    radial-gradient(110% 100% at 100% 0%, color-mix(in srgb, var(--positive) 9%, transparent), transparent 60%),
+    var(--panel-bg, var(--surface));
+}
+[data-theme="light"] .atmo-indigo {
+  background:
+    radial-gradient(110% 100% at 100% 0%, color-mix(in srgb, var(--transfer) 9%, transparent), transparent 60%),
+    var(--panel-bg, var(--surface));
+}
+[data-theme="light"] .atmo-crimson {
+  background:
+    radial-gradient(110% 100% at 100% 0%, color-mix(in srgb, var(--accent) 8%, transparent), transparent 60%),
+    var(--panel-bg, var(--surface));
+}
+[data-theme="light"] .atmo-amber {
+  background:
+    radial-gradient(110% 100% at 100% 0%, color-mix(in srgb, var(--saving) 10%, transparent), transparent 60%),
+    var(--panel-bg, var(--surface));
 }
 
 @keyframes caret {
@@ -753,10 +796,21 @@
 .font-note-serif .rich { font-family: "Iowan Old Style", "Palatino", Georgia, serif; }
 .font-note-mono .rich { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: calc(15px * var(--text-scale)); }
 
-/* ---- Wide screens: a rail on the left, the content in a readable column ---- */
+/* ---- Tablet (iPad, 768–1023px): two-column studio bento ---- */
+@media (min-width: 768px) {
+  .home-bento { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding-inline: 16px; padding-bottom: 4px; }
+  .home-bento > * { margin: 0 !important; width: auto !important; max-width: none !important; }
+  .home-bento > :first-child { grid-column: 1 / -1; }
+  .home-bento-blocks { display: grid; grid-template-columns: 1fr 1fr; gap: 20px 12px; padding: 24px 16px 0; align-items: start; }
+  .home-bento-blocks > * { margin: 0 !important; margin-top: 0 !important; min-width: 0; }
+  .home-bento-blocks > * > section, .home-bento-blocks .panel { margin-inline: 0 !important; width: auto !important; }
+  .home-bento-blocks > .home-bento-foot { grid-column: 1 / -1; margin-top: 8px !important; }
+}
+
+/* ---- Desktop (MacBook / Windows, >= 1024px): studio sidebar rail + sculpted workspace ---- */
 @media (min-width: 1024px) {
   :root {
-    --rail-w: 244px;
+    --rail-w: 248px;
     --tabbar-space: 0px;
     --dock: 0px;
   }
@@ -775,10 +829,12 @@
     box-shadow: inset -0.5px 0 0 var(--line);
   }
   .app-main { left: var(--rail-w); }
-  .desk-col { width: 100%; max-width: 860px; margin-inline: auto; }
-  .desk-col.desk-wide { max-width: 1080px; }
-  .scroll-y > .desk-col { padding-bottom: 48px; min-height: 100%; background: var(--bg); box-shadow: inset 0.5px 0 0 var(--line), inset -0.5px 0 0 var(--line); }
-  .app-main { background: color-mix(in srgb, var(--bg) 90%, var(--ink)); }
+  .desk-col { width: 100%; max-width: 980px; margin-inline: auto; }
+  .desk-col.desk-wide { max-width: 1120px; }
+  .scroll-y > .desk-col { padding-bottom: 56px; min-height: 100%; background: var(--bg); box-shadow: inset 0.5px 0 0 var(--line), inset -0.5px 0 0 var(--line); }
+  .app-main { background: color-mix(in srgb, var(--bg) 93%, var(--ink)); }
+  .home-bento { gap: 14px; padding-inline: 20px; }
+  .home-bento-blocks { gap: 22px 14px; padding: 26px 20px 0; }
 }
 
 /* A pastel tile: colour from the token, quiet hairline, text in the tile's own ink. */
@@ -789,15 +845,4 @@
   --ink-2: var(--pastel-ink-2);
   --ink-3: var(--pastel-ink-2);
   --line: color-mix(in srgb, var(--pastel-ink) 12%, transparent);
-}
-
-/* Wide screens: the home screen as a bento grid of tiles, each in its own soft colour. */
-@media (min-width: 1024px) {
-  .home-bento { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding-inline: 16px; padding-bottom: 4px; }
-  .home-bento > * { margin: 0 !important; width: auto !important; max-width: none !important; }
-  .home-bento > :first-child { grid-column: 1 / -1; }
-  .home-bento-blocks { display: grid; grid-template-columns: 1fr 1fr; gap: 20px 12px; padding: 24px 16px 0; align-items: start; }
-  .home-bento-blocks > * { margin: 0 !important; margin-top: 0 !important; min-width: 0; }
-  .home-bento-blocks > * > section, .home-bento-blocks .panel { margin-inline: 0 !important; width: auto !important; }
-  .home-bento-blocks > .home-bento-foot { grid-column: 1 / -1; margin-top: 8px !important; }
 }

@@ -138,7 +138,7 @@ function PrimaryGoal() {
   return (
     <div className="mt-8">
       <SectionHeader title={tr("Цель")} action={{ label: tr("Все цели"), onClick: () => nav.push("goals") }} />
-      <div className="panel mx-4 rounded-lg lg:[background:var(--pastel-peach)]">
+      <div className="panel atmo-amber mx-4 rounded-[22px]">
         <button
           type="button"
           onClick={() => nav.push("goal", { id: goal.id })}

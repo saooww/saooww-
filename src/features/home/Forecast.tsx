@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { ChevronRight, TriangleAlert } from "../../ui/glyphs";
 import { cn } from "../../lib/cn";
@@ -36,11 +36,11 @@ export function ForecastStrip() {
       }}
       whileTap={{ scale: 0.98 }}
       transition={spring.press}
-      className="panel mx-4 mt-3 block min-h-11 w-[calc(100%-32px)] rounded-[16px] px-3 py-2.5 text-left lg:[background:var(--pastel-lilac)]"
+      className="panel atmo-indigo mx-4 mt-3 flex min-h-[68px] w-[calc(100%-32px)] flex-col justify-center rounded-[22px] px-4 py-3.5 text-left"
     >
-      <span className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
+      <span className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
         <span className="text-footnote font-medium text-ink-2">{tr("Прогноз на конец месяца")}</span>
-        <span className="ml-auto flex items-center gap-1 text-subhead">
+        <span className="ml-auto flex items-center gap-1 text-callout">
           <Money value={f.end} currency={data.settings.baseCurrency} privacy className="font-semibold" />
           <ChevronRight size={15} className="shrink-0 text-ink-3" />
         </span>
@@ -70,6 +70,9 @@ const H = 150;
 
 /** The forecast in full: pick how far ahead, touch a day to see what the balance will be and what moves it. */
 export function ForecastSheet() {
+  const uid = useId().replace(/:/g, "");
+  const areaId = `fc-area-${uid}`;
+  const glowId = `fc-glow-${uid}`;
   const data = useAppData();
   const balances = useBalances();
   const { entries } = useLedger();
@@ -162,17 +165,17 @@ export function ForecastSheet() {
         >
           <svg viewBox={`0 0 ${W} ${H}`} className="block h-[150px] w-full overflow-visible" aria-label={tr("Капитал до конца периода")} role="img" preserveAspectRatio="none">
             <defs>
-              <linearGradient id="fc-area" x1="0" y1="0" x2="0" y2="1">
+              <linearGradient id={areaId} x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0%" stopColor="var(--accent)" stopOpacity="0.4" />
                 <stop offset="100%" stopColor="var(--accent)" stopOpacity="0" />
               </linearGradient>
-              <filter id="fc-glow" x="-10%" y="-60%" width="120%" height="220%">
+              <filter id={glowId} x="-10%" y="-60%" width="120%" height="220%">
                 <feGaussianBlur stdDeviation="4" />
               </filter>
             </defs>
-            <path d={`${line(actual)} L${x(today)} ${H} L0 ${H} Z`} fill="url(#fc-area)" />
+            <path d={`${line(actual)} L${x(today)} ${H} L0 ${H} Z`} fill={`url(#${areaId})`} />
             <path d={line(f.path)} fill="none" stroke="var(--ink-2)" strokeWidth="1.8" strokeDasharray="4 5" vectorEffect="non-scaling-stroke" />
-            <path d={line(actual)} fill="none" stroke="var(--accent)" strokeWidth="5" opacity="0.6" filter="url(#fc-glow)" />
+            <path d={line(actual)} fill="none" stroke="var(--accent)" strokeWidth="5" opacity="0.6" filter={`url(#${glowId})`} />
             <path d={line(actual)} fill="none" stroke="var(--accent-hi, var(--accent))" strokeWidth="2.6" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
             <circle cx={x(today)} cy={y(f.now)} r="4.5" fill="var(--ink)" />
             <circle cx={x(until)} cy={y(f.end)} r="5" fill={delta >= 0 ? "var(--positive)" : "var(--negative)"} />

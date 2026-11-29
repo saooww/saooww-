@@ -139,7 +139,7 @@ test("итоги месяца открываются из аналитики", a
   await startDemo(page);
   await openMoney(page, "Аналитика");
   await page.getByRole("button", { name: "Предыдущий период" }).click();
-  await page.getByRole("button", { name: /^Итоги:/ }).click();
+  await page.getByRole("button", { name: /^Итоги:/ }).first().click();
   const story = page.getByRole("dialog", { name: /^Итоги:/ });
   await expect(story).toBeVisible();
   await expect(story).toContainText("Итоги месяца");

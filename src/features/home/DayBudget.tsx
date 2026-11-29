@@ -36,7 +36,10 @@ export function DayStrip({ variant = "panel" }: { variant?: "glass" | "panel" })
   }, [s, base]);
 
   const onGlass = variant === "glass";
-  const shell = onGlass ? "mt-5 flex w-full items-center gap-3 rounded-[22px] px-4 py-3 text-left text-white" : "panel mx-4 mt-3 flex w-[calc(100%-32px)] items-center gap-3 rounded-[22px] px-4 py-3.5 text-left lg:[background:var(--pastel-mint)]";
+  const over = Boolean(s && s.today < 0);
+  const shell = onGlass
+    ? "mt-5 flex w-full items-center gap-3 rounded-[22px] px-4 py-3 text-left text-white"
+    : `panel ${over ? "atmo-crimson" : "atmo-mint"} mx-4 mt-3 flex w-[calc(100%-32px)] items-center gap-3 rounded-[22px] px-4 py-3.5 text-left`;
   const glass = onGlass ? ({ background: "rgba(0,0,0,0.28)", boxShadow: "inset 0 0 0 0.5px rgba(255,255,255,0.16)", backdropFilter: "blur(12px)" } as const) : undefined;
   const sub = onGlass ? "text-white/80" : "text-ink-2";
   const trackCls = onGlass ? "bg-white/25" : "bg-[var(--line)]";
@@ -50,7 +53,6 @@ export function DayStrip({ variant = "panel" }: { variant?: "glass" | "panel" })
     );
   }
 
-  const over = s.today < 0;
   const share = over ? 1 : Math.max(0, Math.min(1, s.today / s.allowance));
   return (
     <motion.button
@@ -72,7 +74,7 @@ export function DayStrip({ variant = "panel" }: { variant?: "glass" | "panel" })
       </span>
       <span className="w-[42%] shrink-0">
         <span className={`block h-[7px] overflow-hidden rounded-full ${trackCls}`}>
-          <motion.span className="block h-full rounded-full" style={onGlass ? { background: over ? "#ffd0d0" : "#fff", boxShadow: "0 0 12px rgba(255,255,255,0.6)" } : { background: over ? "var(--negative)" : "var(--accent)", boxShadow: "0 0 12px color-mix(in srgb, var(--accent) 60%, transparent)" }} initial={{ width: 0 }} animate={{ width: `${share * 100}%` }} transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }} />
+          <motion.span className="block h-full w-full origin-left rounded-full" style={onGlass ? { background: over ? "#ffd0d0" : "#fff", boxShadow: "0 0 12px rgba(255,255,255,0.6)" } : { background: over ? "var(--negative)" : "var(--accent)", boxShadow: "0 0 12px color-mix(in srgb, var(--accent) 60%, transparent)" }} initial={{ scaleX: 0 }} animate={{ scaleX: share }} transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }} />
         </span>
         <span className={`num mt-1.5 block text-right text-[11px] ${sub}`}>{tr("из {0}", formatMoney(s.allowance, { currency: base }))}</span>
       </span>
