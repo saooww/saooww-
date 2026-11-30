@@ -21,6 +21,7 @@ import { EmptyState, IconButton, ProgressBar, Segmented } from "../../ui/primiti
 import { MoneyHeader } from "../../nav/MoneySwitch";
 import { SpendingCalendar } from "./SpendingCalendar";
 import { StoryRow } from "./StoryRow";
+import { DesktopAnalytics } from "./DesktopAnalytics";
 import { tr } from "../../i18n/i18n";
 
 const PERIODS: Array<{ value: Period; label: string }> = [
@@ -115,9 +116,18 @@ export function AnalyticsScreen() {
 
   return (
     <Screen
+      wide
+      noDesktopHeader
       title={tr("Деньги")}
       header={<MoneyHeader current="analytics" />}
     >
+      {/* Dedicated Desktop Executive Analytics (>= 1024px) */}
+      <div className="hidden lg:block">
+        <DesktopAnalytics />
+      </div>
+
+      {/* Dedicated Mobile & Tablet layout (< 1024px) */}
+      <div className="lg:hidden">
       <div className="mt-1 flex items-center justify-between px-3">
         <IconButton icon={ChevronLeft} label={tr("Предыдущий период")} variant="plain" onClick={() => shift(-1)} />
         <AnimatePresence mode="wait" initial={false}>
@@ -561,6 +571,7 @@ export function AnalyticsScreen() {
           )}
         </>
       )}
+      </div>
     </Screen>
   );
 }

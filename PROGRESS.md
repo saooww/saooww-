@@ -34,8 +34,20 @@
 - Desktop E2E (`e2e/app.spec.ts` `компьютер`): PASS
 - Multi-viewport visual audit (`402×874`, `430×932`, `834×1194`, `1194×834`, `1280×800`, `1440×900`, `1920×1080`): 0 console errors, 0 horizontal overflows.
 
-## Next Stage (Design Revision 02 — Phase 2)
-- Desktop Operations table/split view (dense transaction list + inline filter bar + detail inspector).
-- Desktop Analytics multi-column executive dashboard (charts + category breakdown side-by-side).
-- Desktop Planner workspace (week timeline + Kanban/list view + keyboard task entry).
-- Desktop Profile & Settings split layout + Theme presets refinement (`Signature`, `Obsidian`, `Pearl`).
+## Completed — Design Revision 02 (Phase 2: Desktop Operations, Analytics, Planner, Profile)
+1. **Desktop Operations Split View (`src/features/transactions/DesktopTransactions.tsx`, `src/features/transactions/TransactionsScreen.tsx`)**
+   - Always-visible search, kind pills, period/wallet/category/sort selects, and inline filtered totals (`Доходы`, `Расходы`, `Итог`).
+   - 8-col grouped transaction ledger + 4-col sticky Transaction Inspector (`Изменить`, `Повторить`, `Удалить операцию`).
+2. **Desktop Analytics Executive Dashboard (`src/features/analytics/DesktopAnalytics.tsx`, `src/features/analytics/AnalyticsScreen.tsx`)**
+   - 4-KPI atmospheric top strip (`Доходы`, `Расходы`, `Чистый итог` with savings rate, `В среднем в день` with month forecast).
+   - 7-col interactive Dynamics `BarChart` + 5-col `Donut` & top categories (click opens filtered Operations).
+   - 6-col Capital/Savings `LineChart` + 6-col 6-month Income vs Expense comparison & insights.
+3. **Desktop Planner Workspace (`src/features/planner/PlannerScreen.tsx`, `src/nav/Screen.tsx`)**
+   - Clean desktop header with inline `Сегодня / Неделя / Списки / Заметки` switcher and `+ Новое дело` / `+ Новая заметка` primary CTA, preserving full two-column Today/Timeline and Week/Lists/Notes views.
+4. **Desktop Profile & Tools Hub (`src/features/more/DesktopProfile.tsx`, `src/features/more/MoreScreen.tsx`)**
+   - 4-col Identity card with instant `Тёмная / Светлая / Авто` theme switcher + 8-col 2×4 tools bento grid (`Цели`, `Долги`, `Бюджеты`, `Подписки`, `Планы`, `Сон`, `Категории`, `Данные и копии`) + `Ваш путь` streaks panel.
+
+## Next Stage (Optional Phase 3)
+- Desktop-native layouts for secondary finance screens (`Цели`, `Бюджеты`, `Долги`, `Подписки`, `Настройки`).
+- Additional signature theme palettes (`Obsidian`, `Pearl`) and dashboard widget customization on desktop.
+- Push to GitHub when user gives the go-ahead.

@@ -78,7 +78,7 @@ export function Screen({ title, large, ownTitle, actions, header, children, clas
         style={{ paddingTop: `calc(var(--safe-top) + ${BAR_H}px)`, paddingBottom: "calc(var(--tabbar-space) + var(--dock) + 32px)" }}
       >
         <div className={cn("desk-col", wide && "desk-wide")}>
-          {large && title && <h1 className="px-5 pb-4 pt-1 text-title-1 font-display">{title}</h1>}
+          {large && title && <h1 className={cn("px-5 pb-4 pt-1 text-title-1 font-display", noDesktopHeader && "lg:hidden")}>{title}</h1>}
           {subheader}
           {children}
         </div>

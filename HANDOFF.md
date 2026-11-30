@@ -16,5 +16,6 @@
   - All financial numbers are derived from the real Zustand store and integer minor-unit ledger (`Minor`). No hardcoded demo values in UI components.
 
 ## Known Limitations / Remaining Work
-- `Operations`, `Analytics`, `Planner`, `Subscriptions`, and `Profile` still use the responsive single/two-column layouts on desktop and are queued for Phase 2 desktop-native layouts.
+- All primary desktop tabs (`Обзор`, `Счета`, `Операции`, `Аналитика`, `Дела`, `Профиль`) and `Composer` now have dedicated `>= 1024px` layouts verified in both Dark and Light modes with 0 console errors and 0 horizontal overflows.
+- Secondary pushed screens (`Цели`, `Бюджеты`, `Долги`, `Подписки`, `Настройки`) still use the clean responsive layout and can be upgraded in Phase 3 if desired.
 - `ARDESSA_MASTER_SPEC.md` has not yet been uploaded by the user; current design follows the 10 unpacked design references and the 2 desktop mockup images provided in Design Revision 02.

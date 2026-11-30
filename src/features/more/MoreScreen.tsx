@@ -17,6 +17,7 @@ import { ProgressPanel } from "./ProgressPanel";
 import { HeroCard } from "../../ui/HeroCard";
 import { LogoWord } from "../../ui/Brand";
 import { materialOf } from "../../store/catalog";
+import { DesktopProfile } from "./DesktopProfile";
 
 export function MoreScreen() {
   const data = useAppData();
@@ -58,7 +59,14 @@ export function MoreScreen() {
   }, [sleep, today]);
 
   return (
-    <Screen title={tr("Профиль")} large actions={<IconButton icon={Search} label={tr("Поиск")} onClick={() => nav.sheet("search")} />}>
+    <Screen wide noDesktopHeader title={tr("Профиль")} large actions={<IconButton icon={Search} label={tr("Поиск")} onClick={() => nav.sheet("search")} />}>
+      {/* Dedicated Desktop Profile & Tools Hub (>= 1024px) */}
+      <div className="hidden lg:block">
+        <DesktopProfile />
+      </div>
+
+      {/* Dedicated Mobile & Tablet layout (< 1024px) */}
+      <div className="lg:hidden">
       {/* who you are, and the way into the app's look and settings */}
       <HeroCard material={materialOf("titanium")} onClick={() => nav.push("settings")} ariaLabel={tr("Настройки и профиль")}>
         <div className="flex min-h-[196px] flex-col p-5">
@@ -127,6 +135,7 @@ export function MoreScreen() {
         <Group>
           <Row icon={Settings} title={tr("Настройки")} chevron onClick={() => nav.push("settings")} />
         </Group>
+      </div>
       </div>
     </Screen>
   );
