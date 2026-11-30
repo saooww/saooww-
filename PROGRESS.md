@@ -47,7 +47,13 @@
 4. **Desktop Profile & Tools Hub (`src/features/more/DesktopProfile.tsx`, `src/features/more/MoreScreen.tsx`)**
    - 4-col Identity card with instant `Тёмная / Светлая / Авто` theme switcher + 8-col 2×4 tools bento grid (`Цели`, `Долги`, `Бюджеты`, `Подписки`, `Планы`, `Сон`, `Категории`, `Данные и копии`) + `Ваш путь` streaks panel.
 
-## Next Stage (Optional Phase 3)
-- Desktop-native layouts for secondary finance screens (`Цели`, `Бюджеты`, `Долги`, `Подписки`, `Настройки`).
-- Additional signature theme palettes (`Obsidian`, `Pearl`) and dashboard widget customization on desktop.
-- Push to GitHub when user gives the go-ahead.
+## Completed — Design Revision 02 (Phase 3: Desktop Goals, Budgets, Debts, Subscriptions, Settings)
+1. **Desktop Goals Master-Detail (`src/features/goals/GoalsScreen.tsx`)**: 3-KPI summary strip + 5-col goals list + 7-col selected goal progress ring, pace chart, and quick deposit/withdraw actions.
+2. **Desktop Budgets Grid (`src/features/budgets/Budgets.tsx`)**: 4-col overall budget card & unbudgeted category suggestions + 8-col 2-column category budgets grid.
+3. **Desktop Debts Workspace (`src/features/debts/Debts.tsx`)**: 4-col `Вам должны / Вы должны` summary + 8-col 2-column active people grid + collapsible closed debts.
+4. **Desktop Subscriptions Studio (`src/features/subscriptions/Subscriptions.tsx`)**: 4-col monthly/yearly summary & unused-subscriptions savings alert + 8-col grouped subscriptions, bills, recurring income, and auto-transfers.
+5. **Desktop 2-Column Settings (`src/features/settings/Settings.tsx`)**: Left 6 cols (Profile, Language, Money, Launch, Formats, Privacy) + Right 6 cols (Themes, Mode, Accent, Number Fonts, Text, Animations, Haptics, Security, Data).
+
+## Ready for User Review / GitHub Push
+- All primary and secondary desktop screens now have dedicated `>= 1024px` layouts with 0 console errors and 0 horizontal overflows.
+- Awaiting user approval before pushing `ardessa/screens-and-themes` to GitHub.

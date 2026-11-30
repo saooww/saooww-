@@ -77,7 +77,37 @@ export function DebtsScreen() {
   const fromMeCount = open.filter((p) => p.net < 0).length;
 
   return (
-    <Screen title={tr("Долги")} large actions={<IconButton icon={Plus} label={tr("Новый долг")} onClick={() => nav.sheet("debt")} />}>
+    <Screen wide noDesktopHeader title={tr("Долги")} large actions={<IconButton icon={Plus} label={tr("Новый долг")} onClick={() => nav.sheet("debt")} />}>
+      {/* Desktop Header (>= 1024px) */}
+      <header className="mb-6 hidden items-end justify-between gap-4 px-6 pt-6 lg:flex">
+        <div>
+          <div className="text-[12px] font-medium text-ink-3">
+            {tr("Финансы")} <span className="mx-1 opacity-50">/</span> {tr("Долги")}
+          </div>
+          <h1 className="mt-1 font-display text-[28px] font-bold leading-tight tracking-[-0.03em] text-ink">
+            {tr("Долги")}
+          </h1>
+        </div>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => nav.sheet("debt", { direction: "i_owe" })}
+            className="flex h-9 items-center gap-1.5 rounded-[10px] bg-surface-2 px-3.5 text-[13px] font-medium text-ink transition-colors hover:bg-surface-press"
+          >
+            <ArrowDownLeft size={15} className="text-negative" />
+            <span>{tr("Взял в долг")}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => nav.sheet("debt", { direction: "owed_to_me" })}
+            className="flex h-9 items-center gap-1.5 rounded-[10px] bg-[var(--ink)] px-3.5 text-[13px] font-semibold text-[var(--bg)] transition-opacity hover:opacity-90 active:scale-[0.98]"
+          >
+            <ArrowUpRight size={15} strokeWidth={2.4} />
+            <span>{tr("Дал в долг")}</span>
+          </button>
+        </div>
+      </header>
+
       {open.length === 0 ? (
         <EmptyState
           icon={HandCoins}
@@ -86,60 +116,66 @@ export function DebtsScreen() {
           action={<Button size="md" icon={Plus} onClick={() => nav.sheet("debt")}>{tr("Записать долг")}</Button>}
         />
       ) : (
-        <>
-          <section className="panel relative mx-4 overflow-hidden rounded-[22px]" aria-label={tr("Долги")}>
-            <div className="relative grid grid-cols-2">
-              <div className="p-4">
-                <div className="flex items-center gap-1.5 text-footnote text-ink-2">
-                  <span className="h-1.5 w-1.5 rounded-full bg-positive" />
-                  {tr("Вам должны")}
+        <div className="lg:grid lg:grid-cols-12 lg:items-start lg:gap-5 lg:px-6 lg:pb-10">
+          {/* Left 4 cols on desktop: Summary */}
+          <div className="lg:col-span-4 lg:space-y-4">
+            <section className="panel relative mx-4 overflow-hidden rounded-[22px] lg:mx-0" aria-label={tr("Долги")}>
+              <div className="relative grid grid-cols-2">
+                <div className="p-4">
+                  <div className="flex items-center gap-1.5 text-footnote text-ink-2">
+                    <span className="h-1.5 w-1.5 rounded-full bg-positive" />
+                    {tr("Вам должны")}
+                  </div>
+                  <Money value={owedToMe} currency={base} privacy variant="hero" className="mt-1.5 block text-[clamp(20px,6vw,26px)] !whitespace-normal [overflow-wrap:anywhere] leading-tight" />
+                  <div className="mt-1.5 text-caption text-ink-3">{pluralN(toMeCount, ["человек", "человека", "человек"])}</div>
                 </div>
-                <Money value={owedToMe} currency={base} privacy variant="hero" className="mt-1.5 block text-[clamp(20px,6vw,26px)] !whitespace-normal [overflow-wrap:anywhere] leading-tight" />
-                <div className="mt-1.5 text-caption text-ink-3">{pluralN(toMeCount, ["человек", "человека", "человек"])}</div>
-              </div>
-              <div className="hairline-l p-4">
-                <div className="flex items-center gap-1.5 text-footnote text-ink-2">
-                  <span className="h-1.5 w-1.5 rounded-full bg-negative" />
-                  {tr("Вы должны")}
+                <div className="hairline-l p-4">
+                  <div className="flex items-center gap-1.5 text-footnote text-ink-2">
+                    <span className="h-1.5 w-1.5 rounded-full bg-negative" />
+                    {tr("Вы должны")}
+                  </div>
+                  <Money value={iOwe} currency={base} privacy variant="hero" className="mt-1.5 block text-[clamp(20px,6vw,26px)] !whitespace-normal [overflow-wrap:anywhere] leading-tight" />
+                  <div className="mt-1.5 text-caption text-ink-3">{pluralN(fromMeCount, ["человеку", "людям", "людям"])}</div>
                 </div>
-                <Money value={iOwe} currency={base} privacy variant="hero" className="mt-1.5 block text-[clamp(20px,6vw,26px)] !whitespace-normal [overflow-wrap:anywhere] leading-tight" />
-                <div className="mt-1.5 text-caption text-ink-3">{pluralN(fromMeCount, ["человеку", "людям", "людям"])}</div>
               </div>
-            </div>
-            {owedToMe + iOwe > 0 && (
-              <div className="relative flex h-[3px] gap-[2px] px-4 pb-0 pt-0" aria-hidden>
-                <div className="h-full rounded-full bg-positive" style={{ flex: Math.max(owedToMe, 1) }} />
-                <div className="h-full rounded-full bg-negative" style={{ flex: Math.max(iOwe, 1) }} />
-              </div>
-            )}
-          </section>
+              {owedToMe + iOwe > 0 && (
+                <div className="relative flex h-[3px] gap-[2px] px-4 pb-0 pt-0" aria-hidden>
+                  <div className="h-full rounded-full bg-positive" style={{ flex: Math.max(owedToMe, 1) }} />
+                  <div className="h-full rounded-full bg-negative" style={{ flex: Math.max(iOwe, 1) }} />
+                </div>
+              )}
+            </section>
+          </div>
 
-          <div className="flex items-baseline justify-between px-5 pb-2.5 pt-6">
-            <h2 className="text-title-3 font-semibold">{tr("Люди")}</h2>
-            <span className="text-footnote text-ink-3">{tr("по сумме")}</span>
+          {/* Right 8 cols on desktop: People list */}
+          <div className="lg:col-span-8">
+            <div className="flex items-baseline justify-between px-5 pb-2.5 pt-6 lg:px-1 lg:pt-0">
+              <h2 className="text-title-3 font-semibold">{tr("Люди")}</h2>
+              <span className="text-footnote text-ink-3">{tr("по сумме")}</span>
+            </div>
+            <div className="flex flex-col gap-2.5 px-4 lg:grid lg:grid-cols-2 lg:gap-3.5 lg:px-0">
+              {open.map((p, i) => (
+                <PersonRow key={p.key} p={p} delay={i * 0.04} />
+              ))}
+            </div>
           </div>
-          <div className="flex flex-col gap-2.5 px-4">
-            {open.map((p, i) => (
-              <PersonRow key={p.key} p={p} delay={i * 0.04} />
-            ))}
-          </div>
-        </>
+        </div>
       )}
 
-      <div className="mt-3 grid grid-cols-2 gap-2 px-4">
+      <div className="mt-3 grid grid-cols-2 gap-2 px-4 lg:hidden">
         <Button variant="secondary" size="md" icon={ArrowUpRight} onClick={() => nav.sheet("debt", { direction: "owed_to_me" })}>{tr("Дал в долг")}</Button>
         <Button variant="secondary" size="md" icon={ArrowDownLeft} onClick={() => nav.sheet("debt", { direction: "i_owe" })}>{tr("Взял в долг")}</Button>
       </div>
 
       {closed.length > 0 && (
-        <div className="mt-7">
-          <button type="button" onClick={() => setShowClosed((v) => !v)} className="flex w-full items-center gap-2 px-5 py-2 text-subhead font-medium text-ink-2">
+        <div className="mt-7 lg:px-6">
+          <button type="button" onClick={() => setShowClosed((v) => !v)} className="flex w-full items-center gap-2 px-5 py-2 text-subhead font-medium text-ink-2 lg:px-1">
             <CircleCheck size={16} />
             {tr("Закрытые · {0}", closed.length)}
             <ChevronDown size={16} className={cn("transition-transform", showClosed && "rotate-180")} />
           </button>
           {showClosed && (
-            <div className="mt-1 flex flex-col gap-2.5 px-4">
+            <div className="mt-1 flex flex-col gap-2.5 px-4 lg:grid lg:grid-cols-3 lg:gap-3.5 lg:px-0">
               {closed.map((p) => (
                 <PersonRow key={p.key} p={p} />
               ))}

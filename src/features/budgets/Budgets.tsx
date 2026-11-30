@@ -57,8 +57,32 @@ export function BudgetsScreen() {
   }, [states, entries, today]);
 
   return (
-    <Screen title={tr("Бюджеты")} large actions={<IconButton icon={Plus} label={tr("Новый бюджет")} onClick={() => nav.sheet("budget")} />}>
-      <div className="-mt-2 px-5 pb-4 text-subhead text-ink-2">
+    <Screen wide noDesktopHeader title={tr("Бюджеты")} large actions={<IconButton icon={Plus} label={tr("Новый бюджет")} onClick={() => nav.sheet("budget")} />}>
+      {/* Desktop Header (>= 1024px) */}
+      <header className="mb-6 hidden items-end justify-between gap-4 px-6 pt-6 lg:flex">
+        <div>
+          <div className="text-[12px] font-medium text-ink-3">
+            {tr("Финансы")} <span className="mx-1 opacity-50">/</span> {tr("Бюджеты")}
+          </div>
+          <h1 className="mt-1 font-display text-[28px] font-bold leading-tight tracking-[-0.03em] text-ink">
+            {tr("Бюджеты")}
+          </h1>
+          <div className="mt-1 text-[13px] text-ink-2">
+            {monthTitle(today)} · {tr("осталось")} {pluralN(daysLeft, ["день", "дня", "дней"])}
+            {items.length > 0 && <> · {tr("в норме")} {calm} {tr("из")} {items.length}</>}
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={() => nav.sheet("budget")}
+          className="flex h-9 items-center gap-1.5 rounded-[10px] bg-[var(--ink)] px-3.5 text-[13px] font-semibold text-[var(--bg)] transition-opacity hover:opacity-90 active:scale-[0.98]"
+        >
+          <Plus size={15} strokeWidth={2.4} />
+          <span>{tr("Новый бюджет")}</span>
+        </button>
+      </header>
+
+      <div className="-mt-2 px-5 pb-4 text-subhead text-ink-2 lg:hidden">
         {monthTitle(today)}{" "}{tr("· осталось")}{" "}{pluralN(daysLeft, ["день", "дня", "дней"])}
         {items.length > 0 && <>{" "}{tr("· в норме")}{" "}{calm}{" "}{tr("из")}{" "}{items.length}</>}
       </div>
@@ -66,7 +90,9 @@ export function BudgetsScreen() {
       {states.length === 0 ? (
         <EmptyState icon={Gauge} title={tr("Бюджетов пока нет")} text={tr("Задайте месячный лимит для категории — например, «Продукты — 30 000 ₽». Мы подскажем, когда он будет близок.")} action={<Button size="md" icon={Plus} onClick={() => nav.sheet("budget")}>{tr("Создать бюджет")}</Button>} />
       ) : (
-        <div className="flex flex-col gap-3 px-4">
+        <div className="flex flex-col gap-3 px-4 lg:grid lg:grid-cols-12 lg:items-start lg:gap-5 lg:px-6 lg:pb-10">
+          {/* Left column on desktop: Overall + Unbudgeted */}
+          <div className="flex flex-col gap-3 lg:col-span-4 lg:gap-4">
           {overall && (
             <HeroCard material={materialOf("obsidian")} className="!mx-0" onClick={() => nav.sheet("budget", { editId: overall.id })} style={{ ["--ink" as string]: "#f5f3f0", ["--ink-2" as string]: "rgba(245,243,240,0.7)", ["--line" as string]: "rgba(255,255,255,0.12)" }}>
               <div className="px-5 pb-4 pt-4">
@@ -77,7 +103,7 @@ export function BudgetsScreen() {
                   </span>
                 </div>
                 <div className="mt-2 flex items-baseline justify-between gap-3">
-                  <Money value={overall.spent} currency={base} variant="hero" className="text-[40px] leading-none text-white" />
+                  <Money value={overall.spent} currency={base} variant="hero" className="text-[36px] leading-none text-white" />
                   <span className="text-footnote text-white/70">{tr("из")} <Money value={overall.limit} currency={base} /></span>
                 </div>
                 <ProgressBar value={overall.progress} tone={overall.level === "over" ? "negative" : toneOf(overall, monthShare) === "warning" ? "warning" : "positive"} height={10} className="mt-4" marker={monthShare} />
@@ -94,6 +120,31 @@ export function BudgetsScreen() {
               </div>
             </HeroCard>
           )}
+          {unbudgeted.length > 0 && (
+            <div className="hidden lg:block">
+              <div className="section-label px-1 pb-2.5">{tr("Без лимита в этом месяце")}</div>
+              <Group className="!mx-0">
+                {unbudgeted.map(([id, spent]) => {
+                  const c = cats.get(id);
+                  return (
+                    <button key={id} type="button" onClick={() => nav.sheet("budget", { categoryId: id })} className="flex min-h-[54px] w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-surface-2/60 active:bg-surface-press">
+                      <IconChip name={c?.icon} color={c?.color} size={30} />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-[13.5px] font-medium text-ink">{c?.name ?? tr("Категория")}</span>
+                        <span className="block text-[12px] text-ink-2">{tr("потрачено")} {formatMoney(spent, { currency: base })}</span>
+                      </span>
+                      <span className="tile flex h-8 shrink-0 items-center gap-1 rounded-full px-3 text-[12px] font-semibold text-ink">
+                        <Plus size={13} strokeWidth={2.4} />{tr("Лимит")}</span>
+                    </button>
+                  );
+                })}
+              </Group>
+            </div>
+          )}
+          </div>
+
+          {/* Right column on desktop: 2-col grid of Category Budgets */}
+          <div className="flex flex-col gap-3 lg:col-span-8 lg:grid lg:grid-cols-2 lg:gap-4">
           {items.map((b, i) => {
             const c = b.categoryId ? cats.get(b.categoryId) : undefined;
             const st = statusOf(b, monthShare, daysLeft, base);
@@ -106,7 +157,7 @@ export function BudgetsScreen() {
                 transition={{ ...spring.smooth, delay: i * 0.03 }}
                 whileTap={{ scale: 0.985 }}
                 onClick={() => nav.sheet("budget", { editId: b.id })}
-                className="panel rounded-[22px] px-4 py-3.5 text-left"
+                className="panel rounded-[20px] px-4 py-3.5 text-left transition-colors hover:bg-surface-press"
               >
                 <div className="flex items-center gap-3">
                   <IconChip name={c?.icon} color={c?.color} size={34} />
@@ -124,7 +175,7 @@ export function BudgetsScreen() {
             );
           })}
           {unbudgeted.length > 0 && (
-            <div className="mt-3">
+            <div className="mt-3 lg:hidden">
               <div className="section-label px-1 pb-2.5">{tr("Без лимита в этом месяце")}</div>
               <Group className="!mx-0">
                 {unbudgeted.map(([id, spent]) => {
@@ -144,7 +195,8 @@ export function BudgetsScreen() {
               </Group>
             </div>
           )}
-          <p className="px-1 pt-1 text-caption text-ink-3">{tr("Вертикальная метка — сколько месяца уже прошло. Если полоса правее метки, вы тратите быстрее плана.")}</p>
+          <p className="px-1 pt-1 text-caption text-ink-3 lg:col-span-2">{tr("Вертикальная метка — сколько месяца уже прошло. Если полоса правее метки, вы тратите быстрее плана.")}</p>
+          </div>
         </div>
       )}
     </Screen>

@@ -29,9 +29,23 @@ export function SettingsScreen() {
   const update = useData((st) => st.updateSettings);
 
   return (
-    <Screen title={tr("Настройки")} large>
-      <div className="flex flex-col gap-5">
-        <Group>
+    <Screen wide noDesktopHeader title={tr("Настройки")} large>
+      {/* Desktop Header (>= 1024px) */}
+      <header className="mb-6 hidden items-end justify-between gap-4 px-6 pt-6 lg:flex">
+        <div>
+          <div className="text-[12px] font-medium text-ink-3">
+            {tr("Профиль")} <span className="mx-1 opacity-50">/</span> {tr("Настройки")}
+          </div>
+          <h1 className="mt-1 font-display text-[28px] font-bold leading-tight tracking-[-0.03em] text-ink">
+            {tr("Настройки")}
+          </h1>
+        </div>
+      </header>
+
+      <div className="flex flex-col gap-5 lg:grid lg:grid-cols-12 lg:items-start lg:gap-6 lg:px-6 lg:pb-10">
+        {/* Left 6 cols on desktop: Profile, Language, Money, Launch, Formats, Privacy */}
+        <div className="flex flex-col gap-5 lg:col-span-6">
+        <Group className="lg:!mx-0">
           <div className="flex items-center gap-3 px-4 py-3">
             <Avatar name={s.name || tr("Я")} size={48} />
             <div className="min-w-0 flex-1">
@@ -41,11 +55,11 @@ export function SettingsScreen() {
           </div>
         </Group>
 
-        <Group>
+        <Group className="lg:!mx-0">
           <Row icon={Globe} title={tr("Язык")} value={langInfo().name} chevron onClick={pickLanguage} />
         </Group>
 
-        <Group header={tr("Деньги")}>
+        <Group className="lg:!mx-0" header={tr("Деньги")}>
           <FormRow label={<span className="flex items-center gap-3"><IconChip icon={Coins} size={30} />{tr("Основная валюта")}</span>}>
             <select
               value={s.baseCurrency}
@@ -73,7 +87,38 @@ export function SettingsScreen() {
           <Row icon={WalletCards} title={tr("Кошельки")} value={String(wallets.filter((w) => !w.archived).length)} chevron onClick={() => nav.tab("wallets")} />
         </Group>
 
-        <Group header={tr("Оформление")}>
+        <Group className="lg:!mx-0" header={tr("Запуск")} footer={s.launchAction === "expense" ? tr("При открытии сразу появляется ввод расхода — сумма, категория, готово. Закройте его, чтобы попасть на главную.") : tr("Самый быстрый способ записывать траты — открывать сразу ввод расхода.")}>
+          <SwitchRow
+            icon={Zap}
+            label={tr("Открывать")}
+            value={s.launchAction}
+            onChange={(launchAction) => update({ launchAction })}
+            options={[
+              { value: "home", label: tr("Главную") },
+              { value: "expense", label: tr("Новый расход") }
+            ]}
+          />
+        </Group>
+
+        <Group className="lg:!mx-0" header={tr("Форматы")} footer={tr("Пример: {0} {1} · {2}", s.numberFormat === "ru" ? "1 234 567,89" : "1,234,567.89", currencySymbol(s.baseCurrency), s.dateStyle === "short" ? "21 окт" : "21.10.2026")}>
+          <SwitchRow icon={Calendar} label={tr("Дата")} width="sm" value={s.dateStyle} onChange={(dateStyle) => update({ dateStyle })} options={[{ value: "short", label: tr("21 окт") }, { value: "numeric", label: "21.10.26" }]} />
+          <SwitchRow icon={Hash} label={tr("Числа")} width="sm" value={s.numberFormat} onChange={(numberFormat) => update({ numberFormat })} options={[{ value: "ru", label: "1 234,5" }, { value: "en", label: "1,234.5" }]} />
+          <SwitchRow icon={Palette} label={tr("Копейки")} width="sm" value={s.kopecks} onChange={(kopecks) => update({ kopecks })} options={[{ value: "auto", label: tr("Авто") }, { value: "always", label: tr("Всегда") }, { value: "never", label: tr("Нет") }]} />
+        </Group>
+
+        <Group className="lg:!mx-0" header={tr("Приватность")} footer={tr("Скрытые суммы заменяются точками на картах, в капитале и целях. Коснитесь «глаза» на карте, чтобы переключить.")}>
+          <FormRow label={<span className="flex items-center gap-3"><IconChip icon={EyeOff} size={30} />{tr("Скрыть суммы")}</span>}>
+            <Toggle checked={s.hideAmounts} onChange={(v) => update({ hideAmounts: v })} label={tr("Скрыть суммы")} />
+          </FormRow>
+          <FormRow label={tr("Скрывать при каждом запуске")}>
+            <Toggle checked={s.hideOnLaunch} onChange={(v) => update({ hideOnLaunch: v })} label={tr("Скрывать при запуске")} />
+          </FormRow>
+        </Group>
+        </div>
+
+        {/* Right 6 cols on desktop: Appearance, Security, Data, Version */}
+        <div className="flex flex-col gap-5 lg:col-span-6">
+        <Group className="lg:!mx-0" header={tr("Оформление")}>
           <ThemeGallery value={paletteOf(s.palette).id} onChange={(palette) => update({ palette, accent: palette === "ardessa" ? "ardessa" : "theme" })} />
           {!paletteOf(s.palette).mode && (
             <SwitchRow
@@ -110,46 +155,21 @@ export function SettingsScreen() {
           </FormRow>
         </Group>
 
-        <Group header={tr("Запуск")} footer={s.launchAction === "expense" ? tr("При открытии сразу появляется ввод расхода — сумма, категория, готово. Закройте его, чтобы попасть на главную.") : tr("Самый быстрый способ записывать траты — открывать сразу ввод расхода.")}>
-          <SwitchRow
-            icon={Zap}
-            label={tr("Открывать")}
-            value={s.launchAction}
-            onChange={(launchAction) => update({ launchAction })}
-            options={[
-              { value: "home", label: tr("Главную") },
-              { value: "expense", label: tr("Новый расход") }
-            ]}
-          />
-        </Group>
+        <div className="lg:[&>section]:!mx-0">
+          <SecuritySettings />
+        </div>
 
-        <Group header={tr("Форматы")} footer={tr("Пример: {0} {1} · {2}", s.numberFormat === "ru" ? "1 234 567,89" : "1,234,567.89", currencySymbol(s.baseCurrency), s.dateStyle === "short" ? "21 окт" : "21.10.2026")}>
-          <SwitchRow icon={Calendar} label={tr("Дата")} width="sm" value={s.dateStyle} onChange={(dateStyle) => update({ dateStyle })} options={[{ value: "short", label: tr("21 окт") }, { value: "numeric", label: "21.10.26" }]} />
-          <SwitchRow icon={Hash} label={tr("Числа")} width="sm" value={s.numberFormat} onChange={(numberFormat) => update({ numberFormat })} options={[{ value: "ru", label: "1 234,5" }, { value: "en", label: "1,234.5" }]} />
-          <SwitchRow icon={Palette} label={tr("Копейки")} width="sm" value={s.kopecks} onChange={(kopecks) => update({ kopecks })} options={[{ value: "auto", label: tr("Авто") }, { value: "always", label: tr("Всегда") }, { value: "never", label: tr("Нет") }]} />
-        </Group>
-
-        <Group header={tr("Приватность")} footer={tr("Скрытые суммы заменяются точками на картах, в капитале и целях. Коснитесь «глаза» на карте, чтобы переключить.")}>
-          <FormRow label={<span className="flex items-center gap-3"><IconChip icon={EyeOff} size={30} />{tr("Скрыть суммы")}</span>}>
-            <Toggle checked={s.hideAmounts} onChange={(v) => update({ hideAmounts: v })} label={tr("Скрыть суммы")} />
-          </FormRow>
-          <FormRow label={tr("Скрывать при каждом запуске")}>
-            <Toggle checked={s.hideOnLaunch} onChange={(v) => update({ hideOnLaunch: v })} label={tr("Скрывать при запуске")} />
-          </FormRow>
-        </Group>
-
-        <SecuritySettings />
-
-        <Group header={tr("Данные")}>
+        <Group className="lg:!mx-0" header={tr("Данные")}>
           <Row icon={Database} title={tr("Резервные копии и данные")} chevron onClick={() => nav.push("data")} />
         </Group>
 
-        <Group footer={tr("Ardessa хранит все данные только на этом устройстве. На сервер уходит только запрос курсов валют ЦБ — без ваших данных. Чтобы перенести данные на другое устройство, сохраните копию в Файлы и загрузите её там.")}>
+        <Group className="lg:!mx-0" footer={tr("Ardessa хранит все данные только на этом устройстве. На сервер уходит только запрос курсов валют ЦБ — без ваших данных. Чтобы перенести данные на другое устройство, сохраните копию в Файлы и загрузите её там.")}>
           <Row icon={Info} title={tr("Версия")} value={__APP_VERSION__} />
         </Group>
 
         <div className="flex justify-center pb-2 pt-4 opacity-90">
           <FullLogo size={17} />
+        </div>
         </div>
       </div>
     </Screen>
