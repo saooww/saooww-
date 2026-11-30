@@ -68,7 +68,7 @@ export function AnalyticsScreen() {
   }, [entries, stats.elapsedDays, range.days, prevRange, today, offset]);
   const partialCompare = offset === 0 && stats.elapsedDays < range.days;
   const buckets = useMemo(() => bucketsFor(range), [range]);
-  const series = useMemo(() => bucketSeries(entries, buckets, metric), [entries, buckets, metric]);
+  const series = useMemo(() => bucketSeries(entries, buckets, metric, today), [entries, buckets, metric, today]);
   const rows = useMemo(() => categoryRows(stats.expenseByCategory, prev.expenseByCategory, cats), [stats, prev, cats]);
   const slices = useMemo(() => donutSlices(rows), [rows]);
   const capital = useMemo(() => {

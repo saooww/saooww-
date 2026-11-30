@@ -3,7 +3,7 @@ import { migrateFromV1, V1_KEY } from "./migrate";
 import { backupPhotoIds } from "../lib/backupArchive";
 import { prunePhotos } from "./photos";
 import { hadStoredData, onStorageFailure, requestPersistence } from "./storage";
-import { listBackups, useData } from "./store";
+import { readBackupsStrict, useData } from "./store";
 import type { Settings } from "./types";
 import { nav, useUI } from "./ui";
 import { tr } from "../i18n/i18n";
@@ -66,7 +66,8 @@ export function startBoot() {
 
     // Photos of operations that no longer exist (deleted, or a draft never saved).
     window.setTimeout(() => {
-      void listBackups().then((backups) => {
+      void readBackupsStrict().then((backups) => {
+        if (backups === null) return;
         const refs = backupPhotoIds(useData.getState());
         for (const { data } of backups) for (const id of backupPhotoIds(data)) refs.add(id);
         return prunePhotos(refs);

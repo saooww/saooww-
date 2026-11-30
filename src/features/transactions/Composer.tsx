@@ -264,10 +264,6 @@ export function ComposerSheet(props: ComposerProps) {
     });
     haptic("success");
     close();
-    // On the home screen the amount flies into the card.
-    if (isNew && (effectiveKind === "income" || effectiveKind === "expense") && useUI.getState().tab === "home") {
-      nav.fly({ amount, currency, kind: effectiveKind, walletId });
-    }
   };
   saveRef.current = save;
 
