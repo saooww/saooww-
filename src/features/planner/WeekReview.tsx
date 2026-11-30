@@ -126,6 +126,7 @@ export function WeekReviewSheet({ from }: { from: string }) {
           block
           onClick={() => {
             done();
+            useUI.getState().setPlannerWeekOffset(1);
             useUI.getState().setPlannerView("week");
             nav.tab("planner");
           }}

@@ -425,8 +425,13 @@ export function IconChip({
 }) {
   // A colour (a category's, a list's) tints only the icon: the tile stays neutral, so long lists read calm.
   // A toned chip is lit from within: a gradient in the colour with a soft glow, the icon in white.
-  const LIT = { accent: ["#ff3b47", "#a8000e", "#fa0717"], positive: ["#3cc896", "#0b6a47", "#3cc896"], warning: ["#f0b14e", "#8a5a0a", "#f0b14e"], negative: ["#ff5b5f", "#a01820", "#ff5b5f"] } as const;
-  const toneCls = tone ? "text-white" : "tile text-ink";
+  const LIT = {
+    accent: ["var(--accent-hi)", "var(--accent-lo)", "var(--accent)"],
+    positive: ["#3cc896", "#0b6a47", "#3cc896"],
+    warning: ["#f0b14e", "#8a5a0a", "#f0b14e"],
+    negative: ["#ff5b5f", "#a01820", "#ff5b5f"]
+  } as const;
+  const toneCls = tone === "accent" ? "text-[var(--accent-on)]" : tone ? "text-white" : "tile text-ink";
   const iconSize = Math.round(size * 0.48);
   const style: CSSProperties = { width: size, height: size, borderRadius: Math.round(size * 0.34) };
   if (tone) {

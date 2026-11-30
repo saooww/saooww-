@@ -34,13 +34,15 @@ export function WalletsScreen() {
 
   return (
     <Screen title={tr("Деньги")} header={<MoneyHeader current="wallets" actions={<IconButton icon={Plus} label={tr("Новый кошелёк")} onClick={() => nav.sheet("wallet")} />} />}>
-      <TotalBlock />
+      <div className="md:mt-2 md:grid md:grid-cols-2 md:items-start md:gap-4 md:px-4">
+        <TotalBlock />
 
-      {live.length === 0 ? (
-        <EmptyState icon={WalletCards} title={tr("Нет кошельков")} text={tr("Добавьте карту, наличные или накопительный счёт.")} action={<Button size="md" icon={Plus} onClick={() => nav.sheet("wallet")}>{tr("Добавить кошелёк")}</Button>} />
-      ) : (
-        <CardPager wallets={live} base={base} hidden={hidden} />
-      )}
+        {live.length === 0 ? (
+          <EmptyState icon={WalletCards} title={tr("Нет кошельков")} text={tr("Добавьте карту, наличные или накопительный счёт.")} action={<Button size="md" icon={Plus} onClick={() => nav.sheet("wallet")}>{tr("Добавить кошелёк")}</Button>} />
+        ) : (
+          <CardPager wallets={live} base={base} hidden={hidden} />
+        )}
+      </div>
 
       <Overview />
       <Cushion />
@@ -78,7 +80,7 @@ function TotalBlock() {
   const delta = (shown?.value ?? nw.total) - startOfWindow;
 
   return (
-    <section className="panel mx-4 mt-2 rounded-[22px] px-4 pb-2 pt-4">
+    <section className="panel atmo-crimson mx-4 mt-2 rounded-[22px] px-4 pb-2 pt-4 md:mx-0 md:mt-0">
       <div className="text-subhead text-ink-2">{shown ? formatDate(shown.day, { year: "auto" }) : tr("Чистый капитал")}</div>
       <div className="mt-0.5 text-[clamp(31px,10vw,44px)] leading-[1.05]">
         {shown ? <Money value={shown.value} currency={base} variant="hero" privacy className="!whitespace-normal [overflow-wrap:anywhere]" /> : <AnimatedMoney value={nw.total} currency={base} variant="hero" privacy className="!whitespace-normal [overflow-wrap:anywhere]" />}
@@ -117,7 +119,7 @@ function CardPager({ wallets, base, hidden }: { wallets: Wallet[]; base: string;
   const behind = wallets.slice(at + 1, at + 3);
 
   return (
-    <section className="mt-5">
+    <section className="mt-5 md:mt-0">
       <div ref={ref} className="relative mx-5 lg:mx-auto lg:max-w-[520px]" style={{ height: cardH ? cardH + behind.length * 14 : undefined }}>
         {width > 0 &&
           behind
@@ -224,7 +226,7 @@ function Overview() {
         {live.map((w) => (
           <Row
             key={w.id}
-            leading={<span className="h-[26px] w-[40px] shrink-0 rounded-[6px]" style={{ background: materialFor(w).background }} />}
+            leading={<span className="h-[26px] w-[40px] shrink-0 rounded-[6px] shadow-[inset_0_0_0_0.5px_var(--line-strong)]" style={{ background: materialFor(w).background }} />}
             title={w.name}
             subtitle={`${walletKindInfo(w.kind).label}${w.ident ? ` ·· ${w.ident}` : ""}`}
             value={<Money value={balances[w.id] ?? 0} currency={w.currency} privacy className="font-semibold text-ink" />}

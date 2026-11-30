@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { entriesBetween, sleepStats } from "../../lib/sleep";
-import { CalendarDays, Moon, Palette, FlaskConical, Gauge, HandCoins, Repeat, Search, Settings, Shapes, Target } from "../../ui/glyphs";
+import { CalendarDays, Moon, FlaskConical, Gauge, HandCoins, Repeat, Search, Settings, Shapes, Target } from "../../ui/glyphs";
 import { budgetStates } from "../../lib/insights";
 import { goalInfo, goalSaved, toBase } from "../../lib/finance";
 import { debtPeople } from "../../lib/debts";
@@ -88,14 +88,15 @@ export function MoreScreen() {
       )}
 
       <div className="mt-5 flex flex-col gap-5">
-        <div className="grid grid-cols-2 gap-2.5 px-4">
+        <div className="grid grid-cols-2 gap-2.5 px-4 md:grid-cols-3 lg:grid-cols-4">
           {[
-            { icon: Target, title: tr("Цели"), sub: s.goals ? tr("{0} · {1}%", s.goals, Math.round(s.goalProgress * 100)) : tr("Квартира, отпуск"), tone: "", go: () => nav.push("goals") },
+            { icon: Target, title: tr("Цели"), sub: s.goals ? tr("{0} · {1}%", s.goals, Math.round(s.goalProgress * 100)) : tr("Квартира, отпуск"), tone: "", atmo: "atmo-amber", go: () => nav.push("goals") },
             {
               icon: HandCoins,
               title: tr("Долги"),
               sub: s.debtCount ? [s.owedToMe ? tr("вам {0}", formatMoney(s.owedToMe, { currency: data.settings.baseCurrency })) : "", s.iOwe ? tr("вы {0}", formatMoney(s.iOwe, { currency: data.settings.baseCurrency })) : ""].filter(Boolean).join(" · ") : tr("Кто кому и сколько"),
               tone: "",
+              atmo: "atmo-mint",
               go: () => nav.push("debts")
             },
             {
@@ -103,14 +104,15 @@ export function MoreScreen() {
               title: tr("Бюджеты"),
               sub: s.budgets ? (s.over ? tr("{0} превышен{1}", s.over, s.over > 1 ? "о" : "") : s.near ? tr("{0} близко к лимиту", s.near) : tr("всё в норме")) : tr("Лимиты"),
               tone: s.over ? "text-negative" : s.near ? "text-warning" : "",
+              atmo: s.over ? "atmo-crimson" : "",
               go: () => nav.push("budgets")
             },
-            { icon: Moon, title: tr("Сон"), sub: sleepSub, tone: "", go: () => nav.push("sleep") },
-            { icon: Repeat, title: tr("Подписки"), sub: s.subs ? tr("{0} в месяц", formatMoney(s.monthly, { currency: data.settings.baseCurrency })) : tr("Регулярные списания"), tone: "", go: () => nav.push("subscriptions") },
-            { icon: CalendarDays, title: tr("Планы"), sub: s.plans ? pluralN(s.plans, ["операция", "операции", "операций"]) : tr("Покупки и прогноз"), tone: "", go: () => nav.push("plans") },
-            { icon: Shapes, title: tr("Категории"), sub: tr("{0} штук", data.categories.filter((c) => !c.archived).length), tone: "", go: () => nav.push("categories") }
+            { icon: Moon, title: tr("Сон"), sub: sleepSub, tone: "", atmo: "atmo-indigo", go: () => nav.push("sleep") },
+            { icon: Repeat, title: tr("Подписки"), sub: s.subs ? tr("{0} в месяц", formatMoney(s.monthly, { currency: data.settings.baseCurrency })) : tr("Регулярные списания"), tone: "", atmo: "", go: () => nav.push("subscriptions") },
+            { icon: CalendarDays, title: tr("Планы"), sub: s.plans ? pluralN(s.plans, ["операция", "операции", "операций"]) : tr("Покупки и прогноз"), tone: "", atmo: "", go: () => nav.push("plans") },
+            { icon: Shapes, title: tr("Категории"), sub: tr("{0} штук", data.categories.filter((c) => !c.archived).length), tone: "", atmo: "", go: () => nav.push("categories") }
           ].map((t) => (
-            <button key={t.title} type="button" onClick={t.go} className="panel relative flex min-h-[116px] flex-col justify-between rounded-[22px] p-3.5 text-left active:opacity-80">
+            <button key={t.title} type="button" onClick={t.go} className={`panel ${t.atmo} relative flex min-h-[116px] flex-col justify-between rounded-[22px] p-3.5 text-left transition-transform active:scale-[0.98] active:opacity-85`}>
               <span className="tile grid h-10 w-10 place-items-center rounded-[14px] text-ink">
                 <t.icon size={21} />
               </span>
@@ -123,7 +125,6 @@ export function MoreScreen() {
         </div>
 
         <Group>
-          <Row icon={Palette} title={tr("Оформление")} subtitle={tr("Темы, свой цвет, шрифт цифр")} chevron onClick={() => nav.push("settings")} />
           <Row icon={Settings} title={tr("Настройки")} chevron onClick={() => nav.push("settings")} />
         </Group>
       </div>

@@ -62,11 +62,10 @@ export function AnalyticsScreen() {
   const stats = useMemo(() => periodStats(entries, range, today), [entries, range, today]);
   // An unfinished period is compared with the same number of days of the previous one.
   const prev = useMemo(() => {
-    const cur = periodStats(entries, range, today);
-    const partial = offset === 0 && cur.elapsedDays > 0 && cur.elapsedDays < range.days;
-    const cmp = partial ? { ...prevRange, to: addDays(prevRange.from, cur.elapsedDays - 1) } : prevRange;
+    const partial = offset === 0 && stats.elapsedDays > 0 && stats.elapsedDays < range.days;
+    const cmp = partial ? { ...prevRange, to: addDays(prevRange.from, stats.elapsedDays - 1) } : prevRange;
     return periodStats(entries, cmp, today);
-  }, [entries, range, prevRange, today, offset]);
+  }, [entries, stats.elapsedDays, range.days, prevRange, today, offset]);
   const partialCompare = offset === 0 && stats.elapsedDays < range.days;
   const buckets = useMemo(() => bucketsFor(range), [range]);
   const series = useMemo(() => bucketSeries(entries, buckets, metric), [entries, buckets, metric]);
@@ -172,9 +171,9 @@ export function AnalyticsScreen() {
 
           {/* Summary */}
           <div className="mt-5 grid grid-cols-2 gap-2 px-4 min-[390px]:grid-cols-3">
-            <SummaryTile label={tr("Доходы")} value={stats.income} change={incChange} goodWhenUp currency={base} tone="positive" />
-            <SummaryTile label={tr("Расходы")} value={stats.expense} change={expChange} currency={base} />
-            <SummaryTile label={tr("Итог")} value={stats.net} currency={base} signed className="col-span-2 min-[390px]:col-span-1" />
+            <SummaryTile label={tr("Доходы")} value={stats.income} change={incChange} goodWhenUp currency={base} tone="positive" className="atmo-mint" />
+            <SummaryTile label={tr("Расходы")} value={stats.expense} change={expChange} currency={base} className="atmo-crimson" />
+            <SummaryTile label={tr("Итог")} value={stats.net} currency={base} signed className="atmo-indigo col-span-2 min-[390px]:col-span-1" />
           </div>
           {partialCompare && (prev.income > 0 || prev.expense > 0) && <div className="mt-2 px-5 text-caption text-ink-3">{tr("Проценты — к тем же дням")}{" "}{PREV_GEN[period]}</div>}
           {skipped > 0 && (
@@ -204,8 +203,8 @@ export function AnalyticsScreen() {
                     >
                       <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: inRing ? r.color : "var(--chart-muted)", boxShadow: inRing ? `0 0 10px ${r.color}` : undefined }} />
                       <span className="min-w-0 flex-1 truncate text-callout">{r.name}</span>
-                      <span className="text-footnote text-ink-3 tnum">{formatPercent(share)}</span>
-                      <Money value={r.amount} currency={base} className="w-[92px] text-right text-callout font-semibold" />
+                      <span className="shrink-0 text-footnote text-ink-3 tnum">{formatPercent(share)}</span>
+                      <Money value={r.amount} currency={base} className="shrink-0 text-right text-callout font-semibold" />
                     </button>
                   );
                 })}
@@ -623,10 +622,10 @@ function SixMonths({ months, base }: { months: Array<{ label: string; income: nu
   const m = sel !== null ? months[sel] : null;
   return (
     <>
-      <div className="mt-2 h-10">
+      <div className="mt-2 min-h-10">
         <AnimatePresence mode="wait" initial={false}>
           {m ? (
-            <motion.div key={sel} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.12, ease: ease.out }} className="flex gap-4 text-subhead tnum">
+            <motion.div key={sel} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.12, ease: ease.out }} className="flex flex-wrap gap-x-4 gap-y-1 text-subhead tnum">
               <span className="text-ink-2">{capitalize(m.label)}</span>
               <span className="text-positive">+{formatCompact(m.income, base)}</span>
               <span>−{formatCompact(m.expense, base)}</span>
