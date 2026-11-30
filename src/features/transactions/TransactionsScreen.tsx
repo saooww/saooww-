@@ -18,6 +18,7 @@ import { AnimatedMoney } from "../../ui/Money";
 import { cn } from "../../lib/cn";
 import { formatMoney } from "../../lib/money";
 import { useLedger, useToday } from "../../store/hooks";
+import { DesktopTransactions } from "./DesktopTransactions";
 import { tr } from "../../i18n/i18n";
 
 const PAGE = 80;
@@ -160,6 +161,8 @@ export function TransactionsScreen() {
 
   return (
     <Screen
+      wide
+      noDesktopHeader
       title={tr("Деньги")}
       header={
         <MoneyHeader
@@ -174,6 +177,13 @@ export function TransactionsScreen() {
       }
       scrollRef={scrollRef}
     >
+      {/* Dedicated Desktop Operations Split View (>= 1024px) */}
+      <div className="hidden lg:block">
+        <DesktopTransactions />
+      </div>
+
+      {/* Dedicated Mobile & Tablet layout (< 1024px) */}
+      <div className="lg:hidden">
       <MonthSpend />
       {(searching || filter.query) && (
       <div className="mt-4 px-4">
@@ -305,6 +315,7 @@ export function TransactionsScreen() {
           {limit < filtered.length && <div className="py-6 text-center text-footnote text-ink-3">{tr("Загружаем…")}</div>}
         </div>
       )}
+      </div>
     </Screen>
   );
 }

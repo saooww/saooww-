@@ -12,6 +12,7 @@ import { nav, useUI } from "../../store/ui";
 import { spring } from "../../ui/motion";
 import { Button, Group, IconChip, Row } from "../../ui/primitives";
 import { Heading } from "./bits";
+import { DesktopTasks } from "./DesktopTasks";
 import { tr } from "../../i18n/i18n";
 
 export function ListsView() {
@@ -36,7 +37,14 @@ export function ListsView() {
   const archived = projects.filter((p) => p.archived);
 
   return (
-    <div className="flex flex-col gap-6">
+    <>
+      {/* Dedicated Desktop Multi-View Tasks & Kanban Workspace (>= 1024px) */}
+      <div className="hidden lg:block">
+        <DesktopTasks />
+      </div>
+
+      {/* Dedicated Mobile & Tablet Lists View (< 1024px) */}
+      <div className="flex flex-col gap-6 lg:hidden">
       <div className="grid grid-cols-2 gap-2.5 px-4">
         <Tile icon={Inbox} tone="accent" label={tr("Входящие")} count={counts.inbox} onClick={() => nav.push("taskList", { kind: "inbox" })} />
         <Tile icon={Sun} tone="warning" label={tr("Сегодня")} count={counts.today} onClick={() => useUI.getState().setPlannerView("today")} />
@@ -76,7 +84,8 @@ export function ListsView() {
       </Group>
 
       <WeekStats />
-    </div>
+      </div>
+    </>
   );
 }
 

@@ -22,6 +22,7 @@ import { spring } from "../../ui/motion";
 import { Button, EmptyState, Group, IconButton, Row } from "../../ui/primitives";
 import { MoneyHeader } from "../../nav/MoneySwitch";
 import { CARD_RATIO, WalletCard } from "../../ui/WalletCard";
+import { DesktopWallets } from "./DesktopWallets";
 import { tr } from "../../i18n/i18n";
 
 export function WalletsScreen() {
@@ -33,33 +34,48 @@ export function WalletsScreen() {
   const [showArchive, setShowArchive] = useState(false);
 
   return (
-    <Screen title={tr("Деньги")} header={<MoneyHeader current="wallets" actions={<IconButton icon={Plus} label={tr("Новый кошелёк")} onClick={() => nav.sheet("wallet")} />} />}>
-      <TotalBlock />
+    <Screen
+      wide
+      noDesktopHeader
+      title={tr("Деньги")}
+      header={<MoneyHeader current="wallets" actions={<IconButton icon={Plus} label={tr("Новый кошелёк")} onClick={() => nav.sheet("wallet")} />} />}
+    >
+      {/* Dedicated Desktop 3-zone Master-Detail (>= 1024px) */}
+      <div className="hidden lg:block">
+        <DesktopWallets />
+      </div>
 
-      {live.length === 0 ? (
-        <EmptyState icon={WalletCards} title={tr("Нет кошельков")} text={tr("Добавьте карту, наличные или накопительный счёт.")} action={<Button size="md" icon={Plus} onClick={() => nav.sheet("wallet")}>{tr("Добавить кошелёк")}</Button>} />
-      ) : (
-        <CardPager wallets={live} base={base} hidden={hidden} />
-      )}
+      {/* Dedicated Mobile & Tablet layout (< 1024px) */}
+      <div className="lg:hidden">
+        <div className="md:mt-2 md:grid md:grid-cols-2 md:items-start md:gap-4 md:px-4">
+          <TotalBlock />
 
-      <Overview />
-      <Cushion />
-
-      {archived.length > 0 && (
-        <div className="mt-6">
-          <button type="button" onClick={() => setShowArchive((v) => !v)} className="flex w-full items-center gap-2 px-5 py-2 text-subhead font-medium text-ink-2">
-            <Archive size={16} />{tr("Архив ·")}{" "}{archived.length}
-            <ChevronDown size={16} className={cn("transition-transform", showArchive && "rotate-180")} />
-          </button>
-          {showArchive && (
-            <Group>
-              {archived.map((w) => (
-                <Row key={w.id} iconName={walletKindInfo(w.kind).icon} title={w.name} subtitle={tr("В архиве")} chevron onClick={() => nav.push("wallet", { id: w.id })} />
-              ))}
-            </Group>
+          {live.length === 0 ? (
+            <EmptyState icon={WalletCards} title={tr("Нет кошельков")} text={tr("Добавьте карту, наличные или накопительный счёт.")} action={<Button size="md" icon={Plus} onClick={() => nav.sheet("wallet")}>{tr("Добавить кошелёк")}</Button>} />
+          ) : (
+            <CardPager wallets={live} base={base} hidden={hidden} />
           )}
         </div>
-      )}
+
+        <Overview />
+        <Cushion />
+
+        {archived.length > 0 && (
+          <div className="mt-6">
+            <button type="button" onClick={() => setShowArchive((v) => !v)} className="flex w-full items-center gap-2 px-5 py-2 text-subhead font-medium text-ink-2">
+              <Archive size={16} />{tr("Архив ·")}{" "}{archived.length}
+              <ChevronDown size={16} className={cn("transition-transform", showArchive && "rotate-180")} />
+            </button>
+            {showArchive && (
+              <Group>
+                {archived.map((w) => (
+                  <Row key={w.id} iconName={walletKindInfo(w.kind).icon} title={w.name} subtitle={tr("В архиве")} chevron onClick={() => nav.push("wallet", { id: w.id })} />
+                ))}
+              </Group>
+            )}
+          </div>
+        )}
+      </div>
     </Screen>
   );
 }
@@ -78,7 +94,7 @@ function TotalBlock() {
   const delta = (shown?.value ?? nw.total) - startOfWindow;
 
   return (
-    <section className="panel mx-4 mt-2 rounded-[22px] px-4 pb-2 pt-4">
+    <section className="panel atmo-crimson mx-4 mt-2 rounded-[22px] px-4 pb-2 pt-4 md:mx-0 md:mt-0">
       <div className="text-subhead text-ink-2">{shown ? formatDate(shown.day, { year: "auto" }) : tr("Чистый капитал")}</div>
       <div className="mt-0.5 text-[clamp(31px,10vw,44px)] leading-[1.05]">
         {shown ? <Money value={shown.value} currency={base} variant="hero" privacy className="!whitespace-normal [overflow-wrap:anywhere]" /> : <AnimatedMoney value={nw.total} currency={base} variant="hero" privacy className="!whitespace-normal [overflow-wrap:anywhere]" />}
@@ -117,7 +133,7 @@ function CardPager({ wallets, base, hidden }: { wallets: Wallet[]; base: string;
   const behind = wallets.slice(at + 1, at + 3);
 
   return (
-    <section className="mt-5">
+    <section className="mt-5 md:mt-0">
       <div ref={ref} className="relative mx-5 lg:mx-auto lg:max-w-[520px]" style={{ height: cardH ? cardH + behind.length * 14 : undefined }}>
         {width > 0 &&
           behind
@@ -169,6 +185,7 @@ function CardPager({ wallets, base, hidden }: { wallets: Wallet[]; base: string;
                 material={materialFor(w)}
                 hidden={hidden}
                 badge={w.currency !== base ? w.currency : undefined}
+                showChip={w.kind !== "cash"}
               />
             </motion.button>
           </AnimatePresence>
@@ -224,7 +241,7 @@ function Overview() {
         {live.map((w) => (
           <Row
             key={w.id}
-            leading={<span className="h-[26px] w-[40px] shrink-0 rounded-[6px]" style={{ background: materialFor(w).background }} />}
+            leading={<span className="h-[26px] w-[40px] shrink-0 rounded-[6px] shadow-[inset_0_0_0_0.5px_var(--line-strong)]" style={{ background: materialFor(w).background }} />}
             title={w.name}
             subtitle={`${walletKindInfo(w.kind).label}${w.ident ? ` ·· ${w.ident}` : ""}`}
             value={<Money value={balances[w.id] ?? 0} currency={w.currency} privacy className="font-semibold text-ink" />}

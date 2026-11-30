@@ -160,8 +160,17 @@ const useDataStore = create<DataState>()(
       /* ---------------- ledger ---------------- */
 
       addTransaction(input) {
+        if (!Number.isFinite(input.amount) || Math.round(input.amount) <= 0) return "";
+        if (input.kind === "transfer" && input.walletId && input.walletId === input.toWalletId) return "";
         const now = nowISO();
-        const tx: Transaction = { tags: [], ...input, id: uid("t-"), createdAt: now };
+        const tx: Transaction = {
+          tags: [],
+          ...input,
+          amount: Math.round(input.amount),
+          toAmount: input.toAmount !== undefined && Number.isFinite(input.toAmount) ? Math.round(input.toAmount) : undefined,
+          id: uid("t-"),
+          createdAt: now
+        };
         set((s) => ({ transactions: [tx, ...s.transactions], meta: { ...s.meta } }));
         return tx.id;
       },
@@ -435,12 +444,17 @@ const useDataStore = create<DataState>()(
 
       addRecurring(input) {
         const id = uid("r-");
-        set((s) => ({ recurring: [...s.recurring, { ...input, id, createdAt: nowISO() }] }));
+        const interval = Number.isFinite(input.interval) ? Math.max(1, Math.round(input.interval)) : 1;
+        const amount = Number.isFinite(input.amount) ? Math.max(1, Math.round(input.amount)) : 1;
+        set((s) => ({ recurring: [...s.recurring, { ...input, amount, interval, id, createdAt: nowISO() }] }));
         return id;
       },
 
       updateRecurring(id, patch) {
-        set((s) => ({ recurring: mapById(s.recurring, id, patch) }));
+        const clean: Partial<Recurring> = { ...patch };
+        if (clean.interval !== undefined) clean.interval = Number.isFinite(clean.interval) ? Math.max(1, Math.round(clean.interval)) : 1;
+        if (clean.amount !== undefined) clean.amount = Number.isFinite(clean.amount) ? Math.max(1, Math.round(clean.amount)) : 1;
+        set((s) => ({ recurring: mapById(s.recurring, id, clean) }));
       },
 
       deleteRecurring(id) {
@@ -877,13 +891,17 @@ export interface BackupEntry {
   data: AppData;
 }
 
-export async function listBackups(): Promise<BackupEntry[]> {
+export async function readBackupsStrict(): Promise<BackupEntry[] | null> {
   try {
     const raw = await kvGet(BACKUP_KEY);
     return raw ? (JSON.parse(raw) as BackupEntry[]) : [];
   } catch {
-    return [];
+    return null;
   }
+}
+
+export async function listBackups(): Promise<BackupEntry[]> {
+  return (await readBackupsStrict()) ?? [];
 }
 
 /** Keeps one automatic copy per day, the three most recent. */

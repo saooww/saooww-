@@ -71,48 +71,74 @@ export function SubscriptionsScreen() {
   };
 
   return (
-    <Screen title={tr("Подписки и платежи")} large actions={<IconButton icon={Plus} label={tr("Добавить")} onClick={() => nav.sheet("recurring", { isSubscription: true })} />}>
+    <Screen wide noDesktopHeader title={tr("Подписки и платежи")} large actions={<IconButton icon={Plus} label={tr("Добавить")} onClick={() => nav.sheet("recurring", { isSubscription: true })} />}>
+      {/* Desktop Header (>= 1024px) */}
+      <header className="mb-6 hidden items-end justify-between gap-4 px-6 pt-6 lg:flex">
+        <div>
+          <div className="text-[12px] font-medium text-ink-3">
+            {tr("Финансы")} <span className="mx-1 opacity-50">/</span> {tr("Подписки и платежи")}
+          </div>
+          <h1 className="mt-1 font-display text-[28px] font-bold leading-tight tracking-[-0.03em] text-ink">
+            {tr("Подписки и платежи")}
+          </h1>
+        </div>
+        <button
+          type="button"
+          onClick={() => nav.sheet("recurring", { isSubscription: true })}
+          className="flex h-9 items-center gap-1.5 rounded-[10px] bg-[var(--ink)] px-3.5 text-[13px] font-semibold text-[var(--bg)] transition-opacity hover:opacity-90 active:scale-[0.98]"
+        >
+          <Plus size={15} strokeWidth={2.4} />
+          <span>{tr("Добавить")}</span>
+        </button>
+      </header>
+
       {recurring.length === 0 ? (
         <EmptyState icon={Repeat} title={tr("Нет регулярных платежей")} text={tr("Добавьте подписки, связь, кредит или зарплату — они будут записываться сами и попадут в прогнозы.")} action={<Button size="md" icon={Plus} onClick={() => nav.sheet("recurring", { isSubscription: true })}>{tr("Добавить")}</Button>} />
       ) : (
-        <>
-          <HeroCard material={materialOf("obsidian")} style={{ ["--ink" as string]: "#f5f3f0", ["--ink-2" as string]: "rgba(245,243,240,0.72)", ["--ink-3" as string]: "rgba(245,243,240,0.55)", ["--line" as string]: "rgba(255,255,255,0.12)" }}>
-            <div className="px-5 pb-4 pt-4">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-3">{tr("Все регулярные списания")}</span>
-                <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-caption font-semibold text-ink-2">{tr("в месяц")}</span>
-              </div>
-              <Money value={monthlyAll} currency={base} variant="hero" privacy className="mt-2 block text-[34px] leading-none" />
-              {monthlyAll > 0 && monthlySubs < monthlyAll && <ProgressBar value={monthlySubs / monthlyAll} height={3} className="mt-3.5" />}
-              <div className="mt-3.5 grid grid-cols-2 gap-3 border-t border-white/10 pt-3">
-                <div>
-                  <div className="text-caption text-ink-3">{tr("Подписки в месяц")}</div>
-                  <Money value={monthlySubs} currency={base} className="mt-0.5 block text-headline font-semibold" />
+        <div className="lg:grid lg:grid-cols-12 lg:items-start lg:gap-5 lg:px-6 lg:pb-10">
+          {/* Left 4 cols on desktop: Summary Card + Unused alert */}
+          <div className="lg:col-span-4 lg:space-y-4">
+            <HeroCard material={materialOf("obsidian")} className="lg:!mx-0" style={{ ["--ink" as string]: "#f5f3f0", ["--ink-2" as string]: "rgba(245,243,240,0.72)", ["--ink-3" as string]: "rgba(245,243,240,0.55)", ["--line" as string]: "rgba(255,255,255,0.12)" }}>
+              <div className="px-5 pb-4 pt-4">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-3">{tr("Все регулярные списания")}</span>
+                  <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-caption font-semibold text-ink-2">{tr("в месяц")}</span>
                 </div>
-                <div>
-                  <div className="text-caption text-ink-3">{tr("Подписки в год")}</div>
-                  <Money value={monthlySubs * 12} currency={base} className="mt-0.5 block text-headline font-semibold" />
+                <Money value={monthlyAll} currency={base} variant="hero" privacy className="mt-2 block text-[34px] leading-none" />
+                {monthlyAll > 0 && monthlySubs < monthlyAll && <ProgressBar value={monthlySubs / monthlyAll} height={3} className="mt-3.5" />}
+                <div className="mt-3.5 grid grid-cols-2 gap-3 border-t border-white/10 pt-3">
+                  <div>
+                    <div className="text-caption text-ink-3">{tr("Подписки в месяц")}</div>
+                    <Money value={monthlySubs} currency={base} className="mt-0.5 block text-headline font-semibold" />
+                  </div>
+                  <div>
+                    <div className="text-caption text-ink-3">{tr("Подписки в год")}</div>
+                    <Money value={monthlySubs * 12} currency={base} className="mt-0.5 block text-headline font-semibold" />
+                  </div>
                 </div>
               </div>
-            </div>
-          </HeroCard>
+            </HeroCard>
 
-          {unused.length > 0 && (
-            <div className="mx-4 mt-3 flex items-start gap-3 rounded-lg border border-line-strong px-4 py-3">
-              <Zap size={18} className="mt-0.5 shrink-0 text-warning" />
-              <p className="text-subhead">
-                {unused.length === 1 ? `«${unused[0].title}»` : tr("{0} подписки", unused.length)}{" "}{tr("вы почти не используете. Отмена сэкономит")}{" "}<span className="font-semibold">{formatMoney(unusedYear, { currency: base })}</span>{" "}{tr("в год.")}</p>
-            </div>
-          )}
+            {unused.length > 0 && (
+              <div className="mx-4 mt-3 flex items-start gap-3 rounded-[16px] border border-line-strong px-4 py-3 lg:mx-0 lg:mt-0">
+                <Zap size={18} className="mt-0.5 shrink-0 text-warning" />
+                <p className="text-subhead">
+                  {unused.length === 1 ? `«${unused[0].title}»` : tr("{0} подписки", unused.length)}{" "}{tr("вы почти не используете. Отмена сэкономит")}{" "}<span className="font-semibold">{formatMoney(unusedYear, { currency: base })}</span>{" "}{tr("в год.")}</p>
+              </div>
+            )}
 
-          <div className="mt-5 flex flex-col gap-5">
-            {groups.subs.length > 0 && <Group header={tr("Подписки")}>{groups.subs.map(row)}</Group>}
-            {groups.bills.length > 0 && <Group header={tr("Регулярные платежи")}>{groups.bills.map(row)}</Group>}
-            {groups.income.length > 0 && <Group header={tr("Регулярные поступления")}>{groups.income.map(row)}</Group>}
-            {groups.transfers.length > 0 && <Group header={tr("Автопереводы")}>{groups.transfers.map(row)}</Group>}
+            <p className="hidden text-[12px] leading-relaxed text-ink-3 lg:block">{tr("Операции записываются автоматически в день платежа, когда вы открываете приложение. Пометка «редко» — ваша собственная оценка: банковских данных об использовании у приложения нет.")}</p>
           </div>
-          <p className="mt-4 px-5 text-caption text-ink-3">{tr("Операции записываются автоматически в день платежа, когда вы открываете приложение. Пометка «редко» — ваша собственная оценка: банковских данных об использовании у приложения нет.")}</p>
-        </>
+
+          {/* Right 8 cols on desktop: Grouped lists */}
+          <div className="mt-5 flex flex-col gap-5 lg:col-span-8 lg:mt-0">
+            {groups.subs.length > 0 && <Group className="lg:!mx-0" header={tr("Подписки")}>{groups.subs.map(row)}</Group>}
+            {groups.bills.length > 0 && <Group className="lg:!mx-0" header={tr("Регулярные платежи")}>{groups.bills.map(row)}</Group>}
+            {groups.income.length > 0 && <Group className="lg:!mx-0" header={tr("Регулярные поступления")}>{groups.income.map(row)}</Group>}
+            {groups.transfers.length > 0 && <Group className="lg:!mx-0" header={tr("Автопереводы")}>{groups.transfers.map(row)}</Group>}
+          </div>
+          <p className="mt-4 px-5 text-caption text-ink-3 lg:hidden">{tr("Операции записываются автоматически в день платежа, когда вы открываете приложение. Пометка «редко» — ваша собственная оценка: банковских данных об использовании у приложения нет.")}</p>
+        </div>
       )}
     </Screen>
   );

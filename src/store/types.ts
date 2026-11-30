@@ -303,8 +303,35 @@ export interface Favorite {
 /*  Settings                                                           */
 /* ------------------------------------------------------------------ */
 
+export type DesktopWidgetId =
+  | "balance"
+  | "safe"
+  | "goal"
+  | "today"
+  | "week"
+  | "payments"
+  | "income"
+  | "spaces"
+  | "focus"
+  | "quickNote"
+  | "recent";
+
+export type DesktopPresetId = "life" | "finance" | "work" | "minimal";
+
+export interface DesktopWidgetItem {
+  id: DesktopWidgetId;
+  span: 3 | 4 | 6 | 12;
+}
+
 export interface Settings {
   name: string;
+  /** Visual identity direction: atmosphere, obsidian, pearl, or studio */
+  visualStyle?: "atmosphere" | "obsidian" | "pearl" | "studio";
+  /** Independent desktop dashboard layout & active preset */
+  desktopLayout?: {
+    preset: DesktopPresetId;
+    widgets: DesktopWidgetItem[];
+  };
   /** Wanted sleep, minutes (default 8 h) */
   sleepGoal?: number;
   baseCurrency: string;

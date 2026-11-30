@@ -169,13 +169,13 @@ export function dueLabel(due: DayKey, today: DayKey): string {
   if (delta === -1) return tr("Вчера");
   if (delta < 0) return tr("{0} {1} назад", -delta, plural(-delta, ["день", "дня", "дней"]));
   if (delta < 7) return [tr("Пн"), tr("Вт"), tr("Ср"), tr("Чт"), tr("Пт"), tr("Сб"), tr("Вс")][weekdayIndex(due)];
-  return shortDate(due);
+  return shortDate(due, today);
 }
 
 const MONTHS = [tr("янв"), tr("фев"), tr("мар"), tr("апр"), tr("мая"), tr("июн"), tr("июл"), tr("авг"), tr("сен"), tr("окт"), tr("ноя"), tr("дек")];
-function shortDate(d: DayKey): string {
+function shortDate(d: DayKey, today: DayKey): string {
   const [y, m, day] = d.split("-").map(Number);
-  const year = y !== new Date().getFullYear() ? ` ${y}` : "";
+  const year = y !== Number(today.slice(0, 4)) ? ` ${y}` : "";
   return `${day} ${MONTHS[m - 1]}${year}`;
 }
 

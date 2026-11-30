@@ -92,7 +92,7 @@ export function Sheet({ title, left, right, children, footer, ariaLabel, tall, c
         tabIndex={-1}
         className={cn(
           "sheet-surface absolute inset-x-0 mx-auto flex max-w-[560px] flex-col overflow-hidden rounded-t-[30px] outline-none",
-          tall && "h-[calc(100dvh-var(--safe-top)-12px)]",
+          tall && "h-[calc(100dvh-var(--safe-top)-12px)] lg:h-auto lg:max-h-[82vh]",
           className
         )}
         style={{ bottom: "var(--kb)", maxHeight: "calc(100dvh - var(--safe-top) - 12px - var(--kb))" }}

@@ -463,6 +463,16 @@ test("смена planId в операции возвращает прежний 
   assert.equal(st().plans.find((x) => x.id === p)!.status, "planned");
 });
 
+test("валидация стора: отрицательные суммы, перевод на тот же счёт и interval=NaN отклоняются/исправляются", () => {
+  const n0 = st().transactions.length;
+  assert.equal(st().addTransaction({ kind: "expense", amount: -100, walletId: "card", date: "2027-01-15T12:00" }), "");
+  assert.equal(st().addTransaction({ kind: "expense", amount: NaN, walletId: "card", date: "2027-01-15T12:00" }), "");
+  assert.equal(st().addTransaction({ kind: "transfer", amount: 500_00, walletId: "card", toWalletId: "card", date: "2027-01-15T12:00" }), "");
+  assert.equal(st().transactions.length, n0);
+  const rid = st().addRecurring({ kind: "expense", title: "Тест", amount: 100_00, walletId: "card", freq: "month", interval: Number.NaN, nextDate: "2027-01-20", active: true });
+  assert.equal(st().recurring.find((r) => r.id === rid)!.interval, 1);
+});
+
 test("прогноз в последний день месяца: путь заканчивается в итоге даже при открытом плане на сегодня", () => {
   const lastDay = "2027-01-31";
   st().addPlan({ kind: "income", title: "Аванс", amount: 50_000_00, date: lastDay, walletId: "card" });

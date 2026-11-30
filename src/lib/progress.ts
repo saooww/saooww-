@@ -44,7 +44,7 @@ export function personalProgress(input: { entries: LedgerEntry[]; transactions: 
   let normStreak = 0;
   if (norm > 0 && entries.length) {
     const first = entries.reduce((a, e) => (e.day < a ? e.day : a), today);
-    for (let d = addDays(today, -1); d >= first && (spent.get(d) ?? 0) <= norm; d = addDays(d, -1)) normStreak++;
+    for (let d = addDays(today, -1); d >= first && normStreak < 3650 && (spent.get(d) ?? 0) <= norm; d = addDays(d, -1)) normStreak++;
   }
 
   const thisMonth = startOfMonth(today);

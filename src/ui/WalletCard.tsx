@@ -36,6 +36,8 @@ export interface WalletCardProps {
   intro?: boolean;
   /** In a stack only the top edge shows, so the card's name goes first */
   stacked?: boolean;
+  /** Whether to show the EMV metal chip & contactless symbol (hide for cash wallets) */
+  showChip?: boolean;
 }
 
 function amountSize(text: string): number {
@@ -149,7 +151,8 @@ export const WalletCard = memo(function WalletCard({
   className,
   sheen,
   intro,
-  stacked
+  stacked,
+  showChip = true
 }: WalletCardProps) {
   const fontScale = numberFontScale(useData((s) => s.settings.numberFont));
   const count = useCountMotion(amount, intro ? { from: 0, delay: 0.45 + INTRO_SHIFT, duration: 1.3 } : { duration: 0.7 });
@@ -186,7 +189,7 @@ export const WalletCard = memo(function WalletCard({
         </span>
         {!stacked && (
           <span className="flex items-center gap-2.5">
-            <CardChip light={!!material.light} />
+            {showChip && <CardChip light={!!material.light} />}
             {brand}
           </span>
         )}

@@ -147,6 +147,7 @@ export function WalletDetail({ id, from }: { id: ID; from?: Origin }) {
               hidden={hidden}
               badge={wallet.currency !== base ? wallet.currency : undefined}
               onToggleHidden={() => useData.getState().updateSettings({ hideAmounts: !hidden })}
+              showChip={wallet.kind !== "cash"}
             />
           </motion.div>
         </div>

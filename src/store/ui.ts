@@ -29,7 +29,8 @@ export type RouteName =
   | "settings"
   | "categories"
   | "currencies"
-  | "data";
+  | "data"
+  | "designPreview";
 
 export interface Route {
   key: string;
@@ -100,6 +101,8 @@ interface UIState {
   story: DayKey | null;
   /** Which part of the planner tab is shown */
   plannerView: PlannerView;
+  /** Week offset for Planner -> Week view (0 = this week, 1 = next week) */
+  plannerWeekOffset: number;
 
   setTab(tab: Tab): void;
   push(name: RouteName, params?: Record<string, unknown>, tab?: Tab): void;
@@ -114,6 +117,7 @@ interface UIState {
   setHomeCardIndex(i: number): void;
   setHeroWallet(id: ID | null): void;
   setPlannerView(v: PlannerView): void;
+  setPlannerWeekOffset(n: number): void;
 }
 
 const root = (): Route => ({ key: "root", name: "root" });
@@ -138,6 +142,7 @@ export const useUI = create<UIState>()((set, get) => ({
   flight: null,
   story: null,
   plannerView: "today",
+  plannerWeekOffset: 0,
 
   setTab(tab) {
     const s = get();
@@ -216,6 +221,10 @@ export const useUI = create<UIState>()((set, get) => ({
 
   setPlannerView(v) {
     set({ plannerView: v });
+  },
+
+  setPlannerWeekOffset(n) {
+    set({ plannerWeekOffset: n });
   }
 }));
 

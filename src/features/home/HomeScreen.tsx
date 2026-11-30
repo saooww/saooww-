@@ -15,6 +15,7 @@ import { Sheet } from "../../ui/Sheet";
 import type { HomeBlock } from "../../store/types";
 import { TxRow, usePresentCtx } from "../transactions/TxRow";
 import { HomeHero } from "./HomeHero";
+import { DesktopHome } from "./DesktopHome";
 import { IncomeCard } from "./Incomes";
 import { HomeFeed } from "./HomeCards";
 import { HomeToday } from "../planner/HomeToday";
@@ -27,9 +28,11 @@ export function HomeScreen() {
 
   return (
     <Screen
+      wide
+      noDesktopHeader
       header={
-        <Reveal intro={intro} delay={0.55} y={-6} className="flex w-full items-center justify-between">
-          <Wordmark markColor="#ffffff" wordColor="#ffffff" className="lg:invisible" />
+        <Reveal intro={intro} delay={0.55} y={-6} className="flex w-full items-center justify-between lg:hidden">
+          <Wordmark markColor="#ffffff" wordColor="#ffffff" />
           <div className="flex items-center gap-2">
             <IconButton icon={Sparkles} label={tr("Спросить Ardessa")} size={36} iconSize={18} onClick={() => nav.push("assistant", {})} />
             <IconButton icon={Search} label={tr("Поиск")} size={36} iconSize={18} onClick={() => nav.sheet("search")} />
@@ -40,13 +43,21 @@ export function HomeScreen() {
         </Reveal>
       }
     >
-      <Reveal intro={intro} delay={0.7} y={14}>
-        <HomeHero />
-      </Reveal>
+      {/* Dedicated 12-column Desktop Personal Life OS (>= 1024px) */}
+      <div className="hidden lg:block">
+        <DesktopHome />
+      </div>
 
-      <Reveal intro={intro} delay={0.95} y={12}>
-        <HomeBlocks />
-      </Reveal>
+      {/* Dedicated Mobile & Tablet layout (< 1024px) */}
+      <div className="lg:hidden">
+        <Reveal intro={intro} delay={0.7} y={14}>
+          <HomeHero />
+        </Reveal>
+
+        <Reveal intro={intro} delay={0.95} y={12}>
+          <HomeBlocks />
+        </Reveal>
+      </div>
     </Screen>
   );
 }

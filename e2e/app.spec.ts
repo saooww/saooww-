@@ -218,12 +218,17 @@ test("дело одной строкой: дата, время и список �
 
 test("главное дня: отметка двигает прогресс на главной", async ({ page }) => {
   await startDemo(page);
-  await expect(page.getByText("Сделано 1 из 5")).toBeVisible();
+  const progress = page.getByText(/^Сделано \d+ из \d+$/);
+  await expect(progress).toBeVisible();
+  const match = ((await progress.textContent()) ?? "").match(/^Сделано (\d+) из (\d+)$/);
+  expect(match).not.toBeNull();
+  const doneBefore = Number(match![1]);
+  const total = Number(match![2]);
   await openPlanner(page);
   await page.getByRole("checkbox", { name: "Сделано: Позвонить маме" }).click();
   await expect(page.getByRole("checkbox", { name: "Вернуть: Позвонить маме" })).toBeVisible();
   await page.getByRole("tab", { name: "Главная" }).click();
-  await expect(page.getByText("Сделано 2 из 5")).toBeVisible();
+  await expect(page.getByText(`Сделано ${doneBefore + 1} из ${total}`)).toBeVisible();
 });
 
 test("план на день: дело из входящих попадает на сегодня", async ({ page }) => {

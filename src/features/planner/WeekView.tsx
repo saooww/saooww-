@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { CalendarCheck, ChevronLeft, ChevronRight, Plus } from "../../ui/glyphs";
 import { cn } from "../../lib/cn";
 import { MONTHS_GEN, WEEKDAYS_LONG, WEEKDAYS_SHORT, addDays, capitalize, parseDay, startOfWeek, weekdayIndex, type DayKey } from "../../lib/dates";
@@ -7,11 +7,12 @@ import { compareTasks } from "../../lib/tasks";
 import { useToday } from "../../store/hooks";
 import { useData } from "../../store/store";
 import type { Task } from "../../store/types";
-import { nav } from "../../store/ui";
+import { nav, useUI } from "../../store/ui";
 import { Group, IconButton } from "../../ui/primitives";
 import { EventRow, useEvents, type CalEvent } from "../plans/Plans";
 import { useLingering } from "./actions";
 import { TaskList } from "./TaskRow";
+import { DesktopCalendar } from "./DesktopCalendar";
 import { tr } from "../../i18n/i18n";
 
 function rangeTitle(from: DayKey, to: DayKey): string {
@@ -25,7 +26,11 @@ export function WeekView() {
   const today = useToday();
   const tasks = useData((s) => s.tasks);
   const keep = useLingering();
-  const [offset, setOffset] = useState(0);
+  const offset = useUI((s) => s.plannerWeekOffset);
+  const setOffset = (v: number | ((prev: number) => number)) => {
+    const next = typeof v === "function" ? v(useUI.getState().plannerWeekOffset) : v;
+    useUI.getState().setPlannerWeekOffset(next);
+  };
   const from = addDays(startOfWeek(today), offset * 7);
   const to = addDays(from, 6);
   const days = useMemo(() => Array.from({ length: 7 }, (_, i) => addDays(from, i)), [from]);
@@ -56,6 +61,13 @@ export function WeekView() {
 
   return (
     <div>
+      {/* Dedicated Desktop 7-Column Hourly Calendar (>= 1024px) */}
+      <div className="hidden lg:block">
+        <DesktopCalendar />
+      </div>
+
+      {/* Dedicated Mobile & Tablet Week View (< 1024px) */}
+      <div className="lg:hidden">
       <div className="flex items-center justify-between px-3">
         <IconButton icon={ChevronLeft} label={tr("Предыдущая неделя")} variant="plain" onClick={() => setOffset((o) => o - 1)} />
         <button type="button" onClick={() => setOffset(0)} className="text-center" aria-label={tr("К этой неделе")}>
@@ -158,6 +170,7 @@ export function WeekView() {
             </section>
           );
         })}
+      </div>
       </div>
     </div>
   );

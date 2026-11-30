@@ -74,13 +74,14 @@ export function bucketsFor(range: Range): Bucket[] {
 
 export type SeriesKind = "expense" | "income" | "net";
 
-export function bucketSeries(entries: LedgerEntry[], buckets: Bucket[], kind: SeriesKind): Minor[] {
+export function bucketSeries(entries: LedgerEntry[], buckets: Bucket[], kind: SeriesKind, today?: DayKey): Minor[] {
   const out = buckets.map(() => 0);
   if (!buckets.length) return out;
   const from = buckets[0].from;
   const to = buckets[buckets.length - 1].to;
+  const cap = today && today < to ? today : to;
   for (const e of entries) {
-    if (e.day < from || e.day > to) continue;
+    if (e.day < from || e.day > cap) continue;
     // buckets are contiguous and ordered — binary search
     let lo = 0;
     let hi = buckets.length - 1;
@@ -384,8 +385,9 @@ export function capitalSeries(data: AppData, balances: Record<ID, Minor>, from: 
     let paid = 0;
     for (const t of data.transactions) {
       if (t.kind !== "debt" || t.debtId !== d.id || t.debtRole !== "payment") continue;
-      paid += t.amount;
-      add(dayOf(t.date), -sign * Math.round(t.amount * rate));
+      const eff = Math.min(t.amount, Math.max(0, d.amount - paid));
+      paid += eff;
+      if (eff > 0) add(dayOf(t.date), -sign * Math.round(eff * rate));
     }
     if (d.closedAt && paid < d.amount) add(dayOf(d.closedAt), -sign * Math.round((d.amount - paid) * rate));
   }
@@ -408,7 +410,7 @@ export function monthlyTotals(entries: LedgerEntry[], today: DayKey, months: num
   }
   const first = out[0].month;
   for (const e of entries) {
-    if (e.day < first) continue;
+    if (e.day < first || e.day > today) continue;
     const idx = out.findIndex((m, j) => e.day >= m.month && (j === out.length - 1 || e.day < out[j + 1].month));
     if (idx < 0) continue;
     if (e.tx.kind === "income") out[idx].income += e.base;
