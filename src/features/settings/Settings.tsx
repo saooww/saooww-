@@ -119,6 +119,7 @@ export function SettingsScreen() {
         {/* Right 6 cols on desktop: Appearance, Security, Data, Version */}
         <div className="flex flex-col gap-5 lg:col-span-6">
         <Group className="lg:!mx-0" header={tr("Оформление")}>
+          <Row icon={Sparkles} title={tr("Визуальные концепции (Preview)")} value="4" chevron onClick={() => nav.push("designPreview")} />
           <ThemeGallery value={paletteOf(s.palette).id} onChange={(palette) => update({ palette, accent: palette === "ardessa" ? "ardessa" : "theme" })} />
           {!paletteOf(s.palette).mode && (
             <SwitchRow

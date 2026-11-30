@@ -1,16 +1,16 @@
 import { useMemo } from "react";
 import { ArrowRight, Check, Eye, EyeOff, Plus, Sparkles } from "../../ui/glyphs";
 import { LineChart } from "../../charts/LineChart";
-import { capitalChange, capitalSeries } from "../../lib/analytics";
+import { capitalChange } from "../../lib/analytics";
 import { cn } from "../../lib/cn";
 import { MONTHS_GEN, WEEKDAYS_LONG, WEEKDAYS_SHORT, addDays, capitalize, endOfMonth, formatRelative, parseDay, pluralN, startOfMonth, startOfWeek, weekdayIndex } from "../../lib/dates";
-import { goalInfo, goalSaved, sumWallets, totalWallets } from "../../lib/finance";
+import { balanceSeries, goalInfo, goalSaved, sumWallets, totalWallets } from "../../lib/finance";
 import { haptic } from "../../lib/haptics";
 import { formatCompact, formatMoney } from "../../lib/money";
 import { planLeft, planReceived } from "../../lib/plans";
 import { safeToSpend } from "../../lib/safeToSpend";
 import { dayPlan } from "../../lib/tasks";
-import { useAppData, useBalances, useEnvelopes, useLedger, useToday } from "../../store/hooks";
+import { useAppData, useBalances, useEnvelopes, useLedger, useNetWorth, useToday } from "../../store/hooks";
 import { useData } from "../../store/store";
 import { nav } from "../../store/ui";
 import { Money } from "../../ui/Money";
@@ -35,8 +35,12 @@ export function DesktopHome() {
 
   const liveWallets = useMemo(() => totalWallets(data.wallets), [data.wallets]);
   const total = useMemo(() => sumWallets(liveWallets, balances, data.settings).total, [liveWallets, balances, data.settings]);
+  const nw = useNetWorth();
   const change = useMemo(() => capitalChange(data, balances, today), [data, balances, today]);
-  const spark = useMemo(() => capitalSeries(data, balances, addDays(today, -29), today), [data, balances, today]);
+  const spark = useMemo(
+    () => balanceSeries(data, balances, new Set(liveWallets.map((w) => w.id)), addDays(today, -29), today),
+    [data, balances, liveWallets, today]
+  );
   const safe = useMemo(() => safeToSpend(data, balances, entries, today), [data, balances, entries, today]);
 
   const primaryGoal = useMemo(() => {
@@ -142,7 +146,18 @@ export function DesktopHome() {
         >
           <div className="flex items-start justify-between gap-3">
             <div>
-              <div className="text-[12.5px] font-medium text-ink-2">{tr("Общий баланс")}</div>
+              <div className="flex items-center gap-2 text-[12.5px] font-medium text-ink-2">
+                <span>{tr("Общий баланс")}</span>
+                {!hidden && nw.total !== total && (
+                  <button
+                    type="button"
+                    onClick={() => nav.tab("wallets")}
+                    className="rounded-md bg-surface-2/80 px-1.5 py-0.5 text-[11px] font-medium text-ink-3 transition-colors hover:text-ink tnum"
+                  >
+                    {tr("Капитал")}: {formatCompact(nw.total, base)}
+                  </button>
+                )}
+              </div>
               <button type="button" onClick={() => nav.tab("wallets")} className="mt-1 block text-left">
                 <Money value={total} currency={base} variant="hero" privacy className="text-[36px] leading-none text-ink" />
               </button>
@@ -166,9 +181,9 @@ export function DesktopHome() {
             <LineChart
               points={spark.map((p) => ({ value: p.value }))}
               height={72}
-              color="var(--accent)"
+              color="var(--ink-2)"
               formatValue={(v) => formatCompact(v, base)}
-              ariaLabel={tr("Капитал за 30 дней")}
+              ariaLabel={tr("Баланс счетов за 30 дней")}
               padY={8}
             />
           </div>

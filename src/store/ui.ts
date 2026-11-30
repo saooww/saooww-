@@ -29,7 +29,8 @@ export type RouteName =
   | "settings"
   | "categories"
   | "currencies"
-  | "data";
+  | "data"
+  | "designPreview";
 
 export interface Route {
   key: string;

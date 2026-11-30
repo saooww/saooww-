@@ -54,6 +54,20 @@
 4. **Desktop Subscriptions Studio (`src/features/subscriptions/Subscriptions.tsx`)**: 4-col monthly/yearly summary & unused-subscriptions savings alert + 8-col grouped subscriptions, bills, recurring income, and auto-transfers.
 5. **Desktop 2-Column Settings (`src/features/settings/Settings.tsx`)**: Left 6 cols (Profile, Language, Money, Launch, Formats, Privacy) + Right 6 cols (Themes, Mode, Accent, Number Fonts, Text, Animations, Haptics, Security, Data).
 
-## Ready for User Review / GitHub Push
-- All primary and secondary desktop screens now have dedicated `>= 1024px` layouts with 0 console errors and 0 horizontal overflows.
-- Awaiting user approval before pushing `ardessa/screens-and-themes` to GitHub.
+## Completed — Phase 03 / Stage A (Financial Audit, 4 Visual Concepts Preview, Typography Lab, Profile & Home Polish)
+1. **Financial Engine Audit (Section 13)**:
+   - **Confirmed & Fixed #1 (`DesktopHome.tsx`):** `Общий баланс` (`2 449 455,68 ₽`) previously plotted `capitalSeries` (`2,8 млн ₽` net worth) underneath. Switched to `balanceSeries` for `liveWallets` so the balance curve matches the displayed wallet balance (`2,45 млн ₽`), added a clickable `Капитал: 2,8 млн ₽` pill, and removed excessive red neon glow from the curve.
+   - **Verified #2 (`safeToSpend.ts`):** `Можно потратить сегодня` (`45 683 ₽`) matched monthly budget remaining only because the current date is Nov 30 (`daysLeft = 1`). Math is exact.
+   - **Verified & Clarified #3 (`DesktopWallets.tsx`):** `340 000 ₽` represents envelope goals only (so `Накопительный счёт` `1 420 000 ₽` linked to `Финансовая подушка` is not double-counted in Net Worth). Clarified subtitle to `в конвертах целей`.
+2. **Isolated Visual Concepts & Typography Preview Studio (`src/features/settings/DesignPreview.tsx`)**:
+   - Accessible from Profile (`Визуальные концепции · Preview`) and Settings (`Визуальные концепции (Preview)`) without altering the user's active theme.
+   - 4 genuinely distinct live visual directions rendered on real user data: **ATMOSPHERE**, **OBSIDIAN**, **PEARL**, **STUDIO** (4-up comparison + large interactive focus mode).
+   - Live **Typography Lab** comparing `Manrope`, `Inter`, `Golos Text`, and `System UI (SF Pro)` on Cyrillic headings and tabular financial sums.
+3. **Profile Deduplication (`src/features/more/DesktopProfile.tsx`)**:
+   - Removed duplicate financial modules from Desktop Profile; focused Profile strictly on identity, theme mode, visual concepts preview, privacy/security, backups/data, and secondary progress.
+
+## Next Stage — Phase 03 / Stage B
+- Full 7-column Weekly Calendar with hourly time grid (`8:00`–`22:00`), colored blocks by Space, current time line, and event creation.
+- Full Spaces architecture (`ARDESSA Studio`, `Работа`, `Личное`) with modular tabs (`Обзор / Проекты / Задачи / Финансы / Заметки`).
+- Desktop Tasks multi-view workspace + detail panel.
+- Local-only commits until user approves GitHub push.

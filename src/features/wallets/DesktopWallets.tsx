@@ -194,8 +194,8 @@ export function DesktopWallets() {
             <div className="truncate text-[20px] font-bold tracking-[-0.02em] text-ink tnum">
               <Money value={nw.goals} currency={base} privacy />
             </div>
-            <div className="mt-0.5 text-[11px] text-ink-3">
-              {data.goals.filter((g) => !g.archived).length} {tr("целей")}
+            <div className="mt-0.5 truncate text-[11px] text-ink-3">
+              {tr("в конвертах целей")}
             </div>
           </div>
         </button>

@@ -47,6 +47,7 @@ const loaders = {
   incomes: () => import("../features/home/Incomes"),
   forecast: () => import("../features/home/Forecast"),
   settings: () => import("../features/settings/Settings"),
+  designPreview: () => import("../features/settings/DesignPreview"),
   search: () => import("../features/search/SearchSheet"),
   assistant: () => import("../features/assistant/AssistantScreen")
 };
@@ -106,6 +107,7 @@ const PlannerIntroSheet = named(L.intro, "PlannerIntroSheet");
 const WeekReviewSheet = named(L.week, "WeekReviewSheet");
 const DaySheet = named(L.day, "DaySheet");
 const SettingsScreen = named(L.settings, "SettingsScreen");
+const DesignPreviewScreen = named(L.designPreview, "DesignPreviewScreen");
 const CategoriesScreen = named(L.settings, "CategoriesScreen");
 const CurrenciesScreen = named(L.settings, "CurrenciesScreen");
 const DataScreen = named(L.settings, "DataScreen");
@@ -139,6 +141,7 @@ registerRoutes({
     notes: NotesScreen,
     note: NoteEditor,
     settings: SettingsScreen,
+    designPreview: DesignPreviewScreen,
     categories: CategoriesScreen,
     currencies: CurrenciesScreen,
     data: DataScreen
