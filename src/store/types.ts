@@ -305,6 +305,8 @@ export interface Favorite {
 
 export interface Settings {
   name: string;
+  /** Visual identity direction: atmosphere, obsidian, pearl, or studio */
+  visualStyle?: "atmosphere" | "obsidian" | "pearl" | "studio";
   /** Wanted sleep, minutes (default 8 h) */
   sleepGoal?: number;
   baseCurrency: string;

@@ -853,3 +853,51 @@
   --ink-3: var(--pastel-ink-2);
   --line: color-mix(in srgb, var(--pastel-ink) 12%, transparent);
 }
+
+/* ------------------------------------------------------------------ */
+/*  Visual Identity Directions (Atmosphere / Obsidian / Pearl / Studio) */
+/* ------------------------------------------------------------------ */
+
+[data-visual="obsidian"] {
+  --bg: #050507;
+  --surface: #0c0d10;
+  --surface-2: #121318;
+  --surface-press: #191b22;
+  --panel-bg: #0c0d10;
+  --line: rgba(255, 255, 255, 0.08);
+  --line-strong: rgba(255, 255, 255, 0.14);
+}
+[data-visual="obsidian"] .atmo-crimson,
+[data-visual="obsidian"] .atmo-mint,
+[data-visual="obsidian"] .atmo-amber,
+[data-visual="obsidian"] .atmo-indigo {
+  background: var(--panel-bg) !important;
+}
+[data-visual="obsidian"] .panel {
+  border-radius: 14px;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+[data-visual="pearl"] {
+  --bg: #f2f1ed;
+  --surface: #ffffff;
+  --surface-2: #eceae4;
+  --surface-press: #e3e0d8;
+  --panel-bg: #ffffff;
+}
+[data-visual="pearl"] .panel {
+  box-shadow: 0 10px 26px -16px rgba(17, 18, 21, 0.14), inset 0 0 0 1px rgba(17, 18, 21, 0.06);
+}
+
+[data-visual="studio"] {
+  --bg: #101218;
+  --surface: #171a23;
+  --surface-2: #1e222e;
+  --surface-press: #262b3a;
+  --panel-bg: #171a23;
+  --line: rgba(255, 255, 255, 0.09);
+  --line-strong: rgba(255, 255, 255, 0.16);
+}
+[data-visual="studio"] .panel {
+  border-radius: 13px;
+}

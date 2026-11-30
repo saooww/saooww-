@@ -66,8 +66,18 @@
 3. **Profile Deduplication (`src/features/more/DesktopProfile.tsx`)**:
    - Removed duplicate financial modules from Desktop Profile; focused Profile strictly on identity, theme mode, visual concepts preview, privacy/security, backups/data, and secondary progress.
 
-## Next Stage — Phase 03 / Stage B
-- Full 7-column Weekly Calendar with hourly time grid (`8:00`–`22:00`), colored blocks by Space, current time line, and event creation.
-- Full Spaces architecture (`ARDESSA Studio`, `Работа`, `Личное`) with modular tabs (`Обзор / Проекты / Задачи / Финансы / Заметки`).
-- Desktop Tasks multi-view workspace + detail panel.
+## Completed — Phase 03 / Stage B (Selectable 4 Visual Concepts, 7-Column Hourly Calendar, Modular Spaces, Desktop Tasks & Kanban)
+1. **Live-Selectable 4 Visual Concepts (`src/store/types.ts`, `src/App.tsx`, `src/styles/index.css`, `src/features/settings/DesignPreview.tsx`)**:
+   - Added `settings.visualStyle` (`atmosphere` | `obsidian` | `pearl` | `studio`) reflected as `data-visual` on root, with distinct surface/material/radius CSS rules and 1-click `Применить` directly inside the Preview Studio.
+2. **7-Column Hourly Desktop Calendar (`src/features/planner/DesktopCalendar.tsx`, `src/features/planner/WeekView.tsx`)**:
+   - 7 day columns (`Пн`–`Вс`) with today crimson badge, `Весь день` strip unifying tasks + financial events (payments, income, subscriptions, debts), `08:00`–`22:00` hourly grid with colored event blocks by Space, overlapping event column layout, live current time indicator, click-any-hour quick creation, `Все / Дела / Финансы` filter, and Space legend filter.
+3. **Modular Spaces Workspace (`src/features/planner/DesktopSpace.tsx`, `src/features/planner/Projects.tsx`)**:
+   - Space header + 5 modular tabs (`Обзор`, `Задачи`, `Kanban`, `Заметки`, `Финансы`) operating on the same unified entity store (real task progress, linked notes, tag/note-matched transactions).
+4. **Desktop Tasks Workspace & Kanban (`src/features/planner/DesktopTasks.tsx`, `src/features/planner/ListsView.tsx`)**:
+   - 3-column Linear-style Tasks hub: Left smart views (`Входящие`, `Сегодня`, `Предстоящие`, `Все задачи`, `Kanban`, `Завершённые`) + Spaces list, Center searchable task list, Right sticky Task Detail Inspector (`Изменить`, `Выполнить`, `Удалить задачу`, subtasks).
+
+## Next Stage — Phase 03 / Stage C
+- Full Desktop Dashboard Widget Builder (add/remove/reorder/resize widgets + switchable layouts `Моя жизнь / Финансы / Работа / Минимализм`).
+- Desktop 3-pane Notes & Knowledge workspace (folders/tags + list + rich editor).
+- Detailed Subscriptions card & Goal Simulator enhancements.
 - Local-only commits until user approves GitHub push.

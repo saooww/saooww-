@@ -62,7 +62,8 @@ export function App() {
   useEffect(() => {
     setRootAttr("data-num", settings.numberFont);
     setRootAttr("data-text", settings.textSize);
-  }, [settings.numberFont, settings.textSize]);
+    setRootAttr("data-visual", settings.visualStyle ?? "atmosphere");
+  }, [settings.numberFont, settings.textSize, settings.visualStyle]);
 
   useEffect(() => {
     if (settings.theme !== "system") return;

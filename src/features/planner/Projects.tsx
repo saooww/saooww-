@@ -19,6 +19,7 @@ import { Sheet, SheetAction, useSheet } from "../../ui/Sheet";
 import { useOpenFilter } from "./actions";
 import { Heading, Invite, InviteButton } from "./bits";
 import { TaskList } from "./TaskRow";
+import { DesktopSpace } from "./DesktopSpace";
 import { tr } from "../../i18n/i18n";
 
 /* ------------------------------------------------------------------ */
@@ -57,7 +58,14 @@ export function ProjectScreen({ id }: { id: ID }) {
   const total = st.open + st.done;
 
   return (
-    <Screen title={project.name} ownTitle actions={<IconButton icon={Pencil} label={tr("Изменить список")} onClick={() => nav.sheet("project", { editId: id })} />}>
+    <Screen wide noDesktopHeader title={project.name} ownTitle actions={<IconButton icon={Pencil} label={tr("Изменить список")} onClick={() => nav.sheet("project", { editId: id })} />}>
+      {/* Dedicated Desktop Modular Space (>= 1024px) */}
+      <div className="hidden lg:block">
+        <DesktopSpace project={project} />
+      </div>
+
+      {/* Dedicated Mobile & Tablet Project View (< 1024px) */}
+      <div className="lg:hidden">
       <div className="px-5 pb-5">
         <IconChip name={project.icon} color={project.color} size={52} />
         <h1 className="mt-3 text-title-1 font-display">{project.name}</h1>
@@ -135,6 +143,7 @@ export function ProjectScreen({ id }: { id: ID }) {
             />
           </Group>
         </section>
+      </div>
       </div>
     </Screen>
   );

@@ -12,6 +12,7 @@ import { Group, IconButton } from "../../ui/primitives";
 import { EventRow, useEvents, type CalEvent } from "../plans/Plans";
 import { useLingering } from "./actions";
 import { TaskList } from "./TaskRow";
+import { DesktopCalendar } from "./DesktopCalendar";
 import { tr } from "../../i18n/i18n";
 
 function rangeTitle(from: DayKey, to: DayKey): string {
@@ -60,6 +61,13 @@ export function WeekView() {
 
   return (
     <div>
+      {/* Dedicated Desktop 7-Column Hourly Calendar (>= 1024px) */}
+      <div className="hidden lg:block">
+        <DesktopCalendar />
+      </div>
+
+      {/* Dedicated Mobile & Tablet Week View (< 1024px) */}
+      <div className="lg:hidden">
       <div className="flex items-center justify-between px-3">
         <IconButton icon={ChevronLeft} label={tr("Предыдущая неделя")} variant="plain" onClick={() => setOffset((o) => o - 1)} />
         <button type="button" onClick={() => setOffset(0)} className="text-center" aria-label={tr("К этой неделе")}>
@@ -162,6 +170,7 @@ export function WeekView() {
             </section>
           );
         })}
+      </div>
       </div>
     </div>
   );

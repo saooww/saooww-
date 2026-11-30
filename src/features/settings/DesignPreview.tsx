@@ -6,6 +6,7 @@ import { balanceSeries, goalInfo, goalSaved, sumWallets, totalWallets } from "..
 import { formatCompact, formatMoney } from "../../lib/money";
 import { dayPlan } from "../../lib/tasks";
 import { useAppData, useBalances, useEnvelopes, useToday } from "../../store/hooks";
+import { useData } from "../../store/store";
 import { nav } from "../../store/ui";
 import { Screen } from "../../nav/Screen";
 import { tr } from "../../i18n/i18n";
@@ -139,6 +140,17 @@ export function DesignPreviewScreen() {
   const [mode, setMode] = useState<"grid" | "focus" | "type">("grid");
   const [selected, setSelected] = useState<ConceptId>("atmosphere");
   const [font, setFont] = useState<FontId>("manrope");
+  const activeVisual = useData((s) => s.settings.visualStyle ?? "atmosphere");
+
+  const applyConcept = (id: ConceptId) => {
+    const update = useData.getState().updateSettings;
+    if (id === "pearl") {
+      update({ visualStyle: id, theme: "light", palette: "ardessa" });
+    } else {
+      update({ visualStyle: id, theme: "dark", palette: "ardessa" });
+    }
+    nav.toast(tr("Концепция {0} применена", id.toUpperCase()), { tone: "positive" });
+  };
 
   const liveWallets = useMemo(() => totalWallets(data.wallets), [data.wallets]);
   const total = useMemo(() => sumWallets(liveWallets, balances, data.settings).total, [liveWallets, balances, data.settings]);
@@ -414,16 +426,30 @@ export function DesignPreviewScreen() {
                       ))}
                     </div>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSelected(c.id);
-                      setMode("focus");
-                    }}
-                    className="shrink-0 rounded-[9px] bg-surface-2 px-3 py-1.5 text-[12px] font-semibold text-ink transition-colors hover:bg-surface-press"
-                  >
-                    {tr("Открыть")} →
-                  </button>
+                  <div className="flex shrink-0 flex-col gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => applyConcept(c.id)}
+                      className={cn(
+                        "rounded-[9px] px-3 py-1.5 text-[12px] font-semibold transition-colors",
+                        activeVisual === c.id
+                          ? "bg-[var(--positive-soft)] text-positive"
+                          : "bg-[var(--ink)] text-[var(--bg)] hover:opacity-90"
+                      )}
+                    >
+                      {activeVisual === c.id ? tr("Активна") : tr("Применить")}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelected(c.id);
+                        setMode("focus");
+                      }}
+                      className="rounded-[9px] bg-surface-2 px-3 py-1.5 text-[12px] font-medium text-ink-2 transition-colors hover:bg-surface-press hover:text-ink"
+                    >
+                      {tr("Крупнее")} →
+                    </button>
+                  </div>
                 </div>
               </div>
             ))}
