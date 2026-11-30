@@ -94,6 +94,7 @@ export function ComposerSheet(props: ComposerProps) {
   const [photos, setPhotos] = useState<string[]>(editing?.photos ?? []);
   const [parts, setParts] = useState<Part[]>([]);
   const [view, setView] = useState<View>("main");
+  const [showDeskKeypad, setShowDeskKeypad] = useState(false);
   const [hint, setHint] = useState<string | null>(null);
   const amountCtl = useAnimationControls();
   const catCtl = useAnimationControls();
@@ -346,7 +347,7 @@ export function ComposerSheet(props: ComposerProps) {
             </div>
 
             {/* amount */}
-            <motion.div animate={amountCtl} className="flex min-h-[104px] flex-1 flex-col items-center justify-center px-4 py-2">
+            <motion.div animate={amountCtl} className="flex min-h-[104px] flex-1 flex-col items-center justify-center px-4 py-2 lg:flex-none lg:py-7">
               {cross ? (
                 <div className="flex w-full flex-col items-center gap-3">
                   <AmountDisplay compact buffer={shown(buf)} currency={from!.currency} active={field === "amount"} label={tr("Списать")} onClick={() => setField("amount")} />
@@ -462,17 +463,52 @@ export function ComposerSheet(props: ComposerProps) {
               </div>
             )}
 
-            <div className="mt-2 shrink-0 px-4">
-              <button type="button" onClick={() => setView("details")} className="tile flex min-h-11 w-full items-center gap-2 rounded-[14px] px-3 text-left">
-                <CalendarDays size={16} strokeWidth={2} className="shrink-0 text-ink-3" />
-                <span className="min-w-0 text-subhead font-medium">{tr("Подробности")}</span>
-                <span className="ml-auto min-w-0 truncate text-footnote text-ink-2">{dateLabel}</span>
-                <ChevronRight size={15} className="shrink-0 text-ink-3" />
-              </button>
+            {/* Desktop quick note input (inline on >= 1024px so desktop users don't need to open Details) */}
+            <div className="mt-3 hidden shrink-0 px-4 lg:block">
+              <input
+                type="text"
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    save();
+                  }
+                }}
+                placeholder={tr("Комментарий (необязательно)")}
+                aria-label={tr("Комментарий")}
+                className="tile h-10 w-full rounded-[12px] px-3 text-[13.5px] text-ink placeholder:text-ink-3 focus:outline-none focus:ring-1 focus:ring-[var(--line-strong)]"
+              />
             </div>
 
-            <div className="shrink-0 pt-1">
+            <div className="mt-2 shrink-0 px-4">
+              <div className="flex items-center gap-2">
+                <button type="button" onClick={() => setView("details")} className="tile flex min-h-11 flex-1 items-center gap-2 rounded-[14px] px-3 text-left">
+                  <CalendarDays size={16} strokeWidth={2} className="shrink-0 text-ink-3" />
+                  <span className="min-w-0 text-subhead font-medium">{tr("Подробности")}</span>
+                  <span className="ml-auto min-w-0 truncate text-footnote text-ink-2">{dateLabel}</span>
+                  <ChevronRight size={15} className="shrink-0 text-ink-3" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowDeskKeypad((v) => !v)}
+                  className={cn(
+                    "tile hidden min-h-11 shrink-0 items-center justify-center rounded-[14px] px-3 text-[12px] font-medium transition-colors lg:flex",
+                    showDeskKeypad ? "text-ink ring-1 ring-inset ring-[var(--line-strong)]" : "text-ink-3 hover:text-ink"
+                  )}
+                  title={tr("Показать или скрыть экранную клавиатуру")}
+                >
+                  {showDeskKeypad ? tr("Скрыть 123") : "123"}
+                </button>
+              </div>
+            </div>
+
+            <div className={cn("shrink-0 pt-1", !showDeskKeypad && "lg:hidden")}>
               <Keypad<CalcKey> onKey={press} compact ops activeOp={lastOp(field === "to" ? toBuf : buf)} />
+            </div>
+
+            <div className="hidden shrink-0 px-4 pt-2 text-center text-[11.5px] text-ink-3 lg:block">
+              {tr("Введите сумму с клавиатуры · Enter — сохранить · Esc — закрыть")}
             </div>
 
             <div className="shrink-0 px-4 pb-[calc(var(--safe-bottom)+10px)] pt-2.5">

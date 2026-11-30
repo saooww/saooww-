@@ -63,10 +63,12 @@ function IntroOnFirstVisit() {
 
   useEffect(() => {
     if (!active || introSeen || asked.current) return;
-    asked.current = true;
     const t = window.setTimeout(() => {
       const ui = useUI.getState();
-      if (!ui.locked && !ui.onboarding && ui.tab === "planner") nav.sheet("plannerIntro", {});
+      if (!ui.locked && !ui.onboarding && ui.tab === "planner") {
+        asked.current = true;
+        nav.sheet("plannerIntro", {});
+      }
     }, 450);
     return () => window.clearTimeout(t);
   }, [active, introSeen]);

@@ -22,6 +22,7 @@ import { spring } from "../../ui/motion";
 import { Button, EmptyState, Group, IconButton, Row } from "../../ui/primitives";
 import { MoneyHeader } from "../../nav/MoneySwitch";
 import { CARD_RATIO, WalletCard } from "../../ui/WalletCard";
+import { DesktopWallets } from "./DesktopWallets";
 import { tr } from "../../i18n/i18n";
 
 export function WalletsScreen() {
@@ -33,35 +34,48 @@ export function WalletsScreen() {
   const [showArchive, setShowArchive] = useState(false);
 
   return (
-    <Screen title={tr("Деньги")} header={<MoneyHeader current="wallets" actions={<IconButton icon={Plus} label={tr("Новый кошелёк")} onClick={() => nav.sheet("wallet")} />} />}>
-      <div className="md:mt-2 md:grid md:grid-cols-2 md:items-start md:gap-4 md:px-4">
-        <TotalBlock />
-
-        {live.length === 0 ? (
-          <EmptyState icon={WalletCards} title={tr("Нет кошельков")} text={tr("Добавьте карту, наличные или накопительный счёт.")} action={<Button size="md" icon={Plus} onClick={() => nav.sheet("wallet")}>{tr("Добавить кошелёк")}</Button>} />
-        ) : (
-          <CardPager wallets={live} base={base} hidden={hidden} />
-        )}
+    <Screen
+      wide
+      noDesktopHeader
+      title={tr("Деньги")}
+      header={<MoneyHeader current="wallets" actions={<IconButton icon={Plus} label={tr("Новый кошелёк")} onClick={() => nav.sheet("wallet")} />} />}
+    >
+      {/* Dedicated Desktop 3-zone Master-Detail (>= 1024px) */}
+      <div className="hidden lg:block">
+        <DesktopWallets />
       </div>
 
-      <Overview />
-      <Cushion />
+      {/* Dedicated Mobile & Tablet layout (< 1024px) */}
+      <div className="lg:hidden">
+        <div className="md:mt-2 md:grid md:grid-cols-2 md:items-start md:gap-4 md:px-4">
+          <TotalBlock />
 
-      {archived.length > 0 && (
-        <div className="mt-6">
-          <button type="button" onClick={() => setShowArchive((v) => !v)} className="flex w-full items-center gap-2 px-5 py-2 text-subhead font-medium text-ink-2">
-            <Archive size={16} />{tr("Архив ·")}{" "}{archived.length}
-            <ChevronDown size={16} className={cn("transition-transform", showArchive && "rotate-180")} />
-          </button>
-          {showArchive && (
-            <Group>
-              {archived.map((w) => (
-                <Row key={w.id} iconName={walletKindInfo(w.kind).icon} title={w.name} subtitle={tr("В архиве")} chevron onClick={() => nav.push("wallet", { id: w.id })} />
-              ))}
-            </Group>
+          {live.length === 0 ? (
+            <EmptyState icon={WalletCards} title={tr("Нет кошельков")} text={tr("Добавьте карту, наличные или накопительный счёт.")} action={<Button size="md" icon={Plus} onClick={() => nav.sheet("wallet")}>{tr("Добавить кошелёк")}</Button>} />
+          ) : (
+            <CardPager wallets={live} base={base} hidden={hidden} />
           )}
         </div>
-      )}
+
+        <Overview />
+        <Cushion />
+
+        {archived.length > 0 && (
+          <div className="mt-6">
+            <button type="button" onClick={() => setShowArchive((v) => !v)} className="flex w-full items-center gap-2 px-5 py-2 text-subhead font-medium text-ink-2">
+              <Archive size={16} />{tr("Архив ·")}{" "}{archived.length}
+              <ChevronDown size={16} className={cn("transition-transform", showArchive && "rotate-180")} />
+            </button>
+            {showArchive && (
+              <Group>
+                {archived.map((w) => (
+                  <Row key={w.id} iconName={walletKindInfo(w.kind).icon} title={w.name} subtitle={tr("В архиве")} chevron onClick={() => nav.push("wallet", { id: w.id })} />
+                ))}
+              </Group>
+            )}
+          </div>
+        )}
+      </div>
     </Screen>
   );
 }
@@ -171,6 +185,7 @@ function CardPager({ wallets, base, hidden }: { wallets: Wallet[]; base: string;
                 material={materialFor(w)}
                 hidden={hidden}
                 badge={w.currency !== base ? w.currency : undefined}
+                showChip={w.kind !== "cash"}
               />
             </motion.button>
           </AnimatePresence>
