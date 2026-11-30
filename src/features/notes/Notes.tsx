@@ -18,6 +18,7 @@ import { Checklist } from "../planner/TaskSheet";
 import { usePhotoUrl } from "../transactions/Photos";
 import { RichEditor } from "./RichEditor";
 import { photoIdsOf } from "../../lib/richText";
+import { DesktopNotes } from "./DesktopNotes";
 import { tr } from "../../i18n/i18n";
 
 function stamp(iso: string) {
@@ -72,6 +73,13 @@ export function NotesView() {
 
   return (
     <div>
+      {/* Dedicated Desktop 3-Pane Notes Workspace (>= 1024px) */}
+      <div className="hidden lg:block">
+        <DesktopNotes />
+      </div>
+
+      {/* Dedicated Mobile & Tablet Notes Grid (< 1024px) */}
+      <div className="lg:hidden">
       <div className="px-4">
         <label className="flex h-10 items-center gap-2 rounded-sm tile px-3">
           <Search size={17} className="text-ink-3" />
@@ -133,6 +141,7 @@ export function NotesView() {
           ))}
         </div>
       )}
+      </div>
     </div>
   );
 }

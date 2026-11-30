@@ -76,8 +76,19 @@
 4. **Desktop Tasks Workspace & Kanban (`src/features/planner/DesktopTasks.tsx`, `src/features/planner/ListsView.tsx`)**:
    - 3-column Linear-style Tasks hub: Left smart views (`Входящие`, `Сегодня`, `Предстоящие`, `Все задачи`, `Kanban`, `Завершённые`) + Spaces list, Center searchable task list, Right sticky Task Detail Inspector (`Изменить`, `Выполнить`, `Удалить задачу`, subtasks).
 
-## Next Stage — Phase 03 / Stage C
-- Full Desktop Dashboard Widget Builder (add/remove/reorder/resize widgets + switchable layouts `Моя жизнь / Финансы / Работа / Минимализм`).
-- Desktop 3-pane Notes & Knowledge workspace (folders/tags + list + rich editor).
-- Detailed Subscriptions card & Goal Simulator enhancements.
-- Local-only commits until user approves GitHub push.
+## Completed — Phase 03 / Stage C (Dashboard Widget Builder & Presets, 3-Pane Notes Workspace, Goal Simulator)
+1. **Desktop Dashboard Widget Builder & Switchable Layouts (`src/features/home/DesktopHome.tsx`, `src/store/types.ts`)**:
+   - Instant preset switcher in the desktop header (`Моя жизнь`, `Финансы`, `Работа`, `Минимализм`), saved independently in `settings.desktopLayout` without affecting mobile `homeHidden`.
+   - Full Widget Builder mode (`Настроить`): add widgets from library, reorder (`←`/`→`), resize (`3/12`, `4/12`, `6/12`, `12/12`), remove, or reset layout.
+   - 3 new interactive widgets: **Фокус-таймер** (25:00 Pomodoro with Start/Pause/Reset), **Быстрая заметка** (saves directly into real `notes`), **Последние операции**.
+2. **3-Pane Desktop Notes & Knowledge Workspace (`src/features/notes/DesktopNotes.tsx`, `src/features/notes/Notes.tsx`)**:
+   - Pane 1: Folders (`Все заметки`, `Закреплённые`, `Дневник`) + Tag filters + quick Journal shortcut.
+   - Pane 2: Searchable note cards list with pin indicator and updated timestamps.
+   - Pane 3: Inline autosaving editor (title + body + linked Space chips + pin/unpin + `Полный редактор` + undoable delete).
+3. **Interactive Goal Simulator (`src/features/goals/GoalsScreen.tsx`)**:
+   - Real-time monthly deposit slider on desktop showing recalculated completion horizon.
+
+## Next Stage — Phase 03 / Stage D (Final Polish & Multi-Device Sign-Off)
+- Final multi-device visual audit across iPhone, Android, iPad portrait/landscape, MacBook, and 1920×1080.
+- Full E2E verification + performance/motion polish.
+- Push to GitHub only when user explicitly approves.

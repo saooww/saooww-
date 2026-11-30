@@ -149,9 +149,12 @@ export function GoalsScreen() {
                 </div>
               </section>
 
-              <section className="col-span-7">
+              <section className="col-span-7 space-y-4">
                 <GoalPage g={cur.g} info={cur.info} status={cur.status} />
                 <GoalActions g={cur.g} info={cur.info} />
+                {!cur.info.done && cur.info.remaining > 0 && (
+                  <GoalSimulator remaining={cur.info.remaining} currency={cur.g.currency} suggestedMonthly={cur.info.monthly ?? Math.max(500_000, Math.round(cur.info.remaining / 12))} />
+                )}
               </section>
             </div>
           </div>
@@ -314,5 +317,49 @@ function MiniRing({ value, color }: { value: number; color: string }) {
       <circle cx="18" cy="18" r={r} fill="none" stroke="var(--line)" strokeWidth="4" />
       {value > 0 && <circle cx="18" cy="18" r={r} fill="none" stroke={color} strokeWidth="4" strokeLinecap="round" strokeDasharray={`${c * value} ${c}`} />}
     </svg>
+  );
+}
+
+/** Interactive desktop simulator: adjust monthly deposit to see estimated completion horizon. */
+function GoalSimulator({ remaining, currency, suggestedMonthly }: { remaining: number; currency: string; suggestedMonthly: number }) {
+  const step = Math.max(100_000, Math.round(suggestedMonthly / 10 / 100_000) * 100_000);
+  const min = Math.max(100_000, Math.round(suggestedMonthly * 0.25 / 100_000) * 100_000);
+  const max = Math.max(min + step * 4, Math.round(suggestedMonthly * 3 / 100_000) * 100_000);
+  const [monthly, setMonthly] = useState(Math.min(max, Math.max(min, suggestedMonthly)));
+  const months = Math.max(1, Math.ceil(remaining / Math.max(1, monthly)));
+  const years = Math.floor(months / 12);
+  const remMonths = months % 12;
+  const horizon =
+    years > 0
+      ? `${years} ${years === 1 ? tr("год") : years < 5 ? tr("года") : tr("лет")}${remMonths > 0 ? ` ${remMonths} ${tr("мес.")}` : ""}`
+      : `${months} ${tr("мес.")}`;
+
+  return (
+    <div className="panel mx-4 rounded-[20px] p-4 lg:mx-0">
+      <div className="flex items-center justify-between gap-2">
+        <div>
+          <div className="text-[13px] font-semibold text-ink">{tr("Симулятор достижения")}</div>
+          <div className="text-[11.5px] text-ink-3">{tr("Меняйте ежемесячный взнос — срок пересчитается мгновенно")}</div>
+        </div>
+        <div className="text-right">
+          <div className="text-[16px] font-bold text-ink tnum">{horizon}</div>
+          <div className="text-[11px] text-ink-3 tnum">{formatMoney(monthly, { currency, kopecks: "never" })} / {tr("мес.")}</div>
+        </div>
+      </div>
+      <input
+        type="range"
+        min={min}
+        max={max}
+        step={step}
+        value={monthly}
+        onChange={(e) => setMonthly(Number(e.target.value))}
+        aria-label={tr("Ежемесячный взнос")}
+        className="mt-3 w-full accent-[var(--accent)]"
+      />
+      <div className="mt-1 flex justify-between text-[11px] text-ink-3 tnum">
+        <span>{formatMoney(min, { currency, kopecks: "never" })}</span>
+        <span>{formatMoney(max, { currency, kopecks: "never" })}</span>
+      </div>
+    </div>
   );
 }
