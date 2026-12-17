@@ -1,0 +1,116 @@
+/* Personal surfaces. They share the outline of the balance lens, not its heavy
+   ruby fill. All gradients are static; interaction only moves the foil. */
+.af-life {
+  --life-edge: color-mix(in srgb, var(--ink) 15%, var(--surface));
+  --life-satin: color-mix(in srgb, var(--ink) 4%, var(--surface));
+  --life-cut: color-mix(in srgb, var(--ink) 18%, transparent);
+}
+.af-life h1.font-display { letter-spacing: -.046em; }
+.af-life h1.font-display::after {
+  content: ""; display: inline-block; vertical-align: .12em;
+  width: .32em; height: .09em; margin-inline-start: .22em; border-radius: 2px;
+  transform: skewX(-23deg); background: var(--brand);
+}
+.af-life .panel {
+  background-color: var(--surface);
+  background-image: linear-gradient(145deg,var(--life-satin),transparent 58%);
+  box-shadow: inset 0 0 0 1px var(--line), inset 0 1px 0 var(--life-cut);
+}
+.af-life .section-label { letter-spacing: .045em; }
+.af-life button:focus-visible, .af-life a:focus-visible, .af-life input:focus-visible, .af-life select:focus-visible {
+  outline: 2px solid var(--ink); outline-offset: -2px;
+}
+.af-life-foil {
+  pointer-events:none; position:absolute; inset:0; overflow:hidden; display:block;
+  color: color-mix(in srgb, var(--plan) 58%, var(--ink));
+}
+.af-life-foil svg {
+  position:absolute; height:146%; width:auto; right:-8%; bottom:-33%; opacity:.12;
+  transform:rotate(-8deg); transform-origin:75% 65%;
+}
+.af-life .af-life-folio {
+  background-image:
+    radial-gradient(75% 125% at 108% -12%,color-mix(in srgb,var(--plan) 22%, transparent),transparent 82%),
+    linear-gradient(120deg,var(--life-satin),var(--surface) 72%);
+  box-shadow:inset 0 0 0 1px var(--life-edge), inset 0 1px 0 var(--life-cut);
+}
+.af-life-dial {
+  color:var(--ink-2); border-radius:50%;
+  background:radial-gradient(circle at 41% 15%,var(--surface-3),var(--surface) 73%);
+}
+.af-life-dial > span {color:var(--ink)}
+.af-life .af-life-folio .tile {min-height:44px;background:var(--surface-2);}
+.af-life .af-life-calendar {
+  background-image:linear-gradient(170deg,var(--life-satin),var(--surface) 70%);
+}
+.af-life-calendar button[aria-current="date"] > .rounded-full {
+  box-shadow:inset 0 1px 0 #ffffff60;
+}
+.af-life .af-life-week button { position:relative; min-width:0; min-height:77px; }
+.af-life-week button[aria-current="date"]::before {
+  content:""; position:absolute; inset:3px 34% auto; height:2px; border-radius:2px;
+  background:var(--ink); opacity:.78;
+}
+.af-life .af-life-list-tile {
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--k) 22%,var(--line)), inset 0 1px 0 var(--life-cut);
+}
+.af-life .af-life-notes-search { border-radius:14px;min-height:44px;box-shadow:inset 0 0 0 1px var(--life-edge); }
+.af-life .af-life-notes-search:focus-within {box-shadow:inset 0 0 0 1.5px var(--ink-2);}
+.af-life .af-life-notes-search input:focus-visible {outline:none;}
+.af-life .af-life-journal {min-height:76px;--plan:var(--ink);--plan-soft:color-mix(in srgb,var(--transfer) 11%,var(--surface));}
+.af-life .af-life-journal::after {
+  content:"";width:9px;height:9px;margin:0 6px 0 4px;flex-shrink:0;
+  border-top:1.6px solid var(--ink-2);border-right:1.6px solid var(--ink-2);transform:rotate(45deg);
+}
+.af-life .af-life-note {border-top:2px solid color-mix(in srgb,var(--k,var(--ink-3)) 58%,var(--surface));}
+.af-life .af-life-pass {
+  display:block;position:relative;isolation:isolate;overflow:hidden;
+  width:calc(100% - 32px);margin:0 16px;padding:0;text-align:start;color:#fbf8fa;
+  border:1px solid #6e6b76;border-radius:26px;
+  background:radial-gradient(110% 100% at 93% -26%,#846069 0%,transparent 63%),
+    linear-gradient(119deg,#38373f 1%,#24232b 43%,#30232a 75%,#43242d);
+  box-shadow:inset 0 1px 0 #ffffff46,0 12px 24px -24px #000;
+}
+.af-life-pass .af-life-foil {color:#ffd4d4;}
+.af-life-pass .af-life-foil svg {height:188%;bottom:-68%;right:3%;opacity:.21;transform:rotate(-9deg);}
+.af-life-pass-setting {
+  display:grid;place-items:center;width:34px;height:34px;border-radius:12px;
+  background:#26242caa;border:1px solid #ffffff36;color:#e4dae3;
+}
+.af-life .af-life-achievements .tile {box-shadow:inset 0 1px var(--life-cut),inset 0 0 0 1px var(--line);}
+.af-life .af-life-achievements [data-earned="true"] {background:linear-gradient(152deg,color-mix(in srgb,var(--saving) 12%,var(--surface)),var(--surface));}
+.af-life .af-life-module {--life-cue:var(--ink-2); min-width:0; overflow:hidden; isolation:isolate; gap:14px;
+  background-image:radial-gradient(115% 68% at 0% 0%,color-mix(in srgb,var(--life-cue) 11%,transparent),transparent 90%),
+   linear-gradient(142deg,var(--life-satin),var(--surface) 75%);}
+.af-life-module[data-life-hue="mint"] {--life-cue:var(--positive);}
+.af-life-module[data-life-hue="amber"] {--life-cue:var(--warning);}
+.af-life-module[data-life-hue="indigo"] {--life-cue:var(--transfer);}
+.af-life-module[data-life-hue="violet"] {--life-cue:var(--sleep);}
+.af-life-module::after {
+  content:"";position:absolute;top:15px;right:15px;width:7px;height:7px;
+  border-top:1.2px solid var(--ink-3);border-right:1.2px solid var(--ink-3);
+}
+.af-life-module .af-life-module-icon {
+  color:color-mix(in srgb,var(--life-cue) 65%,var(--ink));
+  border:1px solid color-mix(in srgb,var(--life-cue) 32%,var(--line));
+  background:linear-gradient(143deg,color-mix(in srgb,var(--life-cue) 19%,var(--surface)),var(--surface));
+}
+@media(min-width:768px){.af-life-deck {grid-template-columns:repeat(3,minmax(0,1fr));}}
+@media(prefers-reduced-motion:no-preference) {
+  .af-life-motion .af-life-pass .af-life-foil svg,
+  .af-life-motion .af-life-module .af-life-module-icon {transition:transform 300ms cubic-bezier(.2,.8,.2,1);}
+  @media(hover:hover) {
+    .af-life-motion .af-life-pass:hover .af-life-foil svg {transform:translateX(-4px) rotate(-7deg);}
+    .af-life-motion .af-life-module:hover .af-life-module-icon {transform:translateY(-2px);}
+  }
+  .af-life-motion .af-life-pass:active .af-life-foil svg {transform:translateX(-2px) rotate(-8deg);}
+}
+.af-life-still *, .af-life-still *::before, .af-life-still *::after {animation-duration:0s!important;transition-duration:0s!important;}
+.af-life-setting-heading {display:inline-flex;align-items:center;gap:8px;line-height:1.35;color:var(--ink-2);}
+.af-life-setting-heading svg {color:var(--ink-2);}
+.af-life-account-row {min-height:84px;background:linear-gradient(112deg,color-mix(in srgb,var(--brand) 6%,transparent),transparent 74%);}
+.af-life-account-mark {color:color-mix(in srgb,var(--brand) 67%,var(--ink));opacity:.8;}
+@media(max-width:410px) {
+  [data-text="xl"] .af-life-list-tile {flex-wrap:wrap;column-gap:8px;row-gap:2px; padding-block:8px;}
+  [data-text="xl"] .af-life-list-tile > .min-w-0 {white-space:normal;overflow:visible;}
+}

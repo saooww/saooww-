@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { motion } from "framer-motion";
-import { Archive, CalendarRange, CheckCheck, Inbox, Layers, Plus, Sun, type LucideIcon } from "../../ui/glyphs";
+import { Archive, CheckCheck, Plus } from "../../ui/glyphs";
+import { OpticalGlyph, type OpticalGlyphName } from "../../ui/OpticalGlyph";
 import { cn } from "../../lib/cn";
 import { WEEKDAYS_SHORT, formatDate, plural, pluralN, weekdayIndex } from "../../lib/dates";
 import { haptic } from "../../lib/haptics";
@@ -38,10 +39,10 @@ export function ListsView() {
   return (
     <div className="flex flex-col gap-6">
       <div className="grid grid-cols-2 gap-2.5 px-4">
-        <Tile icon={Inbox} tone="accent" label={tr("Входящие")} count={counts.inbox} onClick={() => nav.push("taskList", { kind: "inbox" })} />
-        <Tile icon={Sun} tone="warning" label={tr("Сегодня")} count={counts.today} onClick={() => useUI.getState().setPlannerView("today")} />
-        <Tile icon={CalendarRange} tone="positive" label={tr("Скоро")} count={counts.upcoming} onClick={() => nav.push("taskList", { kind: "upcoming" })} />
-        <Tile icon={Layers} label={tr("Все дела")} count={counts.all} onClick={() => nav.push("taskList", { kind: "all" })} />
+        <Tile icon="planner" tone="accent" label={tr("Входящие")} count={counts.inbox} onClick={() => nav.push("taskList", { kind: "inbox" })} />
+        <Tile icon="task" tone="warning" label={tr("Сегодня")} count={counts.today} onClick={() => useUI.getState().setPlannerView("today")} />
+        <Tile icon="calendar" tone="positive" label={tr("Скоро")} count={counts.upcoming} onClick={() => nav.push("taskList", { kind: "upcoming" })} />
+        <Tile icon="tasks" label={tr("Все дела")} count={counts.all} onClick={() => nav.push("taskList", { kind: "all" })} />
       </div>
 
       <section>
@@ -80,13 +81,13 @@ export function ListsView() {
   );
 }
 
-function Tile({ icon: Icon, label, count, onClick, tone }: { icon: LucideIcon; label: string; count: number; onClick: () => void; tone?: "accent" | "positive" | "warning" }) {
+function Tile({ icon, label, count, onClick, tone }: { icon: OpticalGlyphName; label: string; count: number; onClick: () => void; tone?: "accent" | "positive" | "warning" }) {
   const k = tone === "accent" ? "var(--accent)" : tone === "positive" ? "var(--positive)" : tone === "warning" ? "var(--warning)" : "var(--ink-2)";
   return (
-    <motion.button type="button" whileTap={{ scale: 0.97 }} transition={spring.press} onClick={onClick} className="panel relative flex h-[60px] items-center gap-3 overflow-hidden rounded-[18px] pl-3 pr-3.5 text-left" aria-label={`${label}: ${count}`} style={{ ["--k" as string]: k, ["--glyph-fill" as string]: "currentColor", ["--glyph-fill-o" as string]: 0.25 }}>
+    <motion.button type="button" whileTap={{ scale: 0.97 }} transition={spring.press} onClick={onClick} className="af-life-list-tile panel relative flex min-h-[72px] items-center gap-3 overflow-hidden rounded-[18px] pl-3 pr-3.5 text-left" aria-label={`${label}: ${count}`} style={{ ["--k" as string]: k, ["--glyph-fill" as string]: "currentColor", ["--glyph-fill-o" as string]: 0.25 }}>
       <span aria-hidden className="pointer-events-none absolute inset-0" style={{ background: "radial-gradient(90% 130% at 0% 0%, color-mix(in srgb, var(--k) 13%, transparent), transparent 62%)" }} />
       <span className="relative grid h-9 w-9 shrink-0 place-items-center rounded-[12px]" style={{ color: "var(--k)", background: "color-mix(in srgb, var(--k) 14%, transparent)", boxShadow: "inset 0 0 0 1px color-mix(in srgb, var(--k) 30%, transparent)" }}>
-        <Icon size={18} />
+        <OpticalGlyph name={icon} size={21} />
       </span>
       <span className="relative min-w-0 flex-1 truncate text-subhead font-semibold text-ink">{label}</span>
       <span className={cn("num relative text-[18px] font-semibold leading-none", count ? "text-ink" : "text-ink-4")}>{count}</span>

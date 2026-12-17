@@ -11,7 +11,7 @@ import { useData } from "../../store/store";
 import type { ID, Project, Task } from "../../store/types";
 import { nav, useUI } from "../../store/ui";
 import { confirmDelete, undoable } from "../../store/undo";
-import { Screen } from "../../nav/Screen";
+import { LifeScreen as Screen } from "./LifeScreen";
 import { spring } from "../../ui/motion";
 import { NamedIcon } from "../../ui/icons";
 import { Button, EmptyState, FormRow, Group, IconButton, IconChip, Row, Toggle, inputCls } from "../../ui/primitives";

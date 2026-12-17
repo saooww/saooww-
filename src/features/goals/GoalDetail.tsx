@@ -1,3 +1,4 @@
+import "../../styles/optics-finance.css";
 import { useMemo, useState } from "react";
 import { ArrowDownToLine, ArrowUpFromLine, Pencil, Star, Target, Trash2 } from "../../ui/glyphs";
 import { dayOf, formatDate, formatDayHeading, pluralN } from "../../lib/dates";
@@ -49,7 +50,7 @@ export function GoalDetail({ id }: { id: ID }) {
   const shown = allHistory ? history : history.slice(0, 5);
 
   return (
-    <Screen title={goal.name} actions={<button type="button" className="h-9 px-1 text-body text-accent-ink" onClick={() => nav.sheet("goal", { editId: goal.id })}>{tr("Изменить")}</button>}>
+    <Screen title={goal.name} className="optics-view fin-view fin-tone-gold" actions={<button type="button" className="h-9 px-1 text-body text-accent-ink" onClick={() => nav.sheet("goal", { editId: goal.id })}>{tr("Изменить")}</button>}>
       <div className="px-4 pt-1">
         <GoalVisual goal={goal} info={info} status={status} big />
       </div>

@@ -1,3 +1,4 @@
+import "../../styles/optics-aux.css";
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ScanFace } from "../../ui/glyphs";
@@ -128,7 +129,7 @@ function LockScreen() {
 
   return (
     <motion.div
-      className="app-canvas fixed inset-0 z-[150] flex flex-col items-center"
+      className="aux-lock app-canvas fixed inset-0 z-[150] flex flex-col items-center"
       style={{ paddingTop: "calc(var(--safe-top) + 56px)", paddingBottom: "calc(var(--safe-bottom) + 16px)" }}
       initial={{ opacity: 1 }}
       exit={{ opacity: 0, scale: 1.04, transition: { duration: 0.32, ease: ease.out } }}
@@ -136,8 +137,8 @@ function LockScreen() {
       aria-modal="true"
       aria-label={tr("Приложение заблокировано")}
     >
-      <LogoMark size={46} />
-      <div className="mt-10">
+      <div className="aux-lock-mark" aria-hidden="true"><LogoMark size={39} /></div>
+      <div className="aux-lock-pad mt-6">
         <PinPad
           title={cooling ? tr("Слишком много попыток") : tr("Введите код")}
           subtitle={cooling ? tr("Попробуйте через {0} с", left) : tries > 0 ? tr("Неверный код · осталось попыток: {0}", MAX_TRIES - tries) : undefined}

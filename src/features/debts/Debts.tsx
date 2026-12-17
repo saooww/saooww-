@@ -1,3 +1,4 @@
+import { FinanceKicker } from "../../ui/FinanceOptics";
 import { useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { ArrowDownLeft, ArrowUpRight, CalendarCheck, ChevronDown, CircleCheck, HandCoins, Plus, RotateCcw, Trash2 } from "../../ui/glyphs";
@@ -77,7 +78,7 @@ export function DebtsScreen() {
   const fromMeCount = open.filter((p) => p.net < 0).length;
 
   return (
-    <Screen title={tr("Долги")} large actions={<IconButton icon={Plus} label={tr("Новый долг")} onClick={() => nav.sheet("debt")} />}>
+    <Screen title={tr("Долги")} className="optics-view fin-view" large actions={<IconButton icon={Plus} label={tr("Новый долг")} onClick={() => nav.sheet("debt")} />}>
       {open.length === 0 ? (
         <EmptyState
           icon={HandCoins}
@@ -87,9 +88,10 @@ export function DebtsScreen() {
         />
       ) : (
         <>
-          <section className="panel relative mx-4 overflow-hidden rounded-[22px]" aria-label={tr("Долги")}>
+          <section className="fin-rim mx-4" aria-label={tr("Долги")}>
+            <FinanceKicker icon="debt" className="px-4 pt-4">{tr("Долги")}</FinanceKicker>
             <div className="relative grid grid-cols-2">
-              <div className="p-4">
+              <div className="min-w-0 px-4 pb-4 pt-1">
                 <div className="flex items-center gap-1.5 text-footnote text-ink-2">
                   <span className="h-1.5 w-1.5 rounded-full bg-positive" />
                   {tr("Вам должны")}
@@ -97,7 +99,7 @@ export function DebtsScreen() {
                 <Money value={owedToMe} currency={base} privacy variant="hero" className="mt-1.5 block text-[clamp(20px,6vw,26px)] !whitespace-normal [overflow-wrap:anywhere] leading-tight" />
                 <div className="mt-1.5 text-caption text-ink-3">{pluralN(toMeCount, ["человек", "человека", "человек"])}</div>
               </div>
-              <div className="hairline-l p-4">
+              <div className="hairline-l min-w-0 px-4 pb-4 pt-1">
                 <div className="flex items-center gap-1.5 text-footnote text-ink-2">
                   <span className="h-1.5 w-1.5 rounded-full bg-negative" />
                   {tr("Вы должны")}
@@ -164,7 +166,7 @@ function PersonRow({ p, delay = 0 }: { p: DebtPerson; delay?: number }) {
       transition={{ ...spring.smooth, delay }}
       whileTap={{ scale: 0.985 }}
       onClick={() => nav.push("debt", { id: p.debts[p.debts.length - 1].debt.id })}
-      className="panel rounded-[22px] p-3.5 text-left"
+      className="fin-group p-3.5 text-left"
     >
       <div className="flex items-center gap-3">
         <PersonAvatar p={p} size={40} />
@@ -222,8 +224,8 @@ export function DebtDetail({ id }: { id: ID }) {
   const due = dueLabel(p);
 
   return (
-    <Screen title={p.name} actions={<button type="button" className="h-9 px-1 text-body text-accent-ink" onClick={() => nav.sheet("debt", { direction: dir, counterparty: p.name })}>{tr("Ещё займ")}</button>}>
-      <div className="flex flex-col items-center px-6 pt-1 text-center">
+    <Screen title={p.name} className="optics-view fin-view" actions={<button type="button" className="h-9 px-1 text-body text-accent-ink" onClick={() => nav.sheet("debt", { direction: dir, counterparty: p.name })}>{tr("Ещё займ")}</button>}>
+      <div className="fin-rim mx-4 flex flex-col items-center px-5 py-4 text-center">
         <PersonAvatar p={p} size={84} />
         <div className="mt-3 text-callout text-ink-2">{p.closed ? tr("Всё возвращено") : mine ? tr("Вам должны") : tr("Вы должны")}</div>
         <Money value={p.closed ? 0 : Math.abs(p.net)} currency={p.currency} privacy variant="hero" className={cn("mt-1 text-[42px] leading-none", p.closed ? "text-ink-3" : mine ? "text-positive" : "text-negative")} />
@@ -233,7 +235,7 @@ export function DebtDetail({ id }: { id: ID }) {
         </div>
       </div>
       <div className="mt-4 px-5">
-        <div className="h-[10px] overflow-hidden rounded-full bg-[var(--line)]">
+        <div className="fin-meter h-[10px] overflow-hidden rounded-full bg-[var(--line)]">
           <motion.div className="h-full rounded-full" style={{ background: c }} initial={{ width: 0 }} animate={{ width: `${Math.max(p.progress > 0 ? 3 : 0, p.progress * 100)}%` }} transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }} />
         </div>
       </div>

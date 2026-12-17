@@ -1,3 +1,4 @@
+import { FinanceKicker } from "../../ui/FinanceOptics";
 import { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Plus, Star, Target } from "../../ui/glyphs";
@@ -53,7 +54,7 @@ export function GoalsScreen() {
   };
 
   return (
-    <Screen title={tr("Цели")} actions={<IconButton icon={Plus} label={tr("Новая цель")} onClick={() => nav.sheet("goal")} />}>
+    <Screen title={tr("Цели")} className="optics-view fin-view fin-tone-gold" actions={<IconButton icon={Plus} label={tr("Новая цель")} onClick={() => nav.sheet("goal")} />}>
       {items.length === 0 ? (
         <EmptyState
           icon={Target}
@@ -101,7 +102,7 @@ export function GoalsScreen() {
                   <Money value={saved} currency={base} privacy /> {tr("из")} <Money value={target} currency={base} />
                 </span>
               </div>
-              <div className="panel mx-4 overflow-hidden rounded-[22px] text-ink [&>*+*]:hairline-t">
+              <div className="fin-group mx-4 overflow-hidden text-ink [&>*+*]:hairline-t">
                 {items.map(({ g, info }, k) => (
                   <button key={g.id} type="button" onClick={() => go(k)} className={cn("flex w-full items-center gap-3 px-4 py-3 text-left", k === at && "bg-[color-mix(in_srgb,var(--ink)_5%,transparent)]")}>
                     <MiniRing value={info.progress} color={info.done ? "var(--positive)" : g.color ?? "var(--accent-ink)"} />
@@ -131,9 +132,10 @@ function GoalPage({ g, info, status }: { g: Goal; info: GoalInfo; status: GoalSt
   const R = 116;
   const C = 2 * Math.PI * R;
   const p = info.progress;
-  const color = info.done ? "var(--positive)" : g.color ?? "var(--accent-ink)";
+  const color = info.done ? "var(--positive)" : g.color ?? "var(--saving)";
   return (
-    <div className="panel mx-4 rounded-[22px] px-4 pb-4 pt-5 text-center">
+    <div className="fin-rim mx-4 px-4 pb-4 pt-4 text-center">
+      <FinanceKicker icon="target" className="justify-center">{tr("Цели")}</FinanceKicker>
       <div className="flex items-center justify-center gap-1.5 text-title-3 font-semibold">
         <span className="truncate">{g.name}</span>
         {g.primary && <Star size={15} className="shrink-0 fill-current" />}
@@ -141,7 +143,7 @@ function GoalPage({ g, info, status }: { g: Goal; info: GoalInfo; status: GoalSt
       <div className="mt-0.5 text-footnote text-ink-2">
         {g.deadline ? tr("до {0}", formatDate(g.deadline, { year: "auto" })) : tr("Без срока")} · {info.done ? tr("достигнута") : st.tone === "warning" ? tr("отстаёт") : st.tone === "positive" ? tr("по плану") : tr("в пути")}
       </div>
-      <button type="button" onClick={() => nav.push("goal", { id: g.id })} aria-label={tr("Открыть цель «{0}»", g.name)} className="relative mx-auto mt-4 block aspect-square w-full max-w-[210px] active:opacity-90">
+      <button type="button" onClick={() => nav.push("goal", { id: g.id })} aria-label={tr("Открыть цель «{0}»", g.name)} className="relative mx-auto mt-4 block aspect-square w-full max-w-[195px] active:opacity-90">
         <svg viewBox="0 0 264 264" className="absolute inset-0 h-full w-full -rotate-90" aria-hidden="true">
           <circle cx="132" cy="132" r={R} fill="none" stroke="var(--line-strong)" strokeWidth="12" />
           {p > 0 && <motion.circle cx="132" cy="132" r={R} fill="none" stroke={color} strokeWidth="12" strokeLinecap="round" strokeDasharray={C} initial={{ strokeDashoffset: C }} animate={{ strokeDashoffset: C * (1 - p) }} transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }} />}
@@ -170,11 +172,11 @@ function GoalActions({ g, info }: { g: Goal; info: GoalInfo }) {
   return (
     <div className="relative mx-4 mt-4">
       <div className="grid grid-cols-2 gap-2.5">
-        <div className="panel min-w-0 rounded-[16px] px-4 py-3">
+        <div className="fin-rim fin-quiet min-w-0 rounded-[16px] px-4 py-3">
           <div className="text-caption text-ink-2">{tr("Осталось")}</div>
           <Money value={info.remaining} currency={g.currency} privacy variant="hero" className="mt-0.5 block text-[20px] !whitespace-normal [overflow-wrap:anywhere] leading-tight" />
         </div>
-        <div className="panel min-w-0 rounded-[16px] px-4 py-3">
+        <div className="fin-rim fin-quiet min-w-0 rounded-[16px] px-4 py-3">
           <div className="text-caption text-ink-2">{tr("В месяц")}</div>
           <div className="num-display mt-0.5 text-[20px] !whitespace-normal [overflow-wrap:anywhere] leading-tight">{info.monthly && !info.done ? formatMoney(info.monthly, { currency: g.currency }) : "—"}</div>
         </div>

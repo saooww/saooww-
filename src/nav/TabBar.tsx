@@ -1,5 +1,7 @@
 import { useState } from "react";
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
+import { useData } from "../store/store";
+import { OpticalGlyph } from "../ui/OpticalGlyph";
 import { CircleCheckBig, House, Plus, Search, User, WalletCards, type LucideIcon } from "../ui/glyphs";
 import { FullLogo } from "../ui/Brand";
 import { cn } from "../lib/cn";
@@ -9,14 +11,14 @@ import { INTRO_SHIFT, introActive } from "../ui/intro";
 import { spring } from "../ui/motion";
 import { tr } from "../i18n/i18n";
 
-type Item = { id: "home" | "money" | "planner" | "more"; label: string; icon: LucideIcon; slot: number };
+type Item = { id: "home" | "money" | "planner" | "more"; label: string; icon: LucideIcon; optical: "home" | "wallet" | "tasks" | "profile"; slot: number };
 
 // Five slots: four sections and the create button in the middle.
 const ITEMS: Item[] = [
-  { id: "home", label: tr("Главная"), icon: House, slot: 0 },
-  { id: "money", label: tr("Деньги"), icon: WalletCards, slot: 1 },
-  { id: "planner", label: tr("Дела"), icon: CircleCheckBig, slot: 3 },
-  { id: "more", label: tr("Профиль"), icon: User, slot: 4 }
+  { id: "home", label: tr("Главная"), icon: House, optical: "home", slot: 0 },
+  { id: "money", label: tr("Деньги"), icon: WalletCards, optical: "wallet", slot: 1 },
+  { id: "planner", label: tr("Дела"), icon: CircleCheckBig, optical: "tasks", slot: 3 },
+  { id: "more", label: tr("Профиль"), icon: User, optical: "profile", slot: 4 }
 ];
 
 const itemOf = (tab: Tab): Item["id"] => (MONEY_TABS.includes(tab) ? "money" : (tab as Item["id"]));
@@ -27,6 +29,9 @@ export function TabBar() {
   const setTab = useUI((s) => s.setTab);
   const moneyTab = useUI((s) => s.moneyTab);
   const [intro] = useState(introActive);
+  const animations = useData((s) => s.settings.animations);
+  const reduced = useReducedMotion();
+  const animate = animations && !reduced;
   const current = itemOf(tab);
   const slot = ITEMS.find((i) => i.id === current)?.slot ?? 0;
 
@@ -77,7 +82,7 @@ export function TabBar() {
           animate={{ x: `${slot * 100}%` }}
           transition={spring.snappy}
         />
-        {ITEMS.map(({ id, label, icon: Icon, slot: col }) => {
+        {ITEMS.map(({ id, label, optical, slot: col }) => {
           const active = id === current;
           const target: Tab = id === "money" ? moneyTab : id;
           return (
@@ -87,7 +92,7 @@ export function TabBar() {
               role="tab"
               aria-selected={active}
               aria-label={label}
-              whileTap={{ scale: 0.9 }}
+              whileTap={animate ? { scale: 0.9 } : undefined}
               transition={spring.press}
               onClick={() => {
                 if (!active) haptic();
@@ -96,7 +101,7 @@ export function TabBar() {
               style={{ gridColumn: col + 1, gridRow: 1 }}
               className={cn("relative flex flex-col items-center justify-center gap-[4px] rounded-[21px] transition-colors duration-200", active ? "text-ink" : "text-ink-3")}
             >
-              <Icon size={23} weight={active ? "fill" : "regular"} className={cn("relative transition-colors duration-200", active && "text-accent-ink")} />
+              <OpticalGlyph name={optical} size={23} active={active} className={cn("relative", active && "text-accent-ink")} />
               <span className="relative max-w-full truncate text-[10px] font-semibold leading-none tracking-[0.02em] max-[389px]:text-[9.5px] max-[389px]:tracking-normal">{label}</span>
             </motion.button>
           );
@@ -105,15 +110,15 @@ export function TabBar() {
           <motion.button
             type="button"
             aria-label={tr("Создать")}
-            whileTap={{ scale: 0.88 }}
+            whileTap={animate ? { scale: 0.88 } : undefined}
             transition={spring.press}
             onClick={() => {
               haptic("medium");
               nav.sheet("create");
             }}
-            className="fill-accent grid h-[48px] w-[48px] place-items-center rounded-[17px] text-[var(--accent-on)]"
+            className="dock-create-lens fill-accent grid h-[48px] w-[48px] place-items-center rounded-[17px] text-[var(--accent-on)]"
           >
-            <Plus size={24} />
+            <OpticalGlyph name="plus" size={25} active />
           </motion.button>
         </div>
       </motion.div>

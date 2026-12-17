@@ -13,15 +13,20 @@ import { isEmbedded, saveBackupFile } from "../../lib/backupFile";
 import type { AppData, Settings } from "../../store/types";
 import { nav, useUI } from "../../store/ui";
 import { undoable } from "../../store/undo";
-import { Screen } from "../../nav/Screen";
+import { LifeScreen as Screen } from "../planner/LifeScreen";
 import { NamedIcon } from "../../ui/icons";
 import { Avatar, FormRow, Group, IconChip, Row, Segmented, SwitchRow, Toggle, inputCls } from "../../ui/primitives";
-import { FullLogo } from "../../ui/Brand";
+import { FullLogo, LogoMark } from "../../ui/Brand";
+import { OpticalGlyph, type OpticalGlyphName } from "../../ui/OpticalGlyph";
 import { Sheet, SheetAction, useSheet } from "../../ui/Sheet";
 import { NUMBER_FONTS, type NumberFont } from "../../ui/numFont";
 import { PALETTES, paletteOf, type PaletteId } from "../../ui/palettes";
 import { SecuritySettings } from "../lock/SecuritySettings";
 import { LANGS, getLang, langInfo, languageName, switchLanguage, tr, type Lang } from "../../i18n/i18n";
+
+function SettingHeading({ icon, text }: { icon: OpticalGlyphName; text: string }) {
+  return <span className="af-life-setting-heading"><OpticalGlyph name={icon} size={16} />{text}</span>;
+}
 
 export function SettingsScreen() {
   const s = useData((st) => st.settings);
@@ -32,12 +37,13 @@ export function SettingsScreen() {
     <Screen title={tr("Настройки")} large>
       <div className="flex flex-col gap-5">
         <Group>
-          <div className="flex items-center gap-3 px-4 py-3">
+          <div className="af-life-account-row flex items-center gap-3 px-4 py-3">
             <Avatar name={s.name || tr("Я")} size={48} />
             <div className="min-w-0 flex-1">
               <div className="text-caption text-ink-2">{tr("Как к вам обращаться")}</div>
-              <input value={s.name} onChange={(e) => update({ name: e.target.value })} placeholder={tr("Ваше имя")} maxLength={30} className={cn(inputCls, "text-headline font-semibold")} />
+              <input aria-label={tr("Как к вам обращаться")} value={s.name} onChange={(e) => update({ name: e.target.value })} placeholder={tr("Ваше имя")} maxLength={30} className={cn(inputCls, "text-headline font-semibold")} />
             </div>
+            <LogoMark className="af-life-account-mark" size={28} color="currentColor" />
           </div>
         </Group>
 
@@ -45,7 +51,7 @@ export function SettingsScreen() {
           <Row icon={Globe} title={tr("Язык")} value={langInfo().name} chevron onClick={pickLanguage} />
         </Group>
 
-        <Group header={tr("Деньги")}>
+        <Group header={<SettingHeading icon="wallet" text={tr("Деньги")} />}>
           <FormRow label={<span className="flex items-center gap-3"><IconChip icon={Coins} size={30} />{tr("Основная валюта")}</span>}>
             <select
               value={s.baseCurrency}
@@ -73,7 +79,7 @@ export function SettingsScreen() {
           <Row icon={WalletCards} title={tr("Кошельки")} value={String(wallets.filter((w) => !w.archived).length)} chevron onClick={() => nav.tab("wallets")} />
         </Group>
 
-        <Group header={tr("Оформление")}>
+        <Group header={<SettingHeading icon="palette" text={tr("Оформление")} />}>
           <ThemeGallery value={paletteOf(s.palette).id} onChange={(palette) => update({ palette, accent: palette === "ardessa" ? "ardessa" : "theme" })} />
           {!paletteOf(s.palette).mode && (
             <SwitchRow
@@ -110,7 +116,7 @@ export function SettingsScreen() {
           </FormRow>
         </Group>
 
-        <Group header={tr("Запуск")} footer={s.launchAction === "expense" ? tr("При открытии сразу появляется ввод расхода — сумма, категория, готово. Закройте его, чтобы попасть на главную.") : tr("Самый быстрый способ записывать траты — открывать сразу ввод расхода.")}>
+        <Group header={<SettingHeading icon="home" text={tr("Запуск")} />} footer={s.launchAction === "expense" ? tr("При открытии сразу появляется ввод расхода — сумма, категория, готово. Закройте его, чтобы попасть на главную.") : tr("Самый быстрый способ записывать траты — открывать сразу ввод расхода.")}>
           <SwitchRow
             icon={Zap}
             label={tr("Открывать")}
@@ -123,13 +129,13 @@ export function SettingsScreen() {
           />
         </Group>
 
-        <Group header={tr("Форматы")} footer={tr("Пример: {0} {1} · {2}", s.numberFormat === "ru" ? "1 234 567,89" : "1,234,567.89", currencySymbol(s.baseCurrency), s.dateStyle === "short" ? "21 окт" : "21.10.2026")}>
+        <Group header={<SettingHeading icon="categories" text={tr("Форматы")} />} footer={tr("Пример: {0} {1} · {2}", s.numberFormat === "ru" ? "1 234 567,89" : "1,234,567.89", currencySymbol(s.baseCurrency), s.dateStyle === "short" ? "21 окт" : "21.10.2026")}>
           <SwitchRow icon={Calendar} label={tr("Дата")} width="sm" value={s.dateStyle} onChange={(dateStyle) => update({ dateStyle })} options={[{ value: "short", label: tr("21 окт") }, { value: "numeric", label: "21.10.26" }]} />
           <SwitchRow icon={Hash} label={tr("Числа")} width="sm" value={s.numberFormat} onChange={(numberFormat) => update({ numberFormat })} options={[{ value: "ru", label: "1 234,5" }, { value: "en", label: "1,234.5" }]} />
           <SwitchRow icon={Palette} label={tr("Копейки")} width="sm" value={s.kopecks} onChange={(kopecks) => update({ kopecks })} options={[{ value: "auto", label: tr("Авто") }, { value: "always", label: tr("Всегда") }, { value: "never", label: tr("Нет") }]} />
         </Group>
 
-        <Group header={tr("Приватность")} footer={tr("Скрытые суммы заменяются точками на картах, в капитале и целях. Коснитесь «глаза» на карте, чтобы переключить.")}>
+        <Group header={<SettingHeading icon="lock" text={tr("Приватность")} />} footer={tr("Скрытые суммы заменяются точками на картах, в капитале и целях. Коснитесь «глаза» на карте, чтобы переключить.")}>
           <FormRow label={<span className="flex items-center gap-3"><IconChip icon={EyeOff} size={30} />{tr("Скрыть суммы")}</span>}>
             <Toggle checked={s.hideAmounts} onChange={(v) => update({ hideAmounts: v })} label={tr("Скрыть суммы")} />
           </FormRow>
@@ -140,7 +146,7 @@ export function SettingsScreen() {
 
         <SecuritySettings />
 
-        <Group header={tr("Данные")}>
+        <Group header={<SettingHeading icon="backup" text={tr("Данные")} />}>
           <Row icon={Database} title={tr("Резервные копии и данные")} chevron onClick={() => nav.push("data")} />
         </Group>
 

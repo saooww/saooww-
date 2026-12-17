@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
+import { OpticalGlyph } from "../../ui/OpticalGlyph";
 import { BookOpen, ListChecks, ListPlus, NotebookPen, Pin, PinOff, Plus, Search, Trash2, X } from "../../ui/glyphs";
 import { cn } from "../../lib/cn";
 import { MONTHS_GEN, WEEKDAYS_LONG, capitalize, dayOf, formatDate, formatDayHeading, parseDay, pluralN, timeOf, todayKey, weekdayIndex } from "../../lib/dates";
@@ -9,7 +10,7 @@ import { useData } from "../../store/store";
 import type { EntityLink, ID, LinkType, Note } from "../../store/types";
 import { nav } from "../../store/ui";
 import { undoable } from "../../store/undo";
-import { Screen } from "../../nav/Screen";
+import { LifeScreen as Screen } from "../planner/LifeScreen";
 import { spring } from "../../ui/motion";
 import { EmptyState, IconButton, Button } from "../../ui/primitives";
 import { TagInput } from "../../ui/TagInput";
@@ -73,9 +74,9 @@ export function NotesView() {
   return (
     <div>
       <div className="px-4">
-        <label className="flex h-10 items-center gap-2 rounded-sm tile px-3">
-          <Search size={17} className="text-ink-3" />
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr("Поиск по заметкам")} className="h-full min-w-0 flex-1 bg-transparent text-body outline-none placeholder:text-ink-3" />
+        <label className="af-life-notes-search flex h-11 items-center gap-2 rounded-sm tile px-3">
+          <OpticalGlyph name="search" size={18} className="text-ink-2" />
+          <input aria-label={tr("Поиск по заметкам")} value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr("Поиск по заметкам")} className="h-full min-w-0 flex-1 bg-transparent text-body outline-none placeholder:text-ink-3" />
           {q && (
             <button type="button" aria-label={tr("Очистить")} onClick={() => setQ("")} className="grid h-6 w-6 place-items-center rounded-full bg-ink-4 text-ink-inverse">
               <X size={13} strokeWidth={3} />
@@ -89,11 +90,11 @@ export function NotesView() {
         whileTap={{ scale: 0.98 }}
         transition={spring.press}
         onClick={() => openJournal(today)}
-        className="panel relative mx-4 mt-3 flex w-[calc(100%-32px)] items-center gap-3 overflow-hidden rounded-[22px] px-3.5 py-3 text-left"
+        className="af-life-journal panel relative mx-4 mt-3 flex w-[calc(100%-32px)] items-center gap-3 overflow-hidden rounded-[22px] px-3.5 py-3 text-left"
       >
         <span aria-hidden className="pointer-events-none absolute inset-0" style={{ background: "radial-gradient(80% 140% at 0% 0%, var(--plan-soft), transparent 65%)" }} />
         <span className="relative grid h-10 w-10 shrink-0 place-items-center rounded-[12px] text-[var(--plan)]" style={{ background: "var(--plan-soft)", boxShadow: "inset 0 0 0 1px color-mix(in srgb, var(--plan) 34%, transparent)", ["--glyph-fill" as string]: "currentColor", ["--glyph-fill-o" as string]: 0.25 }}>
-          <BookOpen size={19} />
+          <OpticalGlyph name="notes" size={22} />
         </span>
         <span className="relative min-w-0 flex-1">
           <span className="block text-callout font-semibold">{tr("Дневник")}</span>
@@ -163,7 +164,7 @@ function NoteCard({ note: n, index }: { note: Note; index: number }) {
       transition={{ delay: Math.min(index, 10) * 0.025, duration: 0.24 }}
       whileTap={{ scale: 0.97 }}
       onClick={() => nav.push("note", { id: n.id })}
-      className="panel relative mb-2.5 block w-full break-inside-avoid overflow-hidden rounded-[22px] p-3.5 text-left"
+      className="af-life-note panel relative mb-2.5 block w-full break-inside-avoid overflow-hidden rounded-[22px] p-3.5 text-left"
       style={tint ? ({ ["--k" as string]: tint } as React.CSSProperties) : undefined}
     >
       {tint && <span aria-hidden className="pointer-events-none absolute inset-0" style={{ background: "radial-gradient(110% 80% at 0% 0%, color-mix(in srgb, var(--k) 16%, transparent), transparent 70%)" }} />}

@@ -5,6 +5,7 @@ import { cn } from "../lib/cn";
 import { haptic } from "../lib/haptics";
 import { NamedIcon } from "./icons";
 import { spring } from "./motion";
+import { useOpticalMotion } from "./useOpticalMotion";
 import { MARK } from "./brandPaths";
 import { tr } from "../i18n/i18n";
 
@@ -23,18 +24,19 @@ export const Pressable = forwardRef<HTMLButtonElement, PressableProps>(function 
   { pressScale = 0.97, tick, className, onClick, disabled, type = "button", ...rest },
   ref
 ) {
+  const animated = useOpticalMotion();
   return (
     <motion.button
       ref={ref}
       type={type}
       disabled={disabled}
-      whileTap={disabled ? undefined : { scale: pressScale }}
+      whileTap={disabled || !animated ? undefined : { scale: pressScale }}
       transition={spring.press}
       onClick={(e) => {
         if (tick) haptic();
         onClick?.(e);
       }}
-      className={cn("select-none", className)}
+      className={cn("optics-pressable select-none", className)}
       {...rest}
     />
   );
@@ -76,7 +78,8 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
     <Pressable
       ref={ref}
       tick={variant === "primary"}
-      className={cn("inline-flex items-center justify-center whitespace-nowrap", BUTTON_VARIANTS[variant], BUTTON_SIZES[size], block && "w-full", className)}
+      data-variant={variant}
+      className={cn("optics-button-material inline-flex items-center justify-center whitespace-nowrap", BUTTON_VARIANTS[variant], BUTTON_SIZES[size], block && "w-full", className)}
       {...rest}
     >
       {Icon && <Icon size={size === "sm" ? 16 : 18} strokeWidth={2.2} />}
@@ -143,7 +146,7 @@ export function Chip({
       pressScale={0.95}
       aria-pressed={selected}
       className={cn(
-        "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-subhead font-medium transition-[background,color] duration-200",
+        "optics-tag-material inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-subhead font-medium transition-[background,color] duration-200",
         selected ? "bg-ink text-ink-inverse" : "tile text-ink-2",
         className
       )}
@@ -168,10 +171,12 @@ export function Chip({
 }
 
 export function Toggle({ checked, onChange, label, disabled }: { checked: boolean; onChange: (v: boolean) => void; label?: string; disabled?: boolean }) {
+  const animated = useOpticalMotion();
   return (
     <button
       type="button"
       role="switch"
+      data-optics-motion={animated ? undefined : "reduce"}
       aria-checked={checked}
       aria-label={label}
       disabled={disabled}
@@ -179,14 +184,14 @@ export function Toggle({ checked, onChange, label, disabled }: { checked: boolea
         haptic();
         onChange(!checked);
       }}
-      className={cn("relative h-[30px] w-[50px] shrink-0 rounded-full transition-[background,box-shadow] duration-200", checked ? "fill-positive" : "bg-surface-press", disabled && "opacity-40")}
+      className={cn("optics-pressable relative h-[30px] w-[50px] shrink-0 rounded-full transition-[background,box-shadow] duration-200", checked ? "fill-positive" : "bg-surface-press", disabled && "opacity-40")}
       style={{ boxShadow: checked ? "inset 0 1px 0 rgba(255,255,255,0.22), 0 6px 16px -8px var(--positive)" : "inset 0 0 0 0.5px var(--line)" }}
     >
       <motion.span
         className="absolute left-[2px] top-[2px] h-[26px] w-[26px] rounded-full bg-white"
         style={{ boxShadow: "0 2px 6px rgba(0,0,0,0.25), 0 0 0 0.5px rgba(0,0,0,0.04)" }}
         animate={{ x: checked ? 20 : 0 }}
-        transition={spring.snappy}
+        transition={animated ? spring.snappy : { duration: 0 }}
       />
     </button>
   );
@@ -210,13 +215,14 @@ export function Segmented<T extends string>({
   size?: "md" | "sm";
   className?: string;
 }) {
+  const animated = useOpticalMotion();
   const index = options.findIndex((o) => o.value === value);
   return (
     <div role="tablist" className={cn("relative flex rounded-[12px] p-[3px]", className)} style={{ background: "color-mix(in srgb, var(--ink) 6%, transparent)", boxShadow: "inset 0 0 0 0.5px var(--line)" }}>
       {index >= 0 && (
         <motion.span
           aria-hidden="true"
-          className="pointer-events-none absolute inset-y-[3px] left-[3px] rounded-[8px]"
+          className="optics-segment-thumb pointer-events-none absolute inset-y-[3px] left-[3px] rounded-[8px]"
           style={{
             width: `calc((100% - 6px) / ${options.length})`,
             background: "linear-gradient(180deg, var(--panel-highlight), transparent 70%), var(--seg-thumb)",
@@ -224,7 +230,7 @@ export function Segmented<T extends string>({
           }}
           initial={false}
           animate={{ x: `${index * 100}%` }}
-          transition={spring.snappy}
+          transition={animated ? spring.snappy : { duration: 0 }}
         />
       )}
       {options.map((o) => {
@@ -398,7 +404,7 @@ export function Group({ children, className, header, footer }: { children: React
   return (
     <section className={cn("mx-4", className)}>
       {header && <div className="section-label px-1 pb-2.5">{header}</div>}
-      <div className="panel overflow-hidden rounded-lg [&>*+*]:hairline-t">{children}</div>
+      <div className="panel optics-group-material overflow-hidden rounded-lg [&>*+*]:hairline-t">{children}</div>
       {footer && <div className="px-1 pt-2 text-footnote text-ink-3">{footer}</div>}
     </section>
   );
@@ -438,7 +444,7 @@ export function IconChip({
   // a coloured or lit chip keeps its icon in one colour; only neutral tiles get the accent stroke
   if (color || tone) Object.assign(style, { "--glyph-fill": "currentColor", "--glyph-fill-o": tone ? 0.3 : 0.25 });
   return (
-    <span className={cn("inline-grid shrink-0 place-items-center", toneCls, className)} style={style}>
+    <span className={cn("inline-grid shrink-0 place-items-center", !tone && "optics-chip-material", toneCls, className)} style={style}>
       {Icon ? <Icon size={iconSize} strokeWidth={1.9} /> : <NamedIcon name={name} size={iconSize} strokeWidth={1.9} />}
     </span>
   );
@@ -473,7 +479,7 @@ export function Row({ icon, iconName, iconTone, leading, title, subtitle, value,
       {chevron && <ChevronRight size={18} className="-mr-1 shrink-0 text-ink-3" strokeWidth={2} />}
     </>
   );
-  const cls = cn("flex min-h-[54px] w-full items-center gap-3 px-4 py-2.5", className);
+  const cls = cn("optics-row-material flex min-h-[54px] w-full items-center gap-3 px-4 py-2.5", className);
   if (!onClick) return <div className={cls}>{content}</div>;
   return (
     <button type="button" onClick={onClick} aria-label={ariaLabel} className={cn(cls, "transition-colors duration-100 active:bg-surface-press")}>
@@ -491,7 +497,7 @@ export function FormRow({ label, children, className, htmlFor }: { label: ReactN
   );
 }
 
-export const inputCls = "w-full min-w-0 bg-transparent text-body text-ink outline-none placeholder:text-ink-3";
+export const inputCls = "optics-input-material w-full min-w-0 bg-transparent text-body text-ink outline-none placeholder:text-ink-3";
 
 /* ------------------------------------------------------------------ */
 /*  Misc                                                               */

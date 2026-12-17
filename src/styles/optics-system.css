@@ -1,0 +1,147 @@
+/* ARDESSA optical materials. No global redesign: surfaces opt into a class or a sheet boundary. */
+:root {
+  --optic-ruby: var(--accent);
+  --optic-mint: var(--positive);
+  --optic-indigo: var(--transfer);
+  --optic-violet: #a392ed;
+  --optic-amber: var(--saving);
+  --optic-neutral: color-mix(in srgb, var(--ink) 42%, var(--transfer));
+  --optic-aura: 17%;
+  --optic-edge: 28%;
+  --optic-focus: var(--accent-ink);
+}
+[data-theme="light"] {
+  --optic-violet: #6951b5;
+  --optic-aura: 10%;
+  --optic-edge: 18%;
+}
+[data-optic="ruby"] { --optic: var(--optic-ruby); }
+[data-optic="mint"] { --optic: var(--optic-mint); }
+[data-optic="indigo"] { --optic: var(--optic-indigo); }
+[data-optic="violet"] { --optic: var(--optic-violet); }
+[data-optic="amber"] { --optic: var(--optic-amber); }
+[data-optic="neutral"] { --optic: var(--optic-neutral); }
+
+.optics-panel.optics-panel {
+  background:
+    radial-gradient(120% 126% at 91% -46%, color-mix(in srgb, var(--optic, var(--optic-neutral)) var(--optic-aura), transparent), transparent 80%),
+    var(--panel-bg, var(--surface));
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--optic, var(--optic-neutral)) var(--optic-edge), var(--panel-edge, transparent)),
+    inset 0 0 0 0.5px var(--line), var(--shadow-panel);
+}
+.optics-group.optics-group, :is(.optics-view, .optics-sheet) .optics-group-material {
+  background:
+    linear-gradient(172deg, color-mix(in srgb, var(--optic, var(--optic-neutral)) 7%, transparent), transparent 88%),
+    var(--panel-bg, var(--surface));
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--optic, var(--optic-neutral)) 18%, var(--panel-edge, transparent)),
+    inset 0 0 0 .5px var(--line), var(--shadow-panel);
+}
+.optics-badge.optics-badge, :is(.optics-view, .optics-sheet) .optics-chip-material {
+  background:
+    linear-gradient(155deg, color-mix(in srgb, var(--optic, var(--optic-neutral)) 15%, var(--surface)), color-mix(in srgb, var(--optic, var(--optic-neutral)) 5%, var(--surface)));
+  box-shadow: inset 0 1px 0 color-mix(in srgb,var(--optic, var(--optic-neutral)) 22%, transparent),
+    inset 0 0 0 .5px var(--line);
+}
+
+.optics-control.optics-control, :is(.optics-view, .optics-sheet) .optics-button-material[data-variant="secondary"] {
+  background: linear-gradient(160deg, color-mix(in srgb, var(--optic, var(--optic-neutral)) 12%, var(--surface)), var(--surface));
+  box-shadow: inset 0 1px 0 color-mix(in srgb,var(--optic, var(--optic-neutral)) 23%, transparent),
+    inset 0 0 0 .5px var(--line);
+}
+:is(.optics-view, .optics-sheet) .optics-button-material[data-variant="primary"]:not(:disabled) {
+  background: linear-gradient(164deg, color-mix(in srgb,var(--accent) 84%,var(--accent-on)), var(--accent) 50%, color-mix(in srgb,var(--accent) 90%,#2c0618));
+  box-shadow: inset 0 1px 0 color-mix(in srgb,var(--accent) 53%,white), 0 6px 16px -11px var(--accent);
+}
+:is(.optics-view, .optics-sheet) .optics-tag-material[aria-pressed="true"] {
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ink-inverse) 25%, transparent);
+}
+:is(.optics-view, .optics-sheet) .optics-segment-thumb {
+  outline: 1px solid color-mix(in srgb,var(--optic,var(--optic-neutral)) 20%,transparent);
+  outline-offset: -1px;
+}
+:is(.optics-view, .optics-sheet) .optics-row-material:active {
+  background: color-mix(in srgb,var(--optic,var(--optic-neutral)) 9%,var(--surface-press));
+}
+.optics-pressable:focus-visible,
+.optics-control:focus-visible,
+.optics-sheet :where(button, input, textarea, select):focus-visible {
+  outline: 2px solid var(--optic-focus);
+  outline-offset: 2px;
+}
+.bg-scrim.optics-scrim {
+  background: radial-gradient(100% 58% at 50% 100%, #1504102b, transparent 90%), var(--scrim);
+}
+.sheet-surface.optics-sheet {
+  background:
+    radial-gradient(104% 90px at 83% 0%, color-mix(in srgb,var(--optic, var(--optic-neutral)) var(--optic-aura), transparent),transparent 91%),
+    var(--sheet-bg);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb,var(--optic,var(--optic-neutral)) 27%,var(--panel-highlight)),
+    0 0 0 .5px var(--line), var(--shadow-sheet);
+}
+.optics-grabber {
+  background: linear-gradient(100deg, transparent, color-mix(in srgb,var(--optic,var(--optic-neutral)) 50%,var(--ink-3)) 16%,var(--ink-3) 68%,transparent);
+}
+.optics-sheet-footer {
+  box-shadow: inset 0 1px 0 color-mix(in srgb,var(--optic,var(--optic-neutral)) 16%,var(--line));
+  background: linear-gradient(165deg, color-mix(in srgb,var(--optic,var(--optic-neutral)) 7%,var(--sheet-panel)), var(--sheet-panel) 65%);
+}
+.optics-sheet .optics-input-material:focus-visible {
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+.optics-composer {
+  --optic-save: var(--accent);
+  --optic-save-end: #a30c28;
+  --optics-on: #fff;
+}
+.optics-composer[data-optic="mint"] {
+  --optic-save: #14785a;
+  --optic-save-end: #125741;
+}
+.optics-composer[data-optic="indigo"] {
+  --optic-save: #435cc3;
+  --optic-save-end: #2a408d;
+}
+.optics-composer-well {
+  position: relative; isolation: isolate;
+  border-radius: 23px;
+  background:
+    radial-gradient(90% 100% at 76% -24%, color-mix(in srgb,var(--optic) 31%, transparent),transparent 78%),
+    linear-gradient(150deg, color-mix(in srgb,var(--optic) 9%,var(--surface)), var(--surface) 86%);
+  box-shadow: inset 0 1px 0 color-mix(in srgb,var(--optic) 36%,transparent), inset 0 0 0 .5px var(--line);
+}
+.optics-composer-switch {
+  background: linear-gradient(163deg,color-mix(in srgb,var(--optic) 10%,var(--surface)),var(--surface) 85%);
+  box-shadow: inset 0 0 0 .5px var(--line);
+}
+.optics-composer .optics-save {
+  min-height: 48px;
+  height: auto;
+  padding-block: 9px;
+}
+.optics-composer .optics-save[data-ready="true"] {
+  background: linear-gradient(158deg, var(--optic-save), var(--optic-save-end));
+  color: var(--optics-on);
+  box-shadow: inset 0 1px 0 #ffffff60, inset 0 -1px 0 #08050f2e, 0 8px 18px -11px var(--optic-save);
+}
+.optics-composer .optics-save[data-ready="false"] {
+  background: color-mix(in srgb,var(--optic) 11%,var(--surface));
+  box-shadow: inset 0 0 0 .5px color-mix(in srgb,var(--optic) 28%,var(--line));
+}
+.optics-composer-field-edge {
+  box-shadow: inset 0 0 0 .5px var(--line), inset 0 1px 0 color-mix(in srgb,var(--optic) 22%,transparent);
+}
+.optics-pressable[data-optics-motion="reduce"],
+[data-optics-motion="reduce"] :is(.optics-control, .optics-pressable, .optics-chip-material, .optics-segment-thumb, .optics-row-material, .optics-save) {
+  transition-duration: 0s !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.optics-control, .optics-pressable, .optics-chip-material, .optics-segment-thumb, .optics-row-material, .optics-save) {
+    transition-duration: 0s !important;
+  }
+}
+@media (forced-colors: active) {
+  .optics-panel, .optics-control, .optics-composer-well, .optics-group, .optics-badge { border: 1px solid ButtonBorder; }
+}

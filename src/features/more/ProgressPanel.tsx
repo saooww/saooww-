@@ -35,7 +35,7 @@ export function ProgressPanel() {
   const earned = p.achievements.filter((a) => a.done).length;
 
   return (
-    <section className="mt-5">
+    <section className="af-life-achievements mt-5">
       <div className="flex items-baseline justify-between px-5 pb-2.5">
         <h2 className="section-label">{tr("Ваш путь")}</h2>
         <span className="text-caption text-ink-3">{tr("{0} из {1} наград", earned, p.achievements.length)}</span>
@@ -58,6 +58,7 @@ export function ProgressPanel() {
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.05 * i, duration: 0.35 }}
+              data-earned={a.done}
               className="tile flex w-[92px] shrink-0 flex-col items-center rounded-[18px] px-2 pb-3 pt-3 text-center"
             >
               <span className="relative grid h-[58px] w-[58px] place-items-center">

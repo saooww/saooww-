@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion, useAnimationControls } from "framer-motion";
-import { ArrowDownLeft, ArrowLeftRight, ArrowRight, ArrowUpRight, CalendarDays, ChevronDown, ChevronRight, LayoutGrid, Plus, Split, Star, X, type LucideIcon } from "../../ui/glyphs";
+import { ArrowRight, ChevronDown, ChevronRight, LayoutGrid, Plus, Split, Star, X } from "../../ui/glyphs";
 import { applyCalcKey, evaluate, formatExpression, hasOperator, type CalcKey } from "../../lib/calc";
 import { cn } from "../../lib/cn";
 import { dayOf, formatDate, formatDayHeading, nowISO, timeOf, todayKey, addDays } from "../../lib/dates";
@@ -27,6 +27,8 @@ import { Sheet, SheetAction, useSheet } from "../../ui/Sheet";
 import { TagInput } from "../../ui/TagInput";
 import { AmountDisplay } from "./AmountDisplay";
 import { tr } from "../../i18n/i18n";
+import { useOpticalMotion } from "../../ui/useOpticalMotion";
+import { OpticalGlyph } from "../../ui/OpticalGlyph";
 
 type FlowKind = "expense" | "income" | "transfer";
 type View = "main" | "from" | "to" | "categories" | "details" | "split";
@@ -51,18 +53,19 @@ export interface ComposerProps {
 const KIND_ORDER: FlowKind[] = ["expense", "income", "transfer"];
 
 /** Each kind has its own colour: the switch, the light behind the amount and the button follow it. */
-const KIND_META: Record<FlowKind, { label: string; icon: LucideIcon; fill: string; on: string; tint: string; shadow?: string }> = {
-  expense: { label: tr("Расход"), icon: ArrowUpRight, fill: "fill-accent", on: "text-[var(--accent-on)]", tint: "text-accent-ink", shadow: "inset 0 1px 0 rgba(255,255,255,0.22), 0 10px 24px -10px color-mix(in srgb, var(--accent) 70%, transparent)" },
-  income: { label: tr("Доход"), icon: ArrowDownLeft, fill: "fill-positive", on: "text-[var(--positive-on)]", tint: "text-positive", shadow: "inset 0 1px 0 rgba(255,255,255,0.22), 0 10px 24px -10px color-mix(in srgb, var(--positive) 70%, transparent)" },
-  transfer: { label: tr("Перевод"), icon: ArrowLeftRight, fill: "fill-transfer", on: "text-white", tint: "text-[var(--transfer)]", shadow: "inset 0 1px 0 rgba(255,255,255,0.22), 0 10px 24px -10px color-mix(in srgb, var(--transfer) 70%, transparent)" }
+const KIND_META: Record<FlowKind, { label: string; fill: string; on: string; tint: string; shadow?: string }> = {
+  expense: { label: tr("Расход"), fill: "fill-accent", on: "text-[var(--accent-on)]", tint: "text-accent-ink", shadow: "inset 0 1px 0 rgba(255,255,255,0.22), 0 10px 24px -10px color-mix(in srgb, var(--accent) 70%, transparent)" },
+  income: { label: tr("Доход"), fill: "fill-positive", on: "text-[var(--positive-on)]", tint: "text-positive", shadow: "inset 0 1px 0 rgba(255,255,255,0.22), 0 10px 24px -10px color-mix(in srgb, var(--positive) 70%, transparent)" },
+  transfer: { label: tr("Перевод"), fill: "fill-transfer", on: "text-white", tint: "text-[var(--transfer)]", shadow: "inset 0 1px 0 rgba(255,255,255,0.22), 0 10px 24px -10px color-mix(in srgb, var(--transfer) 70%, transparent)" }
 };
 
 
-const KIND_COLOR: Record<FlowKind, string> = { expense: "var(--accent)", income: "var(--positive)", transfer: "var(--transfer)" };
+const KIND_TONE = { expense: "ruby", income: "mint", transfer: "indigo" } as const;
 const SAVE_LABEL: Record<FlowKind, string> = { expense: tr("Добавить расход"), income: tr("Добавить доход"), transfer: tr("Перевести") };
 
 export function ComposerSheet(props: ComposerProps) {
   const { close, depth } = useSheet();
+  const animated = useOpticalMotion();
   const wallets = useData((s) => s.wallets);
   const categories = useData((s) => s.categories);
   const favorites = useData((s) => s.favorites);
@@ -155,7 +158,7 @@ export function ComposerSheet(props: ComposerProps) {
 
   const shake = (ctl: typeof amountCtl) => {
     haptic("warning");
-    ctl.start({ x: [0, -9, 9, -6, 6, -2, 0], transition: { duration: 0.42 } });
+    if (animated) void ctl.start({ x: [0, -7, 7, -4, 4, 0], transition: { duration: 0.32 } });
   };
 
   const save = () => {
@@ -323,6 +326,8 @@ export function ComposerSheet(props: ComposerProps) {
   return (
     <Sheet
       tall
+      className="optics-composer"
+      tone={KIND_TONE[lockedKind ? "transfer" : kind]}
       ariaLabel={editing ? tr("Изменить операцию") : tr("Новая операция")}
       title={view === "main" ? undefined : titleFor[view]}
       left={view === "main" ? undefined : <SheetAction onClick={() => setView("main")}>{tr("Назад")}</SheetAction>}
@@ -334,23 +339,23 @@ export function ComposerSheet(props: ComposerProps) {
           <motion.div
             key="main"
             className="flex min-h-full flex-1 flex-col"
-            initial={{ opacity: 0, x: -24 }}
+            initial={animated ? { opacity: 0, x: -14 } : false}
             animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: -24 }}
-            transition={{ duration: 0.18, ease: ease.out }}
+            exit={animated ? { opacity: 0, x: -14 } : { opacity: 0 }}
+            transition={{ duration: animated ? 0.18 : 0, ease: ease.out }}
           >
             <div className="flex shrink-0 items-center gap-1.5 px-3">
               <IconButton icon={X} label={tr("Закрыть")} variant="plain" size={44} iconSize={20} onClick={close} />
               {lockedKind ? (
                 <div className="flex-1 text-center text-headline font-semibold">{tr("Изменить операцию")}</div>
               ) : (
-                <KindSwitch value={kind} onChange={setKind} />
+                <KindSwitch value={kind} onChange={setKind} animated={animated} />
               )}
               <span className="w-11 shrink-0 max-[389px]:hidden" />
             </div>
 
             {/* amount */}
-            <motion.div animate={amountCtl} className="flex min-h-[104px] flex-1 flex-col items-center justify-center px-4 py-2">
+            <motion.div animate={amountCtl} className="optics-composer-well mx-4 my-2 flex min-h-[104px] flex-1 flex-col items-center justify-center px-4 py-2">
               {cross ? (
                 <div className="flex w-full flex-col items-center gap-3">
                   <AmountDisplay compact buffer={shown(buf)} currency={from!.currency} active={field === "amount"} label={tr("Списать")} onClick={() => setField("amount")} />
@@ -467,8 +472,8 @@ export function ComposerSheet(props: ComposerProps) {
             )}
 
             <div className="mt-2 shrink-0 px-4">
-              <button type="button" onClick={() => setView("details")} className="tile flex min-h-11 w-full items-center gap-2 rounded-[14px] px-3 text-left">
-                <CalendarDays size={16} strokeWidth={2} className="shrink-0 text-ink-3" />
+              <button type="button" onClick={() => setView("details")} className="tile optics-control flex min-h-11 w-full items-center gap-2 rounded-[14px] px-3 text-left">
+                <OpticalGlyph name="calendar" size={17} className="shrink-0 text-ink-2" />
                 <span className="min-w-0 text-subhead font-medium">{tr("Подробности")}</span>
                 <span className="ml-auto min-w-0 truncate text-footnote text-ink-2">{dateLabel}</span>
                 <ChevronRight size={15} className="shrink-0 text-ink-3" />
@@ -483,10 +488,10 @@ export function ComposerSheet(props: ComposerProps) {
               <motion.button
                 type="button"
                 onClick={save}
-                whileTap={{ scale: 0.97 }}
+                whileTap={animated ? { scale: 0.97 } : undefined}
                 transition={spring.press}
-                className={cn("flex h-12 w-full items-center justify-center gap-2 rounded-[14px] text-callout font-semibold transition-[background-color,color,box-shadow] duration-300", amount > 0 || editing ? cn(KIND_META[lockedKind ? "transfer" : kind].fill, KIND_META[lockedKind ? "transfer" : kind].on) : KIND_META[lockedKind ? "transfer" : kind].tint)}
-                style={amount > 0 || editing ? { boxShadow: KIND_META[lockedKind ? "transfer" : kind].shadow } : { background: `color-mix(in srgb, ${KIND_COLOR[lockedKind ? "transfer" : kind]} 13%, transparent)`, boxShadow: `inset 0 0 0 1px color-mix(in srgb, ${KIND_COLOR[lockedKind ? "transfer" : kind]} 30%, transparent)` }}
+                data-ready={Boolean(amount > 0 || editing)}
+                className={cn("optics-save flex w-full flex-wrap items-center justify-center gap-x-2 gap-y-0.5 rounded-[14px] px-3 text-callout font-semibold transition-[background-color,color,box-shadow] duration-200", !(amount > 0 || editing) && KIND_META[lockedKind ? "transfer" : kind].tint)}
               >
                 {editing || lockedKind ? tr("Сохранить") : SAVE_LABEL[kind]}
                 {amount > 0 && !cross && <span className="num font-medium opacity-75">· {formatMoney(amount, { currency })}</span>}
@@ -496,7 +501,7 @@ export function ComposerSheet(props: ComposerProps) {
         )}
 
         {(view === "from" || view === "to") && (
-          <motion.div key={view} initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 24 }} transition={{ duration: 0.18, ease: ease.out }} className="pt-1">
+          <motion.div key={view} initial={animated ? { opacity: 0, x: 14 } : false} animate={{ opacity: 1, x: 0 }} exit={animated ? { opacity: 0, x: 14 } : { opacity: 0 }} transition={{ duration: animated ? 0.18 : 0, ease: ease.out }} className="pt-1">
             <Group>
               {live
                 .filter((w) => view === "from" || w.id !== walletId)
@@ -528,7 +533,7 @@ export function ComposerSheet(props: ComposerProps) {
         )}
 
         {view === "categories" && (
-          <motion.div key="categories" initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 24 }} transition={{ duration: 0.18, ease: ease.out }} className="px-3 pt-1">
+          <motion.div key="categories" initial={animated ? { opacity: 0, x: 14 } : false} animate={{ opacity: 1, x: 0 }} exit={animated ? { opacity: 0, x: 14 } : { opacity: 0 }} transition={{ duration: animated ? 0.18 : 0, ease: ease.out }} className="px-3 pt-1">
             <div className="grid grid-cols-4 gap-y-3">
               {categories
                 .filter((c) => c.kind === (kind === "income" ? "income" : "expense") && !c.archived)
@@ -567,7 +572,7 @@ export function ComposerSheet(props: ComposerProps) {
         )}
 
         {view === "details" && (
-          <motion.div key="details" initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 24 }} transition={{ duration: 0.18, ease: ease.out }} className="flex flex-col gap-5 pt-1">
+          <motion.div key="details" initial={animated ? { opacity: 0, x: 14 } : false} animate={{ opacity: 1, x: 0 }} exit={animated ? { opacity: 0, x: 14 } : { opacity: 0 }} transition={{ duration: animated ? 0.18 : 0, ease: ease.out }} className="flex flex-col gap-5 pt-1">
             <Group>
               <FormRow label={tr("Дата и время")}>
                 <input type="datetime-local" value={date} max={`${addDays(todayKey(), 366)}T23:59`} onChange={(e) => e.target.value && setDate(e.target.value.slice(0, 16))} className={cn(inputCls, "text-right")} />
@@ -654,7 +659,7 @@ export function ComposerSheet(props: ComposerProps) {
           </motion.div>
         )}
         {view === "split" && (
-          <motion.div key="split" initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 24 }} transition={{ duration: 0.18, ease: ease.out }} className="flex flex-col gap-4 pt-1">
+          <motion.div key="split" initial={animated ? { opacity: 0, x: 14 } : false} animate={{ opacity: 1, x: 0 }} exit={animated ? { opacity: 0, x: 14 } : { opacity: 0 }} transition={{ duration: animated ? 0.18 : 0, ease: ease.out }} className="flex flex-col gap-4 pt-1">
             <SplitEditor
               total={amount}
               currency={currency}
@@ -756,16 +761,16 @@ function effectOf(tx: Transaction): Minor {
 }
 
 /** Расход · Доход · Перевод — the pill slides and takes the colour of the kind. */
-function KindSwitch({ value, onChange }: { value: FlowKind; onChange: (k: FlowKind) => void }) {
+function KindSwitch({ value, onChange, animated }: { value: FlowKind; onChange: (k: FlowKind) => void; animated: boolean }) {
   return (
-    <div role="tablist" aria-label={tr("Тип операции")} className="relative flex min-w-0 flex-1 rounded-full p-1" style={{ background: "color-mix(in srgb, var(--ink) 6%, transparent)", boxShadow: "inset 0 0 0 0.5px var(--line)" }}>
+    <div role="tablist" aria-label={tr("Тип операции")} className="optics-composer-switch relative flex min-w-0 flex-1 rounded-full p-1">
       <motion.span
         aria-hidden="true"
         className={cn("pointer-events-none absolute inset-y-1 left-1 rounded-full", KIND_META[value].fill)}
         style={{ width: "calc((100% - 8px) / 3)", boxShadow: KIND_META[value].shadow }}
         initial={false}
         animate={{ x: `${KIND_ORDER.indexOf(value) * 100}%` }}
-        transition={spring.snappy}
+        transition={animated ? spring.snappy : { duration: 0 }}
       />
       {KIND_ORDER.map((k) => {
         const m = KIND_META[k];
@@ -783,7 +788,7 @@ function KindSwitch({ value, onChange }: { value: FlowKind; onChange: (k: FlowKi
             }}
             className="relative flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1 rounded-full text-[min(calc(14px*var(--text-scale)),15px)] font-semibold"
           >
-            <m.icon size={15} strokeWidth={2.4} className={cn("relative shrink-0 transition-colors duration-200 max-[389px]:hidden", on ? m.on : m.tint)} />
+            <OpticalGlyph name={k} size={16} active={on} className={cn("relative shrink-0 max-[389px]:hidden", on ? m.on : m.tint)} />
             <span className={cn("relative truncate transition-colors duration-200", on ? m.on : "text-ink-2")}>{m.label}</span>
           </button>
         );
@@ -802,7 +807,7 @@ function FlowArrow({ kind }: { kind: FlowKind }) {
 
 function WalletTile({ caption, name, icon, onClick }: { caption: string; name?: string; icon: string; onClick: () => void }) {
   return (
-    <motion.button type="button" whileTap={{ scale: 0.97 }} transition={spring.press} onClick={onClick} aria-label={`${caption}: ${name ?? tr("выберите кошелёк")}`} className="panel flex h-[60px] min-w-0 flex-1 items-center gap-2.5 rounded-[18px] px-2.5 text-left">
+    <motion.button type="button" whileTap={{ scale: 0.97 }} transition={spring.press} onClick={onClick} aria-label={`${caption}: ${name ?? tr("выберите кошелёк")}`} className="panel optics-panel optics-composer-field-edge flex h-[60px] min-w-0 flex-1 items-center gap-2.5 rounded-[18px] px-2.5 text-left">
       <IconChip name={icon} size={34} />
       <span className="min-w-0 flex-1">
         <span className="block text-caption text-ink-3">{caption}</span>
@@ -820,7 +825,7 @@ function CategoryTile({ caption, category, onClick, ctl }: { caption: string; ca
       whileTap={{ scale: 0.97 }}
       onClick={onClick}
       aria-label={`${caption}: ${category?.name ?? tr("выберите категорию")}`}
-      className={cn("flex h-[60px] min-w-0 flex-1 items-center gap-2.5 rounded-[18px] px-2.5 text-left", category ? "panel" : "border border-dashed border-line-strong")}
+      className={cn("flex h-[60px] min-w-0 flex-1 items-center gap-2.5 rounded-[18px] px-2.5 text-left", category ? "panel optics-panel optics-composer-field-edge" : "border border-dashed border-line-strong")}
     >
       {category ? <IconChip name={category.icon} color={category.color} size={34} /> : <span className="grid h-[34px] w-[34px] shrink-0 place-items-center rounded-[12px] border border-dashed border-ink-4 text-ink-3"><LayoutGrid size={16} /></span>}
       <span className="min-w-0 flex-1">
@@ -839,7 +844,7 @@ function QuickChip({ children, icon, selected, onClick }: { children: React.Reac
       transition={spring.press}
       aria-pressed={selected}
       onClick={onClick}
-      className={cn("inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-subhead font-medium transition-colors duration-200", selected ? "bg-ink text-ink-inverse" : "tile text-ink")}
+      className={cn("optics-tag-material inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-subhead font-medium transition-colors duration-200", selected ? "bg-ink text-ink-inverse" : "tile text-ink")}
     >
       {icon}
       {children}

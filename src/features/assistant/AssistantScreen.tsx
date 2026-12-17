@@ -1,6 +1,10 @@
+import "../../styles/optics-aux.css";
+import { OpticalGlyph } from "../../ui/OpticalGlyph";
+import { useOpticalMotion } from "../../ui/useOpticalMotion";
+import { LogoMark } from "../../ui/Brand";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowUp, ChevronDown, Sparkles } from "../../ui/glyphs";
+import { ArrowUp, ChevronDown } from "../../ui/glyphs";
 import { cn } from "../../lib/cn";
 import { addDays } from "../../lib/dates";
 import { freeCash } from "../../lib/analytics";
@@ -30,6 +34,7 @@ interface Turn {
  * and each one can show how it was counted.
  */
 export function AssistantScreen({ ask }: { ask?: number }) {
+  const motionOK = useOpticalMotion();
   const data = useAppData();
   const { entries } = useLedger();
   const balances = useBalances();
@@ -79,19 +84,22 @@ export function AssistantScreen({ ask }: { ask?: number }) {
   }, []);
 
   useEffect(() => {
-    end.current?.scrollIntoView({ behavior: "smooth", block: "end" });
-  }, [turns.length]);
+    if (turns.length) end.current?.scrollIntoView({ behavior: motionOK ? "smooth" : "auto", block: "end" });
+  }, [turns.length, motionOK]);
 
   return (
-    <Screen title={tr("Спросить Ardessa")} large>
-      <p className="-mt-3 px-5 pb-4 text-footnote text-ink-2">{tr("Ответы — только из ваших записей на этом устройстве, с расчётом. Без догадок.")}</p>
+    <Screen title={tr("Спросить Ardessa")} large className="aux-assistant">
+      <div className="aux-assist-intro">
+        <span className="aux-mark-lens" aria-hidden="true"><LogoMark size={30} /></span>
+        <p className="text-callout text-ink-2">{tr("Ответы — только из ваших записей на этом устройстве, с расчётом. Без догадок.")}</p>
+      </div>
 
       {turns.length === 0 && (
-        <div className="mx-4 flex flex-col gap-2">
+        <div className="aux-assist-prompts mx-4" data-aux-motion={motionOK ? "on" : "off"}>
           {QUESTIONS.map((q, i) => (
-            <button key={q} type="button" onClick={() => askQ(q, ORDER[i])} className="panel flex items-center gap-3 rounded-[16px] px-4 py-3.5 text-left active:opacity-80">
-              <Sparkles size={16} className="text-accent-ink" />
-              <span className="text-body">{q}</span>
+            <button key={q} type="button" onClick={() => askQ(q, ORDER[i])} data-prompt={ORDER[i]} className="aux-assist-prompt text-left">
+              <OpticalGlyph name={([ "categories", "analytics", "target", "calendar" ] as const)[i]} size={23} />
+              <span className="text-callout">{q}</span>
             </button>
           ))}
         </div>
@@ -100,10 +108,10 @@ export function AssistantScreen({ ask }: { ask?: number }) {
       <div className="flex flex-col gap-3 px-4">
         {turns.map((t) => (
           <div key={t.id} className="flex flex-col gap-2">
-            <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="fill-accent ml-auto max-w-[85%] rounded-[18px] rounded-br-[5px] px-3.5 py-2.5 text-callout text-[var(--accent-on)]">
+            <motion.div initial={motionOK ? { opacity: 0, y: 6 } : false} animate={{ opacity: 1, y: 0 }} className="aux-question fill-accent ml-auto max-w-[85%] rounded-[18px] rounded-br-[5px] px-3.5 py-2.5 text-callout text-[var(--accent-on)]">
               {t.question}
             </motion.div>
-            <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }}>
+            <motion.div initial={motionOK ? { opacity: 0, y: 8 } : false} animate={{ opacity: 1, y: 0 }} transition={{ delay: motionOK ? 0.12 : 0 }}>
               {t.answer ? <AnswerCard a={t.answer} /> : <NotUnderstood onPick={(i) => askQ(QUESTIONS[i], ORDER[i])} />}
             </motion.div>
           </div>
@@ -122,7 +130,7 @@ export function AssistantScreen({ ask }: { ask?: number }) {
       )}
 
       <form
-        className="panel mx-4 mt-4 flex h-12 items-center gap-2 rounded-[18px] pl-4 pr-1.5"
+        className="aux-ask panel mx-4 mt-4 flex min-h-12 items-center gap-2 rounded-[18px] pl-4 pr-1.5"
         onSubmit={(e) => {
           e.preventDefault();
           if (!text.trim()) return;
@@ -131,7 +139,7 @@ export function AssistantScreen({ ask }: { ask?: number }) {
         }}
       >
         <input value={text} onChange={(e) => setText(e.target.value)} placeholder={tr("Спросите о своих деньгах")} aria-label={tr("Вопрос")} enterKeyHint="send" className="h-full min-w-0 flex-1 bg-transparent text-body outline-none placeholder:text-ink-3" />
-        <button type="submit" aria-label={tr("Спросить")} disabled={!text.trim()} className="fill-accent grid h-9 w-9 place-items-center rounded-full text-[var(--accent-on)] disabled:opacity-30">
+        <button type="submit" aria-label={tr("Спросить")} disabled={!text.trim()} className="fill-accent grid h-11 w-11 shrink-0 place-items-center rounded-full text-[var(--accent-on)] disabled:opacity-30">
           <ArrowUp size={18} />
         </button>
       </form>
@@ -142,7 +150,7 @@ export function AssistantScreen({ ask }: { ask?: number }) {
 function AnswerCard({ a }: { a: Answer }) {
   const [how, setHow] = useState(false);
   return (
-    <div className="panel max-w-[94%] rounded-[22px] rounded-bl-[6px] p-4">
+    <div className="aux-answer panel max-w-[94%] rounded-[22px] rounded-bl-[6px] p-4">
       <p className="text-callout leading-snug text-ink">{a.text}</p>
       {a.rows.length > 0 && (
         <div className="mt-3 flex flex-col gap-2.5">
@@ -165,7 +173,7 @@ function AnswerCard({ a }: { a: Answer }) {
           {tr("Отложить в «{0}»", a.action.goalName)}
         </Button>
       )}
-      <button type="button" onClick={() => setHow((v) => !v)} className="mt-3 flex items-center gap-1 text-caption font-medium text-ink-3" aria-expanded={how}>
+      <button type="button" onClick={() => setHow((v) => !v)} className="mt-1 flex min-h-11 items-center gap-1 text-caption font-medium text-ink-3" aria-expanded={how}>
         <ChevronDown size={13} className={cn("transition-transform", how && "rotate-180")} />
         {tr("Как посчитано")}
       </button>
@@ -182,7 +190,7 @@ function AnswerCard({ a }: { a: Answer }) {
 
 function NotUnderstood({ onPick }: { onPick: (i: number) => void }) {
   return (
-    <div className="panel max-w-[94%] rounded-[22px] rounded-bl-[6px] p-4">
+    <div className="aux-answer panel max-w-[94%] rounded-[22px] rounded-bl-[6px] p-4">
       <p className="text-callout text-ink">{tr("Пока я отвечаю на такие вопросы — выберите один:")}</p>
       <div className="mt-3 flex flex-wrap gap-1.5">
         {QUESTIONS.map((q, i) => (

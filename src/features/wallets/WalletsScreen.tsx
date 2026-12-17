@@ -1,6 +1,7 @@
+import { FinanceKicker } from "../../ui/FinanceOptics";
 import { useMemo, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
-import { Archive, ArrowDownLeft, ArrowLeftRight, ChevronDown, LifeBuoy, Plus, ReceiptText, WalletCards } from "../../ui/glyphs";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { Archive, ChevronDown, LifeBuoy, Plus, WalletCards } from "../../ui/glyphs";
 import { cn } from "../../lib/cn";
 import { addDays, formatDate } from "../../lib/dates";
 import { capitalSeries } from "../../lib/analytics";
@@ -22,6 +23,7 @@ import { spring } from "../../ui/motion";
 import { Button, EmptyState, Group, IconButton, Row } from "../../ui/primitives";
 import { MoneyHeader } from "../../nav/MoneySwitch";
 import { CARD_RATIO, WalletCard } from "../../ui/WalletCard";
+import { OpticalGlyph } from "../../ui/OpticalGlyph";
 import { tr } from "../../i18n/i18n";
 
 export function WalletsScreen() {
@@ -33,7 +35,7 @@ export function WalletsScreen() {
   const [showArchive, setShowArchive] = useState(false);
 
   return (
-    <Screen title={tr("Деньги")} header={<MoneyHeader current="wallets" actions={<IconButton icon={Plus} label={tr("Новый кошелёк")} onClick={() => nav.sheet("wallet")} />} />}>
+    <Screen title={tr("Деньги")} className="optics-view fin-view" header={<MoneyHeader current="wallets" actions={<IconButton icon={Plus} label={tr("Новый кошелёк")} onClick={() => nav.sheet("wallet")} />} />}>
       <TotalBlock />
 
       {live.length === 0 ? (
@@ -78,8 +80,8 @@ function TotalBlock() {
   const delta = (shown?.value ?? nw.total) - startOfWindow;
 
   return (
-    <section className="panel mx-4 mt-2 rounded-[22px] px-4 pb-2 pt-4">
-      <div className="text-subhead text-ink-2">{shown ? formatDate(shown.day, { year: "auto" }) : tr("Чистый капитал")}</div>
+    <section className="fin-rim fin-chart-grid mx-4 mt-3 px-4 pb-2 pt-4">
+      <FinanceKicker icon="accounts">{shown ? formatDate(shown.day, { year: "auto" }) : tr("Чистый капитал")}</FinanceKicker>
       <div className="mt-0.5 text-[clamp(31px,10vw,44px)] leading-[1.05]">
         {shown ? <Money value={shown.value} currency={base} variant="hero" privacy className="!whitespace-normal [overflow-wrap:anywhere]" /> : <AnimatedMoney value={nw.total} currency={base} variant="hero" privacy className="!whitespace-normal [overflow-wrap:anywhere]" />}
       </div>
@@ -87,8 +89,8 @@ function TotalBlock() {
         {delta >= 0 ? "+" : "−"}
         {formatMoney(Math.abs(delta), { currency: base })} <span className="font-normal text-ink-3">{shown ? tr("с начала периода") : tr("за 90 дней")}</span>
       </div>
-      <div className="-mx-1 mt-1">
-        <LineChart points={series.map((p) => ({ value: p.value }))} height={64} onScrub={setScrub} formatValue={(v) => formatCompact(v)} ariaLabel={tr("Капитал за 90 дней")} padY={10} />
+      <div className="fin-chart-surface mt-1">
+        <LineChart points={series.map((p) => ({ value: p.value }))} height={71} color="var(--accent-ink)" onScrub={setScrub} formatValue={(v) => formatCompact(v)} ariaLabel={tr("Капитал за 90 дней")} padY={10} />
       </div>
       {nw.missing.length > 0 && (
         <button type="button" onClick={() => nav.push("currencies")} className="mt-1 text-footnote text-warning">{tr("Без учёта")}{" "}{nw.missing.join(", ")}{tr(": задайте курс →")}</button>
@@ -106,12 +108,15 @@ function CardPager({ wallets, base, hidden }: { wallets: Wallet[]; base: string;
   const balances = useBalances();
   const [ref, width] = useWidth<HTMLDivElement>();
   const [i, setI] = useState(0);
+  const [touched, setTouched] = useState(false);
+  const reduce = useReducedMotion();
+  const animations = useData((s) => s.settings.animations) && !reduce;
   const at = Math.min(i, wallets.length - 1);
   const w = wallets[at];
   const cardH = width / CARD_RATIO;
   const go = (n: number) => {
     const next = Math.max(0, Math.min(wallets.length - 1, n));
-    if (next !== at) haptic();
+    if (next !== at) { haptic(); setTouched(true); }
     setI(next);
   };
   const behind = wallets.slice(at + 1, at + 3);
@@ -139,15 +144,16 @@ function CardPager({ wallets, base, hidden }: { wallets: Wallet[]; base: string;
               key={w.id}
               type="button"
               aria-label={w.name}
+              data-fin-motion={animations && touched}
               className="absolute inset-x-0 block text-left"
               style={{ top: behind.length * 14, zIndex: 5 }}
-              initial={{ opacity: 0, y: -24, scale: 0.96 }}
+              initial={animations ? { opacity: 0.5, y: -8, scale: 0.99 } : false}
               animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, x: -60, rotate: -4 }}
+              exit={animations ? { opacity: 0, x: -15 } : { opacity: 1 }}
               transition={spring.smooth}
               drag={wallets.length > 1 ? "x" : false}
               dragConstraints={{ left: 0, right: 0 }}
-              dragElastic={0.35}
+              dragElastic={animations ? 0.28 : 0}
               onDragEnd={(_, info) => {
                 if (info.offset.x < -50 || info.velocity.x < -400) go(at + 1);
                 else if (info.offset.x > 50 || info.velocity.x > 400) go(at - 1);
@@ -160,6 +166,7 @@ function CardPager({ wallets, base, hidden }: { wallets: Wallet[]; base: string;
               }}
             >
               <WalletCard
+                className="fin-wallet-surface"
                 title={w.name}
                 subtitle={walletKindInfo(w.kind).label}
                 icon={iconByName(walletKindInfo(w.kind).icon)}
@@ -176,18 +183,18 @@ function CardPager({ wallets, base, hidden }: { wallets: Wallet[]; base: string;
       </div>
 
       {wallets.length > 1 && (
-        <div className="mt-4 flex justify-center gap-[5px]" aria-hidden="true">
+        <div className="fin-wallet-pagination mt-1" role="group" aria-label={tr("Все счета")}>
           {wallets.map((x, k) => (
-            <motion.span key={x.id} className={cn("h-[5px] rounded-full", k === at ? "bg-[var(--ink)]" : "bg-[var(--ink-3)] opacity-50")} animate={{ width: k === at ? 20 : 5 }} />
+            <button type="button" key={x.id} aria-label={tr("Счёт") + ": " + x.name} aria-pressed={k === at} onClick={() => go(k)}><span aria-hidden="true" /></button>
           ))}
         </div>
       )}
 
-      <div className="mx-auto mt-5 grid max-w-[320px] grid-cols-3 gap-2">
+      <div className="fin-mini-actions mx-4 mt-2">
         {[
-          { label: tr("Пополнить"), icon: ArrowDownLeft, run: () => nav.sheet("composer", { kind: "income", walletId: w.id }) },
-          { label: tr("Перевод"), icon: ArrowLeftRight, run: () => nav.sheet("composer", { kind: "transfer", walletId: w.id }) },
-          { label: tr("Операции"), icon: ReceiptText, run: () => nav.push("wallet", { id: w.id }) }
+          { label: tr("Пополнить"), icon: "income" as const, tone: "fin-tone-income", run: () => nav.sheet("composer", { kind: "income", walletId: w.id }) },
+          { label: tr("Перевод"), icon: "transfer" as const, tone: "fin-tone-transfer", run: () => nav.sheet("composer", { kind: "transfer", walletId: w.id }) },
+          { label: tr("Операции"), icon: "history" as const, tone: "fin-ruby", run: () => nav.push("wallet", { id: w.id }) }
         ].map((a) => (
           <motion.button
             key={a.label}
@@ -197,12 +204,10 @@ function CardPager({ wallets, base, hidden }: { wallets: Wallet[]; base: string;
               haptic();
               a.run();
             }}
-            className="flex flex-col items-center gap-1.5"
+            className={cn("fin-control flex flex-col items-center justify-center rounded-[17px]", a.tone)}
           >
-            <span className="tile grid h-[54px] w-[54px] place-items-center rounded-full text-ink">
-              <a.icon size={21} />
-            </span>
-            <span className="text-caption font-medium text-ink-2">{a.label}</span>
+            <OpticalGlyph name={a.icon} size={22} />
+            <span className="text-caption font-medium">{a.label}</span>
           </motion.button>
         ))}
       </div>
@@ -220,7 +225,7 @@ function Overview() {
   if (live.length < 2) return null;
   return (
     <div className="mt-7 flex flex-col gap-5">
-      <Group header={tr("Все счета")}>
+      <Group className="fin-account-list" header={tr("Все счета")}>
         {live.map((w) => (
           <Row
             key={w.id}
@@ -243,9 +248,9 @@ function Overview() {
 
 function Stat({ label, value, currency, onClick }: { label: string; value: number; currency: string; onClick?: () => void }) {
   return (
-    <button type="button" onClick={onClick} disabled={!onClick} className="panel rounded-[18px] px-3 py-3 text-left active:bg-surface-press">
+    <button type="button" onClick={onClick} disabled={!onClick} className="fin-rim fin-quiet min-w-0 rounded-[18px] px-3 py-3 text-left active:bg-surface-press">
       <div className="truncate text-caption font-medium text-ink-2">{label}</div>
-      <Money value={value} currency={currency} privacy className="mt-0.5 block truncate text-subhead font-semibold" />
+      <Money value={value} currency={currency} privacy className="fin-money-display mt-0.5 block text-subhead font-semibold" />
     </button>
   );
 }

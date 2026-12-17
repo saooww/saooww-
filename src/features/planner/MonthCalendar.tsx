@@ -44,7 +44,7 @@ export function MonthCalendar() {
 
   return (
     <section className="px-4">
-      <div className="panel rounded-[22px] px-3 pb-2 pt-2.5">
+      <div className="af-life-calendar panel rounded-[22px] px-3 pb-2 pt-2.5">
         <div className="flex items-center justify-between px-1">
           {open ? (
             <button type="button" aria-label={tr("Предыдущий месяц")} onClick={() => setMonth((x) => addMonths(x, -1, 1))} className="grid h-8 w-8 place-items-center rounded-full text-ink-2 active:bg-surface-press">
@@ -83,6 +83,8 @@ export function MonthCalendar() {
                 key={d}
                 type="button"
                 aria-label={tr("{0}: {1} дел", formatDayHeading(d), n)}
+                aria-current={isToday ? "date" : undefined}
+                aria-pressed={isPicked}
                 onClick={() => {
                   haptic();
                   setPicked((p) => (p === d ? null : d));

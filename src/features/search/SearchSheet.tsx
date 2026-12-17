@@ -1,5 +1,7 @@
+import "../../styles/optics-aux.css";
+import { OpticalGlyph } from "../../ui/OpticalGlyph";
 import { useMemo, useState } from "react";
-import { BookOpen, CalendarCheck, HandCoins, ListTodo, NotebookPen, Repeat, Search, Shapes, Target, X } from "../../ui/glyphs";
+import { BookOpen, CalendarCheck, HandCoins, ListTodo, NotebookPen, Repeat, Target } from "../../ui/glyphs";
 import { dayOf, formatDate, pluralN } from "../../lib/dates";
 import { useData } from "../../store/store";
 import { nav, useUI } from "../../store/ui";
@@ -69,31 +71,34 @@ export function SearchSheet() {
   }, [query, s, close]);
 
   return (
-    <Sheet tall ariaLabel={tr("Поиск")}>
+    <Sheet tall className="aux-search" ariaLabel={tr("Поиск")}>
       <div className="px-4 pb-3">
-        <label className="flex h-11 items-center gap-2 rounded-md tile px-3">
-          <Search size={18} className="text-ink-3" />
-          <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr("Операции, дела, заметки, люди…")} enterKeyHint="search" className="h-full min-w-0 flex-1 bg-transparent text-body outline-none placeholder:text-ink-3" />
+        <label className="aux-search-field flex min-h-12 items-center gap-2 rounded-[16px] px-3">
+          <OpticalGlyph name="search" size={20} className="shrink-0 text-accent-ink" />
+          <input aria-label={tr("Поиск")} autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr("Операции, дела, заметки, люди…")} enterKeyHint="search" className="h-full min-w-0 flex-1 bg-transparent text-body outline-none placeholder:text-ink-3" />
           {q && (
-            <button type="button" aria-label={tr("Очистить")} onClick={() => setQ("")} className="grid h-6 w-6 place-items-center rounded-full bg-ink-4 text-ink-inverse">
-              <X size={13} strokeWidth={3} />
+            <button type="button" aria-label={tr("Очистить")} onClick={() => setQ("")} className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink-2">
+              <OpticalGlyph name="close" size={18} />
             </button>
           )}
         </label>
       </div>
       {!res ? (
-        <div className="px-6 pt-10 text-center">
-          <IconChip icon={Shapes} size={52} />
+        <div className="aux-search-empty">
+          <span className="aux-search-lens" aria-hidden="true"><OpticalGlyph name="search" size={38} /></span>
           <p className="mx-auto mt-3 max-w-[260px] text-callout text-ink-2">{tr("Ищите по названию, комментарию, тегу, имени или сумме")}</p>
         </div>
       ) : res.total === 0 ? (
-        <div className="px-6 pt-10 text-center text-callout text-ink-2">{tr("По запросу «")}{q}{tr("» ничего нет")}</div>
+        <div className="aux-search-empty text-callout text-ink-2" role="status">
+          <span className="aux-search-lens" aria-hidden="true"><OpticalGlyph name="empty" size={36} /></span>
+          <p className="mt-3 break-words">{tr("По запросу «")}{q}{tr("» ничего нет")}</p>
+        </div>
       ) : (
         <div className="flex flex-col gap-5">
           {res.groups.map((g) => (
             <section key={g.title}>
               <h3 className="section-label px-5 pb-2.5">{g.title}</h3>
-              <div className="mx-4 overflow-hidden panel rounded-lg [&>*+*]:hairline-t">
+              <div className="aux-search-results mx-4 overflow-hidden panel rounded-lg [&>*+*]:hairline-t">
                 {g.hits.slice(0, 6).map((h) => (
                   <button key={h.key} type="button" onClick={h.open} className="flex min-h-[52px] w-full items-center gap-3 px-4 py-2 text-left active:bg-surface-press">
                     <IconChip icon={h.icon} name={h.iconName} size={32} />
@@ -109,7 +114,7 @@ export function SearchSheet() {
           {res.tx.length > 0 && (
             <section>
               <h3 className="section-label px-5 pb-2.5">{tr("Операции")}</h3>
-              <div className="mx-4 overflow-hidden panel rounded-lg [&>*+*]:hairline-t">
+              <div className="aux-search-results mx-4 overflow-hidden panel rounded-lg [&>*+*]:hairline-t">
                 {res.tx.map((t) => (
                   <div key={t.id}>
                     <div className="px-4 pt-2 text-caption text-ink-3">{formatDate(dayOf(t.date))}</div>

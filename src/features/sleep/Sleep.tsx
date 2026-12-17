@@ -1,3 +1,4 @@
+import "../../styles/optics-aux.css";
 import { useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { ChevronLeft, ChevronRight, Moon, Sunrise, Trash2 } from "../../ui/glyphs";
@@ -200,13 +201,13 @@ export function SleepScreen() {
   const hasToday = all.some((e) => e.day === today);
 
   return (
-    <Screen title={tr("Сон")} large actions={<IconButton icon={Moon} label={tr("Записать ночь")} onClick={() => open(today)} />}>
+    <Screen className="aux-sleep" title={tr("Сон")} large actions={<IconButton icon={Moon} label={tr("Записать ночь")} onClick={() => open(today)} />}>
       {all.length === 0 ? (
         <EmptyState icon={Moon} title={tr("Как вы спите?")} text={tr("Записывайте, когда легли и встали и как себя чувствуете: приложение покажет режим, недосып и то, как сон влияет на настроение.")} action={<Button size="md" icon={Moon} onClick={() => open(today)}>{tr("Записать первую ночь")}</Button>} />
       ) : (
         <div className="flex flex-col gap-4 pb-6">
           {/* last night */}
-          <section className="panel relative mx-4 overflow-hidden rounded-[22px] p-4">
+          <section className="aux-sleep-hero panel relative mx-4 overflow-hidden rounded-[22px] p-4">
             <span aria-hidden className="pointer-events-none absolute inset-0" style={{ background: "radial-gradient(80% 120% at 100% 0%, color-mix(in srgb, var(--sleep) 20%, transparent), transparent 65%)" }} />
             <div className="relative flex items-center gap-4">
               <div className="min-w-0 flex-1">
@@ -350,9 +351,9 @@ export function SleepSheet({ day: dayProp }: { day?: DayKey }) {
   };
 
   return (
-    <Sheet title={day === today ? tr("Как вы спали?") : capitalize(formatDate(day))} left={<SheetAction onClick={close}>{tr("Отмена")}</SheetAction>} right={<SheetAction strong onClick={save}>{tr("Готово")}</SheetAction>}>
+    <Sheet className="aux-sleep-sheet" title={day === today ? tr("Как вы спали?") : capitalize(formatDate(day))} left={<SheetAction onClick={close}>{tr("Отмена")}</SheetAction>} right={<SheetAction strong onClick={save}>{tr("Готово")}</SheetAction>}>
       <div className="flex flex-col gap-4 pt-1">
-        <section className="panel relative mx-4 overflow-hidden rounded-[22px] p-4">
+        <section className="aux-sleep-hero panel relative mx-4 overflow-hidden rounded-[22px] p-4">
           <span aria-hidden className="pointer-events-none absolute inset-0" style={{ background: "radial-gradient(90% 130% at 50% 0%, color-mix(in srgb, var(--sleep) 18%, transparent), transparent 70%)" }} />
           <div className="relative text-center">
             <div className={cn("num-display text-[40px] leading-none", odd && "text-warning")}>{dur(minutes)}</div>

@@ -1,3 +1,5 @@
+@import "./optics-system.css";
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -655,6 +657,109 @@
     radial-gradient(65% 60% at 14% 18%, rgba(255, 110, 96, 0.22), transparent 58%),
     linear-gradient(142deg, transparent 32%, rgba(255, 228, 220, 0.14) 41%, transparent 56%),
     linear-gradient(180deg, rgba(24, 4, 8, 0.04) 0%, rgba(24, 4, 8, 0.46) 100%);
+}
+
+/* Home: a single pool of light on the all-accounts field. Wallet finishes stay intact. */
+.hero-light.home-optical-bloom {
+  background:
+    radial-gradient(94% 91% at 88% -13%, rgba(255,224,216,.94) 0%, rgba(255,129,117,.75) 31%, rgba(255,49,60,.13) 68%, transparent 92%),
+    radial-gradient(96% 72% at 5% 7%, rgba(255,32,55,.6), transparent 80%),
+    linear-gradient(168deg, #b91c35 2%, #b51a2d 27%, #710c1a 52%, #2c050c 73%, #080708 98%);
+}
+.home-account-lens {
+  border-radius: 999px;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.30), inset 0 -1px 0 rgba(255,255,255,.08);
+}
+/* The allowance remains the same number and the same control; its capsule is the only chrome. */
+.home-bento .home-day-lens {
+  position: relative; isolation: isolate;
+  border-radius: 28px;
+  background:
+    radial-gradient(66% 145% at 100% -30%, color-mix(in srgb, var(--accent) 35%, transparent), transparent 80%),
+    linear-gradient(112deg, color-mix(in srgb, var(--accent) 13%, var(--surface)), var(--surface) 44%, color-mix(in srgb, var(--accent) 12%, var(--surface)) 100%);
+}
+.home-day-lens::before {
+  content: ""; pointer-events: none; position: absolute; inset: 0; border-radius: inherit; padding: 1px;
+  background: linear-gradient(124deg,color-mix(in srgb, var(--accent) 76%, white),color-mix(in srgb, var(--accent) 25%, transparent) 27%,var(--line) 54%,color-mix(in srgb, var(--accent) 60%, transparent) 94%);
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor; mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0); mask-composite: exclude;
+}
+.home-day-lens .home-day-track {
+  height: 9px;
+  background: color-mix(in srgb,var(--accent) 10%,var(--bg));
+  box-shadow: inset 0 1px 2px #0005, 0 1px 0 color-mix(in srgb,var(--ink) 15%, transparent);
+}
+.home-day-lens .home-day-track > span {
+  background-image: linear-gradient(180deg,color-mix(in srgb, var(--accent) 40%, white),var(--accent) 40%,color-mix(in srgb,var(--accent) 67%,#8d0022)) !important;
+}
+.dock-create-lens {
+  background:
+    radial-gradient(97% 60% at 50% 113%,color-mix(in srgb,var(--accent) 57%,white),transparent 82%),
+    linear-gradient(153deg,color-mix(in srgb,var(--accent) 81%,white),color-mix(in srgb,var(--accent) 75%,#27031a) 63%,var(--accent));
+  box-shadow: inset 0 1px 1px color-mix(in srgb,var(--accent) 36%,white),
+    inset 1px 0 1px color-mix(in srgb,var(--accent) 60%,#b0a7ff), inset -1px -1px 1px color-mix(in srgb,var(--accent) 55%,#ffd1ba);
+}
+[data-theme="light"] .home-bento .home-day-lens {
+  background: radial-gradient(68% 115% at 108% -12%,color-mix(in srgb,var(--accent) 14%,transparent),transparent 86%),var(--surface);
+}
+@media (forced-colors: active) {
+  .home-day-lens::before { display:none; }
+  .home-day-lens .home-day-track > span { background:Highlight !important; }
+}
+
+/* Optical accents remain local to the existing home layers and never cover controls. */
+.home-mark-lens {
+  position: absolute;
+  right: max(-4px, 1.2%);
+  bottom: 11%;
+  width: min(45%, 244px);
+  height: 75%;
+  max-height: 340px;
+  opacity: .84;
+  pointer-events: none;
+  filter: drop-shadow(0 8px 11px #3805115c);
+}
+.home-field-sweep {
+  position: absolute;
+  inset: -8% -18%;
+  pointer-events: none;
+  background: linear-gradient(126deg, transparent 33%, #fb7a5a08 39%, #ffd1b126 48%, #ffe1be4d 50%, #fb68751c 55%, transparent 65%);
+}
+.home-prism-action {
+  --action-aura: var(--accent);
+  --action-ink: var(--accent-ink);
+  --action-strength: 15%;
+  background: radial-gradient(120% 104% at 50% 0%, color-mix(in srgb,var(--action-aura) var(--action-strength),transparent),transparent 82%);
+  box-shadow: inset 0 1px 0 color-mix(in srgb,var(--action-aura) 26%, transparent);
+}
+.home-prism-action[data-action-tone="income"] {
+  --action-aura: var(--positive);
+  --action-ink: var(--positive);
+}
+.home-prism-action[data-action-tone="transfer"] {
+  --action-aura: var(--transfer);
+  --action-ink: var(--transfer);
+}
+.home-prism-chip {
+  color: var(--action-ink);
+  background: linear-gradient(165deg,color-mix(in srgb,var(--action-aura) 25%,var(--surface)),color-mix(in srgb,var(--action-aura) 9%,var(--surface)));
+  box-shadow: inset 0 1px 0 color-mix(in srgb,var(--action-aura) 43%,transparent), inset 0 -1px 0 color-mix(in srgb,var(--action-aura) 14%,transparent);
+}
+.home-prism-action:active {
+  --action-strength: 24%;
+}
+.home-forecast-lens {
+  box-shadow: inset 0 1px 0 color-mix(in srgb,var(--transfer) 30%,transparent), inset 0 0 0 0.5px var(--line), var(--shadow-panel);
+}
+[data-theme="light"] .home-prism-action { --action-strength: 13%; }
+[data-theme="light"] .home-prism-chip {
+  background: linear-gradient(165deg,color-mix(in srgb,var(--action-aura) 18%,var(--surface)),color-mix(in srgb,var(--action-aura) 6%,var(--surface)));
+}
+@media (min-width: 1024px) {
+  .home-mark-lens { bottom: 8%; right: 4%; height: 86%; }
+}
+@media (forced-colors: active) {
+  .home-mark-lens, .home-field-sweep { display: none; }
 }
 
 /* Atmospheric metric widgets (Ref 10 dark ambient washes; Ref 02/09 crisp studio cards in light). */

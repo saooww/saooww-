@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { entriesBetween, sleepStats } from "../../lib/sleep";
-import { CalendarDays, Moon, Palette, FlaskConical, Gauge, HandCoins, Repeat, Search, Settings, Shapes, Target } from "../../ui/glyphs";
+import { Moon, Palette, FlaskConical, Search, Settings } from "../../ui/glyphs";
 import { budgetStates } from "../../lib/insights";
 import { goalInfo, goalSaved, toBase } from "../../lib/finance";
 import { debtPeople } from "../../lib/debts";
@@ -10,13 +10,14 @@ import { MONTHS_GEN, addDays, parseDay, pluralN } from "../../lib/dates";
 import { useAppData, useBalances, useEnvelopes, useLedger, useToday } from "../../store/hooks";
 import { useData } from "../../store/store";
 import { nav } from "../../store/ui";
-import { Screen } from "../../nav/Screen";
+import { LifeScreen as Screen } from "../planner/LifeScreen";
 import { Avatar, Button, Group, IconButton, Row } from "../../ui/primitives";
 import { getLang, locale, tr } from "../../i18n/i18n";
 import { ProgressPanel } from "./ProgressPanel";
-import { HeroCard } from "../../ui/HeroCard";
+import { OpticalGlyph, type OpticalGlyphName } from "../../ui/OpticalGlyph";
+import { FoilMark } from "../planner/LifeScreen";
 import { LogoWord } from "../../ui/Brand";
-import { materialOf } from "../../store/catalog";
+
 
 export function MoreScreen() {
   const data = useAppData();
@@ -60,21 +61,22 @@ export function MoreScreen() {
   return (
     <Screen title={tr("Профиль")} large actions={<IconButton icon={Search} label={tr("Поиск")} onClick={() => nav.sheet("search")} />}>
       {/* who you are, and the way into the app's look and settings */}
-      <HeroCard material={materialOf("titanium")} onClick={() => nav.push("settings")} ariaLabel={tr("Настройки и профиль")}>
-        <div className="flex min-h-[196px] flex-col p-5">
+      <button type="button" className="af-life-pass" onClick={() => nav.push("settings")} aria-label={tr("Настройки и профиль")}>
+        <FoilMark />
+        <div className="relative flex min-h-[180px] flex-col p-5">
           <div className="flex items-center justify-between">
-            <LogoWord size={11} color={materialOf("titanium").ink} />
-            <Settings size={18} style={{ color: materialOf("titanium").inkMuted }} />
+            <LogoWord size={11} color="currentColor" />
+            <span className="af-life-pass-setting"><OpticalGlyph name="settings" size={18} /></span>
           </div>
           <div className="mt-auto flex items-center gap-3.5">
             <Avatar name={name || tr("Я")} size={52} />
             <span className="min-w-0 flex-1">
               <span className="block truncate text-title-2 font-semibold">{name || tr("Ваш профиль")}</span>
-              <span className="block text-footnote" style={{ color: materialOf("titanium").inkMuted }}>{since ? tr("В Ardessa с {0}", since) : tr("Имя, оформление, данные")}</span>
+              <span className="block text-footnote" style={{ color: "#d8d6df" }}>{since ? tr("В Ardessa с {0}", since) : tr("Имя, оформление, данные")}</span>
             </span>
           </div>
         </div>
-      </HeroCard>
+      </button>
 
       <ProgressPanel />
 
@@ -88,35 +90,35 @@ export function MoreScreen() {
       )}
 
       <div className="mt-5 flex flex-col gap-5">
-        <div className="grid grid-cols-2 gap-2.5 px-4">
+        <div className="af-life-deck grid grid-cols-2 gap-2.5 px-4">
           {[
-            { icon: Target, title: tr("Цели"), sub: s.goals ? tr("{0} · {1}%", s.goals, Math.round(s.goalProgress * 100)) : tr("Квартира, отпуск"), tone: "", go: () => nav.push("goals") },
+            { glyph: "target", hue: "mint", title: tr("Цели"), sub: s.goals ? tr("{0} · {1}%", s.goals, Math.round(s.goalProgress * 100)) : tr("Квартира, отпуск"), tone: "", go: () => nav.push("goals") },
             {
-              icon: HandCoins,
+              glyph: "debt", hue: "amber",
               title: tr("Долги"),
               sub: s.debtCount ? [s.owedToMe ? tr("вам {0}", formatMoney(s.owedToMe, { currency: data.settings.baseCurrency })) : "", s.iOwe ? tr("вы {0}", formatMoney(s.iOwe, { currency: data.settings.baseCurrency })) : ""].filter(Boolean).join(" · ") : tr("Кто кому и сколько"),
               tone: "",
               go: () => nav.push("debts")
             },
             {
-              icon: Gauge,
+              glyph: "analytics", hue: "indigo",
               title: tr("Бюджеты"),
               sub: s.budgets ? (s.over ? tr("{0} превышен{1}", s.over, s.over > 1 ? "о" : "") : s.near ? tr("{0} близко к лимиту", s.near) : tr("всё в норме")) : tr("Лимиты"),
               tone: s.over ? "text-negative" : s.near ? "text-warning" : "",
               go: () => nav.push("budgets")
             },
-            { icon: Moon, title: tr("Сон"), sub: sleepSub, tone: "", go: () => nav.push("sleep") },
-            { icon: Repeat, title: tr("Подписки"), sub: s.subs ? tr("{0} в месяц", formatMoney(s.monthly, { currency: data.settings.baseCurrency })) : tr("Регулярные списания"), tone: "", go: () => nav.push("subscriptions") },
-            { icon: CalendarDays, title: tr("Планы"), sub: s.plans ? pluralN(s.plans, ["операция", "операции", "операций"]) : tr("Покупки и прогноз"), tone: "", go: () => nav.push("plans") },
-            { icon: Shapes, title: tr("Категории"), sub: tr("{0} штук", data.categories.filter((c) => !c.archived).length), tone: "", go: () => nav.push("categories") }
+            { glyph: null, hue: "violet", title: tr("Сон"), sub: sleepSub, tone: "", go: () => nav.push("sleep") },
+            { glyph: "recurring", hue: "violet", title: tr("Подписки"), sub: s.subs ? tr("{0} в месяц", formatMoney(s.monthly, { currency: data.settings.baseCurrency })) : tr("Регулярные списания"), tone: "", go: () => nav.push("subscriptions") },
+            { glyph: "forecast", hue: "indigo", title: tr("Планы"), sub: s.plans ? pluralN(s.plans, ["операция", "операции", "операций"]) : tr("Покупки и прогноз"), tone: "", go: () => nav.push("plans") },
+            { glyph: "categories", hue: "amber", title: tr("Категории"), sub: tr("{0} штук", data.categories.filter((c) => !c.archived).length), tone: "", go: () => nav.push("categories") }
           ].map((t) => (
-            <button key={t.title} type="button" onClick={t.go} className="panel relative flex min-h-[116px] flex-col justify-between rounded-[22px] p-3.5 text-left active:opacity-80">
-              <span className="tile grid h-10 w-10 place-items-center rounded-[14px] text-ink">
-                <t.icon size={21} />
+            <button key={t.title} type="button" onClick={t.go} data-life-hue={t.hue} className="af-life-module panel relative flex min-h-[116px] flex-col justify-between rounded-[22px] p-3.5 text-left active:opacity-80">
+              <span className="af-life-module-icon grid h-10 w-10 place-items-center rounded-[14px] text-ink">
+                {t.glyph ? <OpticalGlyph name={t.glyph as OpticalGlyphName} size={23} /> : <Moon size={21} />}
               </span>
               <span>
                 <span className="block text-callout font-bold">{t.title}</span>
-                <span className={`block truncate text-caption ${t.tone || "text-ink-2"}`}>{t.sub}</span>
+                <span className={`block break-words text-caption ${t.tone || "text-ink-2"}`}>{t.sub}</span>
               </span>
             </button>
           ))}
