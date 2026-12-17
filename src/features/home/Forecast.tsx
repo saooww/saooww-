@@ -36,7 +36,7 @@ export function ForecastStrip() {
       }}
       whileTap={{ scale: 0.98 }}
       transition={spring.press}
-      className="panel atmo-indigo mx-4 mt-3 flex min-h-[68px] w-[calc(100%-32px)] flex-col justify-center rounded-[22px] px-4 py-3.5 text-left"
+      className="panel atmo-indigo home-forecast-lens mx-4 mt-3 flex min-h-[68px] w-[calc(100%-32px)] flex-col justify-center rounded-[22px] px-4 py-3.5 text-left"
     >
       <span className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
         <span className="text-footnote font-medium text-ink-2">{tr("Прогноз на конец месяца")}</span>

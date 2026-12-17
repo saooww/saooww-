@@ -1,3 +1,4 @@
+import "../../styles/optics-finance.css";
 import { useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { Pause, Pencil, Play, Repeat, TrendingUp } from "../../ui/glyphs";
@@ -48,7 +49,7 @@ export function SubscriptionDetailSheet({ id }: { id: ID }) {
   return (
     <Sheet tall title={tr("Подписка")} right={<button type="button" onClick={edit} aria-label={tr("Изменить")} className="grid h-9 w-9 place-items-center rounded-full text-ink-2 active:bg-surface-press"><Pencil size={18} /></button>}>
       <div className="flex flex-col gap-3 pb-2">
-        <div className="flex flex-col items-center px-5 pt-1 text-center">
+        <div className="fin-detail fin-rim mx-4 flex flex-col items-center px-5 py-4 text-center">
           <IconChip name={cat?.icon ?? "Repeat"} icon={cat ? undefined : Repeat} size={56} />
           <div className="mt-3 text-title-3 font-semibold">{r.title}</div>
           <div className="mt-1 flex items-baseline gap-1.5">
@@ -62,7 +63,7 @@ export function SubscriptionDetailSheet({ id }: { id: ID }) {
             <div className="text-callout font-semibold">{r.active ? left : tr("На паузе")}</div>
             <Badge tone={r.active ? (overdue ? "negative" : "positive") : "warning"}>{r.active ? (overdue ? tr("Просрочена") : tr("Активна")) : tr("Пауза")}</Badge>
           </div>
-          <div className="relative mt-3 h-[8px] overflow-hidden rounded-full bg-[color-mix(in_srgb,var(--pastel-ink)_14%,transparent)]" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(stats.progress * 100)}>
+          <div className="fin-meter relative mt-3 h-[8px] overflow-hidden rounded-full bg-[color-mix(in_srgb,var(--pastel-ink)_14%,transparent)]" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(stats.progress * 100)}>
             <motion.div className="h-full origin-left rounded-full" style={{ background: overdue ? "var(--negative)" : "var(--positive)" }} initial={{ scaleX: 0 }} animate={{ scaleX: r.active ? stats.progress : 0 }} transition={{ type: "spring", stiffness: 140, damping: 26 }} />
           </div>
           <div className="mt-2 flex items-center justify-between text-caption text-ink-2">

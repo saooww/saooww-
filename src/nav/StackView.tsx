@@ -1,7 +1,8 @@
 import { createContext, memo, useContext, useLayoutEffect, useMemo, useState, type ComponentType, Suspense } from "react";
 import { AnimatePresence, motion, useDragControls } from "framer-motion";
 import { useUI, type Route, type RouteName, type Tab } from "../store/ui";
-import { dur, ease, gpu } from "../ui/motion";
+import { ease, gpu } from "../ui/motion";
+import { useOpticalMotion } from "../ui/useOpticalMotion";
 import { RouteContext } from "./Screen";
 import { FreezeContext, createFreezeSwitch } from "../store/freeze";
 
@@ -19,7 +20,7 @@ export function registerRoutes(t: RouteTable) {
   table = t;
 }
 
-const navTransition = { type: "tween" as const, ease: ease.nav, duration: dur.nav };
+const navTransition = { type: "tween" as const, ease: ease.nav, duration: 0.26 };
 
 /** Whether this tab is the one on screen; read only by the screen content, never by the sliding layer. */
 const TabActiveContext = createContext(false);
@@ -53,12 +54,14 @@ export function StackView({ tab, active }: { tab: Tab; active: boolean }) {
  */
 const Layer = memo(function Layer({ route, index, depth, tab, coverIsHero }: { route: Route; index: number; depth: number; tab: Tab; coverIsHero: boolean }) {
   const controls = useDragControls();
+  const animated = useOpticalMotion();
+  const transition = animated ? navTransition : { duration: 0 };
   const pop = useUI((s) => s.pop);
   const Comp = route.name === "root" ? table?.roots[tab] : table?.routes[route.name];
   const hero = !!route.params?.from;
   const canSwipe = depth === 0 && index > 0 && !hero;
   if (!Comp) return null;
-  const shiftedX = coverIsHero && depth === 1 ? 0 : "-28%";
+  const shiftedX = !animated || (coverIsHero && depth === 1) ? 0 : "-22%";
 
   return (
     <motion.div
@@ -69,10 +72,10 @@ const Layer = memo(function Layer({ route, index, depth, tab, coverIsHero }: { r
         boxShadow: index > 0 && !hero ? "-16px 0 40px rgba(0,0,0,0.28)" : undefined
       }}
       transformTemplate={gpu}
-      initial={hero ? { x: 0 } : { x: "100%" }}
+      initial={!animated || hero ? false : { x: "100%" }}
       animate={{ x: depth === 0 ? 0 : shiftedX, visibility: "visible", transitionEnd: depth > 1 ? { visibility: "hidden" } : undefined }}
-      exit={hero ? { opacity: 0, transition: { duration: 0.06, delay: 0.4 } } : { x: "100%" }}
-      transition={navTransition}
+      exit={!animated ? { opacity: 0 } : hero ? { opacity: 0, transition: { duration: 0.06, delay: 0.4 } } : { x: "100%" }}
+      transition={transition}
       drag={canSwipe ? "x" : false}
       dragControls={controls}
       dragListener={false}
@@ -92,7 +95,7 @@ const Layer = memo(function Layer({ route, index, depth, tab, coverIsHero }: { r
         className="pointer-events-none absolute inset-0 z-50 bg-black"
         initial={false}
         animate={{ opacity: depth > 0 ? (coverIsHero && depth === 1 ? 0 : 0.32) : 0 }}
-        transition={navTransition}
+        transition={transition}
       />
     </motion.div>
   );

@@ -1,3 +1,4 @@
+import "../../styles/optics-aux.css";
 import { useEffect, useState, type ReactNode } from "react";
 import { motion, useAnimationControls } from "framer-motion";
 import { Delete } from "../../ui/glyphs";
@@ -50,7 +51,7 @@ export function PinPad({ title, subtitle, onComplete, extra, disabled }: { title
   });
 
   return (
-    <div className="flex flex-col items-center">
+    <div className="aux-pin flex flex-col items-center">
       <div className="text-title-3 font-semibold text-ink">{title}</div>
       <div className="mt-1.5 h-5 text-footnote text-ink-2">{subtitle}</div>
       <motion.div animate={dots} className="mt-6 flex gap-4" aria-label={tr("Введено {0} из {1}", pin.length, PIN_LENGTH)}>
@@ -78,7 +79,7 @@ export function PinPad({ title, subtitle, onComplete, extra, disabled }: { title
               whileTap={{ scale: 0.9 }}
               transition={spring.press}
               onClick={() => press(k)}
-              className={cn("num grid h-[76px] w-[76px] place-items-center rounded-full text-[30px] font-normal text-ink", k !== "back" && "tile")}
+              className={cn("aux-pin-key num grid h-[76px] w-[76px] place-items-center rounded-full text-[30px] font-normal text-ink", k !== "back" && "tile")}
             >
               {k === "back" ? <Delete size={26} strokeWidth={1.6} /> : k}
             </motion.button>

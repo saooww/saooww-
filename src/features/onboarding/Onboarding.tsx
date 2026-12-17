@@ -1,6 +1,9 @@
+import "../../styles/optics-aux.css";
+import { OpticalGlyph } from "../../ui/OpticalGlyph";
+import { useOpticalMotion } from "../../ui/useOpticalMotion";
 import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Banknote, Check, ChevronLeft, CircleCheckBig, CreditCard, Globe, PiggyBank, ShieldCheck, Target, WalletCards, type LucideIcon } from "../../ui/glyphs";
+import { Banknote, Check, ChevronLeft, CreditCard, Globe, PiggyBank, type LucideIcon } from "../../ui/glyphs";
 import { cn } from "../../lib/cn";
 import { nowISO } from "../../lib/dates";
 import { haptic } from "../../lib/haptics";
@@ -31,12 +34,12 @@ const PRESETS: Preset[] = [
   { kind: "savings", name: tr("Накопления"), icon: PiggyBank, style: "titanium", on: false, amount: "" }
 ];
 
-const FEATURES: Array<{ icon: LucideIcon; text: string }> = [
-  { icon: WalletCards, text: tr("Все карты, наличные и накопления в одном месте") },
-  { icon: Target, text: tr("Бюджеты, цели и планы — и сколько можно потратить сегодня") },
-  { icon: CircleCheckBig, text: tr("Дела, списки и заметки: план на день, чтобы ничего не забыть") },
-  { icon: ShieldCheck, text: tr("Данные только на вашем устройстве, вход по коду или Face ID") }
-];
+const FEATURES = [
+  { icon: "wallet", text: tr("Все карты, наличные и накопления в одном месте") },
+  { icon: "target", text: tr("Бюджеты, цели и планы — и сколько можно потратить сегодня") },
+  { icon: "tasks", text: tr("Дела, списки и заметки: план на день, чтобы ничего не забыть") },
+  { icon: "lock", text: tr("Данные только на вашем устройстве, вход по коду или Face ID") }
+] as const;
 
 /** The language's own currency first, then the common ones. */
 const START_CURRENCIES = [...new Set([langInfo().currency, "USD", "EUR", "RUB", "CNY", "GBP", "TRY", "KZT"])]
@@ -45,6 +48,7 @@ const START_CURRENCIES = [...new Set([langInfo().currency, "USD", "EUR", "RUB", 
 
 /** First launch: language and a short welcome, name and currency, starting balances. */
 export function Onboarding() {
+  const motionOK = useOpticalMotion();
   const [step, setStep] = useState<Step>(0);
   const [dir, setDir] = useState(1);
   const [name, setName] = useState("");
@@ -87,12 +91,12 @@ export function Onboarding() {
   };
 
   return (
-    <div className="app-canvas fixed inset-0 z-[110] flex flex-col" style={{ paddingTop: "calc(var(--safe-top) + 12px)", paddingBottom: "calc(var(--safe-bottom) + 16px)" }}>
-      <div className="flex h-11 items-center justify-between px-4">
+    <div className="aux-onboard app-canvas fixed inset-0 z-[110] flex flex-col" style={{ paddingTop: "calc(var(--safe-top) + 12px)", paddingBottom: "calc(var(--safe-bottom) + 16px)" }}>
+      <div className="aux-onboard-col flex min-h-11 items-center justify-between px-4">
         <div className="flex flex-1">{step > 0 && <IconButton icon={ChevronLeft} label={tr("Назад")} iconSize={22} onClick={() => go((step - 1) as Step)} />}</div>
         <div className="flex gap-1.5" aria-hidden="true">
           {[0, 1, 2].map((i) => (
-            <motion.span key={i} className={cn("h-[5px] rounded-full", i === step ? "bg-ink" : "bg-ink-4")} animate={{ width: i === step ? 20 : 5 }} />
+            <motion.span key={i} className={cn("h-[5px] rounded-full", i === step ? "bg-ink" : "bg-ink-4")} animate={{ width: i === step ? 20 : 5 }} transition={motionOK ? { duration: .22 } : { duration: 0 }} />
           ))}
         </div>
         <div className="flex flex-1 justify-end">
@@ -105,7 +109,7 @@ export function Onboarding() {
                 haptic();
                 setLangOpen((v) => !v);
               }}
-              className="tile flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-footnote font-semibold text-ink"
+              className="tile flex h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-footnote font-semibold text-ink"
             >
               <Globe size={16} />
               {langInfo().name}
@@ -119,7 +123,7 @@ export function Onboarding() {
           <motion.div
             role="radiogroup"
             aria-label={tr("Язык")}
-            className="panel absolute inset-x-4 z-10 grid grid-cols-2 gap-1 rounded-[22px] p-2"
+            className="aux-onboard-lang panel absolute inset-x-4 z-10 grid grid-cols-2 gap-1 rounded-[22px] p-2"
             style={{ top: "calc(var(--safe-top) + 64px)" }}
             initial={{ opacity: 0, y: -8 }}
             animate={{ opacity: 1, y: 0 }}
@@ -153,25 +157,25 @@ export function Onboarding() {
           <motion.div
             key={step}
             custom={dir}
-            className="scroll-y absolute inset-0 px-6"
-            initial={{ x: dir * 60, opacity: 0 }}
+            className="aux-onboard-col scroll-y absolute inset-0 px-5"
+            initial={motionOK ? { x: dir * 28, opacity: 0 } : false}
             animate={{ x: 0, opacity: 1 }}
-            exit={{ x: dir * -60, opacity: 0 }}
-            transition={{ duration: 0.36, ease: ease.out }}
+            exit={motionOK ? { x: dir * -28, opacity: 0 } : {}}
+            transition={{ duration: motionOK ? 0.28 : 0, ease: ease.out }}
           >
             {step === 0 && (
-              <div className="flex min-h-full flex-col justify-center pb-6">
-                <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease: ease.out }}>
-                  <FullLogo layout="row" size={27} />
+              <div className="aux-welcome flex min-h-full flex-col justify-center py-4">
+                <motion.div className="aux-welcome-hero" initial={motionOK ? { opacity: 0, y: 8 } : false} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease: ease.out }}>
+                  <FullLogo layout="row" size={22} />
+                  <p className="aux-welcome-caption text-callout text-ink-2">{tr("Деньги и дела — спокойно и под контролем.")}</p>
                 </motion.div>
-                <p className="mt-7 text-body text-ink-2">{tr("Деньги и дела — спокойно и под контролем.")}</p>
-                <div className="mt-10 flex flex-col gap-5">
+                <div className="aux-welcome-list">
                   {FEATURES.map((f, i) => (
-                    <motion.div key={f.text} className="flex items-start gap-3.5" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 + i * 0.08, duration: 0.5, ease: ease.out }}>
-                      <span className="tile grid h-10 w-10 shrink-0 place-items-center rounded-[12px] text-accent-ink">
-                        <f.icon size={19} strokeWidth={1.9} />
+                    <motion.div key={f.text} className="aux-welcome-item" initial={motionOK ? { opacity: 0, y: 7 } : false} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 + i * 0.08, duration: 0.5, ease: ease.out }}>
+                      <span className="aux-welcome-icon">
+                        <OpticalGlyph name={f.icon} size={21} />
                       </span>
-                      <span className="pt-2 text-callout text-ink">{f.text}</span>
+                      <span className="text-callout text-ink">{f.text}</span>
                     </motion.div>
                   ))}
                 </div>
@@ -196,7 +200,7 @@ export function Onboarding() {
                         haptic();
                         setCurrency(c.code);
                       }}
-                      className={cn("flex h-[64px] flex-col items-center justify-center rounded-[16px] transition-colors", currency === c.code ? "bg-ink text-ink-inverse" : "tile text-ink")}
+                      className={cn("aux-currency flex h-[64px] flex-col items-center justify-center rounded-[16px] transition-colors", currency === c.code ? "bg-ink text-ink-inverse" : "tile text-ink")}
                     >
                       <span className="text-title-3 font-semibold">{c.symbol}</span>
                       <span className={cn("text-caption", currency === c.code ? "opacity-70" : "text-ink-2")}>{c.code}</span>
@@ -212,7 +216,7 @@ export function Onboarding() {
                 <p className="mt-2 text-callout text-ink-2">{tr("Отметьте, что у вас есть, и сколько там сейчас. Поправить можно в любой момент.")}</p>
                 <div className="mt-7 flex flex-col gap-2.5">
                   {wallets.map((w, i) => (
-                    <div key={w.kind} className={cn("panel flex items-center gap-3 rounded-[18px] px-3.5 py-3 transition-opacity", !w.on && "opacity-60")}>
+                    <div key={w.kind} className={cn("aux-onboard-wallet panel flex items-center gap-3 rounded-[18px] px-3.5 py-3 transition-opacity", !w.on && "opacity-60")}>
                       <button
                         type="button"
                         role="checkbox"
@@ -255,7 +259,7 @@ export function Onboarding() {
         </AnimatePresence>
       </div>
 
-      <div className="flex flex-col gap-2 px-6 pt-3">
+      <div className="aux-onboard-col aux-onboard-actions flex flex-col gap-2 px-5 pt-2">
         {step === 0 && (
           <>
             <Button block onClick={() => go(1)}>{tr("Начать")}</Button>

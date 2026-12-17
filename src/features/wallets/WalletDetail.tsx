@@ -1,6 +1,7 @@
+import "../../styles/optics-finance.css";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { animate, motion, useMotionValue, usePresence } from "framer-motion";
-import { Archive, ArchiveRestore, ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Pencil, SlidersHorizontal, Star, Trash2, type LucideIcon } from "../../ui/glyphs";
+import { Archive, ArchiveRestore, Pencil, SlidersHorizontal, Star, Trash2 } from "../../ui/glyphs";
 import { addDays, dayOf, formatDate, formatDayHeading, startOfMonth } from "../../lib/dates";
 import { balanceSeries } from "../../lib/finance";
 import { haptic } from "../../lib/haptics";
@@ -19,6 +20,7 @@ import { ease, gpu, spring } from "../../ui/motion";
 import { EmptyState, FormRow, Group, Row, SectionHeader, Segmented, Toggle } from "../../ui/primitives";
 import { WalletCard } from "../../ui/WalletCard";
 import { TxRow, usePresentCtx } from "../transactions/TxRow";
+import { OpticalGlyph, type OpticalGlyphName } from "../../ui/OpticalGlyph";
 import { tr } from "../../i18n/i18n";
 
 interface Origin {
@@ -133,10 +135,11 @@ export function WalletDetail({ id, from }: { id: ID; from?: Origin }) {
   return (
     <>
       <motion.div className="app-canvas absolute inset-0" style={{ opacity: fade }} />
-      <Screen title={wallet.name} bare chromeOpacity={fade}>
+      <Screen title={wallet.name} className="optics-view fin-view" bare chromeOpacity={fade}>
         <div className="px-5 pt-2">
           <motion.div ref={cardRef} style={{ x: tx, y: ty, scale: ts, transformOrigin: "0 0" }} transformTemplate={gpu}>
             <WalletCard
+              className="fin-wallet-surface"
               title={wallet.name}
               subtitle={kind.label}
               icon={iconByName(kind.icon)}
@@ -153,25 +156,25 @@ export function WalletDetail({ id, from }: { id: ID; from?: Origin }) {
 
         <motion.div style={{ opacity: fade }}>
           {!wallet.archived && (
-            <div className="mt-5 grid grid-cols-3 gap-2.5 px-5">
-              <MiniAction icon={ArrowDownLeft} label={tr("Доход")} onClick={() => open("income")} />
-              <MiniAction icon={ArrowUpRight} label={tr("Расход")} onClick={() => open("expense")} />
-              <MiniAction icon={ArrowLeftRight} label={tr("Перевод")} onClick={() => open("transfer")} />
+            <div className="fin-mini-actions mt-5 px-5">
+              <MiniAction kind="income" label={tr("Доход")} onClick={() => open("income")} />
+              <MiniAction kind="expense" label={tr("Расход")} onClick={() => open("expense")} />
+              <MiniAction kind="transfer" label={tr("Перевод")} onClick={() => open("transfer")} />
             </div>
           )}
 
           <div className="mt-6 grid grid-cols-2 gap-2 px-5">
-            <div className="panel rounded-md px-3.5 py-3">
+            <div className="fin-rim fin-quiet fin-tone-income px-3.5 py-3">
               <div className="text-caption font-medium text-ink-2">{tr("Поступления в этом месяце")}</div>
-              <Money value={monthStats.inflow} sign="always" tone="positive" currency={wallet.currency} className="mt-0.5 block text-callout font-semibold" />
+              <Money value={monthStats.inflow} sign="always" tone="positive" currency={wallet.currency} className="fin-money-display mt-0.5 block text-callout font-semibold" />
             </div>
-            <div className="panel rounded-md px-3.5 py-3">
+            <div className="fin-rim fin-quiet fin-ruby px-3.5 py-3">
               <div className="text-caption font-medium text-ink-2">{tr("Списания в этом месяце")}</div>
-              <Money value={-monthStats.outflow} currency={wallet.currency} className="mt-0.5 block text-callout font-semibold" />
+              <Money value={-monthStats.outflow} currency={wallet.currency} className="fin-money-display mt-0.5 block text-callout font-semibold" />
             </div>
           </div>
 
-          <section className="mt-6 px-5">
+          <section className="fin-rim mx-4 mt-6 px-4 py-4">
             <div className="flex flex-wrap items-end gap-3">
               <div className="min-w-0 grow-[999] basis-[140px]">
                 <div className="text-footnote font-medium text-ink-2">{shown ? formatDate(shown.day, { year: "auto" }) : tr("История баланса")}</div>
@@ -191,7 +194,7 @@ export function WalletDetail({ id, from }: { id: ID; from?: Origin }) {
             </div>
             {wallet.currency !== base && <div className="mt-1 text-caption text-ink-3">{tr("в")}{" "}{base}{" "}{tr("по текущему курсу")}</div>}
             <div className="mt-3">
-              <LineChart points={series.map((p) => ({ value: p.value }))} height={120} onScrub={setScrub} formatValue={(v) => formatCompact(v)} animKey={range} ariaLabel={tr("История баланса")} />
+              <LineChart points={series.map((p) => ({ value: p.value }))} height={120} color="var(--accent-ink)" onScrub={setScrub} formatValue={(v) => formatCompact(v)} animKey={range} ariaLabel={tr("История баланса")} />
             </div>
           </section>
 
@@ -279,16 +282,17 @@ export function WalletDetail({ id, from }: { id: ID; from?: Origin }) {
   );
 }
 
-function MiniAction({ icon: Icon, label, onClick }: { icon: LucideIcon; label: string; onClick: () => void }) {
+function MiniAction({ kind, label, onClick }: { kind: Extract<OpticalGlyphName, "income" | "expense" | "transfer">; label: string; onClick: () => void }) {
   return (
     <motion.button
       type="button"
       whileTap={{ scale: 0.95 }}
       transition={spring.press}
       onClick={onClick}
-      className="flex h-11 items-center justify-center gap-2 panel rounded-md text-subhead font-medium active:bg-surface-press"
+      data-fin-kind={kind}
+      className="fin-kind fin-control flex flex-col items-center justify-center rounded-[17px] text-footnote font-medium active:bg-surface-press"
     >
-      <Icon size={17} strokeWidth={2.1} />
+      <OpticalGlyph name={kind} size={20} />
       {label}
     </motion.button>
   );

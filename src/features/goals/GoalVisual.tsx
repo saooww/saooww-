@@ -1,3 +1,4 @@
+import "../../styles/optics-finance.css";
 import { motion } from "framer-motion";
 import { Check, ListChecks, Plus, Star } from "../../ui/glyphs";
 import { cn } from "../../lib/cn";
@@ -22,7 +23,7 @@ import { tr } from "../../i18n/i18n";
  * the goal's own screen.
  */
 export function GoalVisual({ goal, info, status, onOpen, big, delay = 0 }: { goal: Goal; info: GoalInfo; status: GoalStatus; onOpen?: () => void; big?: boolean; delay?: number }) {
-  const color = info.done ? "var(--positive)" : goal.color ?? "var(--accent-ink)";
+  const color = info.done ? "var(--positive)" : goal.color ?? "var(--saving)";
   const st = goalStatusText(status, goal.currency);
   const tasks = useData((s) => s.tasks);
   const project = useData((s) => (goal.projectId ? s.projects.find((p) => p.id === goal.projectId) : undefined));
@@ -38,7 +39,7 @@ export function GoalVisual({ goal, info, status, onOpen, big, delay = 0 }: { goa
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay, type: "spring", stiffness: 300, damping: 30 }}
       whileTap={onOpen ? { scale: 0.985 } : undefined}
-      className={cn("panel rounded-[22px] text-ink", onOpen && "cursor-pointer", big ? "p-5" : "p-4")}
+      className={cn("fin-rim fin-tone-gold text-ink", onOpen && "cursor-pointer", big ? "p-5" : "p-4")}
     >
       <div className="relative flex items-center gap-2">
         <NamedIcon name={goal.icon} size={19} className="shrink-0 text-ink-2" />
@@ -54,7 +55,7 @@ export function GoalVisual({ goal, info, status, onOpen, big, delay = 0 }: { goa
           <Money value={info.saved} currency={goal.currency} privacy className="font-semibold text-ink" /> {tr("из")} <Money value={goal.target} currency={goal.currency} />
         </span>
       </div>
-      <ProgressBar value={info.progress} color={color} className="mt-3" />
+      <ProgressBar value={info.progress} color={color} className="fin-meter mt-3" />
       <div className="relative mt-2.5 flex items-center justify-between text-caption text-ink-2">
         <span>{goal.deadline ? tr("до {0}", formatDate(goal.deadline, { year: "auto" })) : tr("Без срока")}</span>
         <span className="num">{!info.done && info.monthly ? tr("{0} в месяц", formatMoney(info.monthly, { currency: goal.currency })) : st.text}</span>

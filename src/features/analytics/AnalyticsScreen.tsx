@@ -1,3 +1,4 @@
+import { FinanceKicker } from "../../ui/FinanceOptics";
 import { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ChartColumn, ChevronDown, ChevronLeft, ChevronRight, Sparkles } from "../../ui/glyphs";
@@ -118,9 +119,10 @@ export function AnalyticsScreen() {
     <Screen
       title={tr("Деньги")}
       header={<MoneyHeader current="analytics" />}
+      className="optics-view fin-view fin-chart-grid"
     >
       <div className="mt-1 flex items-center justify-between px-3">
-        <IconButton icon={ChevronLeft} label={tr("Предыдущий период")} variant="plain" onClick={() => shift(-1)} />
+        <IconButton icon={ChevronLeft} label={tr("Предыдущий период")} size={44} variant="plain" onClick={() => shift(-1)} />
         <AnimatePresence mode="wait" initial={false}>
           <motion.button
             key={range.label}
@@ -138,13 +140,13 @@ export function AnalyticsScreen() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -4 }}
             transition={{ duration: 0.16 }}
-            className="tile flex h-[36px] items-center gap-1.5 rounded-full px-4 text-headline font-semibold"
+            className="fin-control flex min-h-11 min-w-0 items-center gap-1.5 rounded-full px-4 text-headline font-semibold"
           >
             {range.label}
             <ChevronDown size={15} className="text-ink-3" />
           </motion.button>
         </AnimatePresence>
-        <IconButton icon={ChevronRight} label={tr("Следующий период")} variant="plain" disabled={offset >= 0} className="disabled:opacity-25" onClick={() => shift(1)} />
+        <IconButton icon={ChevronRight} label={tr("Следующий период")} size={44} variant="plain" disabled={offset >= 0} className="disabled:opacity-25" onClick={() => shift(1)} />
       </div>
 
       {!hasData ? (
@@ -152,11 +154,13 @@ export function AnalyticsScreen() {
       ) : (
         <>
           {/* the period's spending as one glowing ring, the total in the middle */}
-          <div className="mt-2 flex justify-center">
-            <Donut slices={slices.map((s) => ({ id: s.id, value: s.amount, color: s.color }))} selected={slice} onSelect={setSlice} animKey={animKey} size={252} thickness={24} glow>
-              <div className="max-w-[170px]">
+          <section className="fin-rim fin-analytic-ring mx-4 mt-3">
+            <FinanceKicker icon="analytics">{tr("Расходы")}</FinanceKicker>
+            <div className="fin-donut">
+            <Donut slices={slices.map((s) => ({ id: s.id, value: s.amount, color: s.color }))} selected={slice} onSelect={setSlice} animKey={animKey} size={228} thickness={20}>
+              <div className="max-w-[159px]">
                 <div className="truncate text-footnote font-medium text-ink-2">{selectedSlice ? selectedSlice.name : tr("Потрачено")}</div>
-                <AnimatedMoney value={selectedSlice ? selectedSlice.amount : stats.expense} currency={base} variant="hero" className="mt-0.5 block text-[30px] leading-none" duration={0.45} />
+                <AnimatedMoney value={selectedSlice ? selectedSlice.amount : stats.expense} currency={base} variant="hero" className="fin-money-display mt-0.5 block text-[clamp(22px,6.45vw,30px)] leading-tight" duration={0.45} />
                 {selectedSlice ? (
                   <div className="mt-1.5 text-footnote text-ink-3 tnum">{formatPercent(selectedSlice.share)}</div>
                 ) : (
@@ -168,7 +172,8 @@ export function AnalyticsScreen() {
                 )}
               </div>
             </Donut>
-          </div>
+            </div>
+          </section>
 
           {/* Summary */}
           <div className="mt-5 grid grid-cols-2 gap-2 px-4 min-[390px]:grid-cols-3">
@@ -241,12 +246,12 @@ export function AnalyticsScreen() {
             <>
           {/* Flow chart */}
           <section className="mt-4 px-4">
-            <div className="panel rounded-xl p-4">
+            <div data-fin-kind={metric === "net" ? "adjustment" : metric} className="fin-kind fin-rim fin-chart-surface p-4">
               {/* The switch sits beside the amount; on small phones and large text it gets its own line */}
               <div className="flex flex-wrap items-start gap-3">
                 <div className="min-w-0 grow-[999] basis-[156px]">
                   <div className="text-footnote font-medium text-ink-2">{selectedBucket ? capitalize(selectedBucket.tip) : metric === "expense" ? tr("Расходы за период") : metric === "income" ? tr("Доходы за период") : tr("Итог: доходы минус расходы")}</div>
-                  <AnimatedMoney value={headline} currency={base} sign={metric === "net" ? "always" : "auto"} tone={metric === "income" || (metric === "net" && headline > 0) ? "positive" : "default"} variant="hero" className="mt-0.5 block text-[28px] font-semibold tracking-[-0.03em]" duration={0.45} />
+                  <AnimatedMoney value={headline} currency={base} sign={metric === "net" ? "always" : "auto"} tone={metric === "income" || (metric === "net" && headline > 0) ? "positive" : "default"} variant="hero" className="fin-money-display mt-0.5 block text-[28px] font-semibold tracking-[-0.03em]" duration={0.45} />
                   {avgLine ? (
                     <div className="mt-0.5 flex items-center gap-1.5 text-caption text-ink-3">
                       <span className="inline-block w-3.5 border-t border-dashed border-ink-2" />
@@ -280,7 +285,7 @@ export function AnalyticsScreen() {
                     const k = buckets.findIndex((b) => b.from <= today && today <= b.to);
                     return k >= 0 ? k : undefined;
                   })()}
-                  color={metric === "income" ? "var(--positive)" : metric === "net" ? "var(--ink-2)" : "var(--ink)"}
+                  color={metric === "income" ? "var(--positive)" : metric === "net" ? "var(--ink-2)" : "var(--accent-ink)"}
                   average={avgLine}
                   formatAxis={(v) => formatCompact(v)}
                   formatValue={(v) => formatMoney(v, { currency: base })}
@@ -295,8 +300,8 @@ export function AnalyticsScreen() {
           {/* Forecast */}
           {forecast && (
             <section className="mt-4 px-4">
-              <div className="panel rounded-xl p-4">
-                <div className="flex items-baseline justify-between gap-3">
+              <div className="fin-rim fin-tone-transfer fin-chart-surface p-4">
+                <div className="flex flex-wrap items-baseline justify-between gap-3">
                   <div className="text-headline font-semibold">{tr("Прогноз до конца месяца")}</div>
                   <div className="shrink-0 text-footnote text-ink-3">{pluralN(forecast.daysLeft, ["день", "дня", "дней"])}</div>
                 </div>
@@ -323,7 +328,7 @@ export function AnalyticsScreen() {
           {/* Tips */}
           {tips.length > 0 && (
             <section className="mt-4 px-4">
-              <div className="panel rounded-xl p-4">
+              <div className="fin-rim fin-quiet fin-chart-surface p-4">
                 <div className="text-headline font-semibold">{tr("Наблюдения")}</div>
                 <div className="mt-2 flex flex-col">
                   {tips.map((t) => (
@@ -354,7 +359,7 @@ export function AnalyticsScreen() {
             <>
           {/* Categories */}
           <section className="mt-4 px-4">
-            <div className="panel rounded-xl p-4">
+            <div className="fin-rim fin-quiet fin-chart-surface p-4">
               <div className="text-headline font-semibold">{tr("Расходы по категориям")}</div>
               {rows.length === 0 ? (
                 <div className="py-8 text-center text-callout text-ink-2">{tr("В этом периоде расходов нет")}</div>
@@ -389,7 +394,7 @@ export function AnalyticsScreen() {
           {/* Calendar */}
           {period === "month" && (
             <section className="mt-4 px-4">
-              <div className="panel rounded-xl p-4">
+              <div className="fin-rim fin-quiet fin-chart-surface p-4">
                 <div className="mb-3 flex items-center justify-between gap-3">
                   <div className="text-headline font-semibold">{tr("Календарь трат")}</div>
                   {hab.noSpendDays > 0 && <div className="text-footnote text-ink-2">{pluralN(hab.noSpendDays, ["день", "дня", "дней"])}{" "}{tr("без трат")}</div>}
@@ -407,7 +412,7 @@ export function AnalyticsScreen() {
           {/* Capital */}
           {capital.length > 1 && (
             <section className="mt-4 px-4">
-              <div className="panel rounded-xl p-4">
+              <div className="fin-rim fin-quiet fin-chart-surface p-4">
                 <div className="flex flex-wrap items-start gap-3">
                   <div className="min-w-0 grow-[999] basis-[110px] text-footnote font-medium text-ink-2">{capShown ? formatDate(capShown.day, { year: "auto" }) : capMode === "capital" ? tr("Изменение капитала") : tr("Динамика накоплений")}</div>
                   <Segmented
@@ -463,7 +468,7 @@ export function AnalyticsScreen() {
 
           {capital.length > 1 && (expenseShares.length > 0 || incomeShares.length > 0) && (
             <section className="mt-4 px-4">
-              <div className="panel rounded-xl p-4">
+              <div className="fin-rim fin-quiet fin-chart-surface p-4">
                 <div className="text-footnote font-medium text-ink-2">{tr("Вклад категорий за период")}</div>
                 {[{ title: tr("Пришло"), items: incomeShares, sign: "+", hues: ["#5fcfa0", "#6fb0ff", "#a58bfa", "#f0c85a", "#9aa0a6"] }, { title: tr("Ушло"), items: expenseShares, sign: "−", hues: ["#ff7a85", "#ff9a76", "#f0c85a", "#f08bd8", "#a58bfa", "#9aa0a6"] }].map((row) =>
                   row.items.length ? (
@@ -494,7 +499,7 @@ export function AnalyticsScreen() {
 
           {allocation.length > 1 && (
             <section className="mt-4 px-4">
-              <div className="panel rounded-xl p-4">
+              <div className="fin-rim fin-quiet fin-chart-surface p-4">
                 <div className="flex items-baseline justify-between text-footnote font-medium text-ink-2">
                   <span>{tr("Доли по счетам")}</span>
                   <span className="text-ink-3">{pluralN(allocation.length, ["счёт", "счёта", "счетов"])}</span>
@@ -517,7 +522,7 @@ export function AnalyticsScreen() {
 
           {/* Six months */}
           <section className="mt-4 px-4">
-            <div className="panel rounded-xl p-4">
+            <div className="fin-rim fin-quiet fin-chart-surface p-4">
               <div className="flex items-baseline justify-between gap-3">
                 <div className="text-headline font-semibold">{tr("Полгода")}</div>
                 <div className="flex items-center gap-3 text-caption text-ink-2">
@@ -532,7 +537,7 @@ export function AnalyticsScreen() {
           {/* Habits */}
           {hab.expenseCount > 0 && (
             <section className="mt-4 px-4">
-              <div className="panel rounded-xl p-4">
+              <div className="fin-rim fin-quiet fin-chart-surface p-4">
                 <div className="text-headline font-semibold">{tr("Привычки")}</div>
                 <div className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3">
                   <Fact label={tr("В среднем в день")} value={avgDaily} currency={base} />
@@ -569,7 +574,7 @@ export function AnalyticsScreen() {
 function SummaryTile({ label, value, change, currency, goodWhenUp, signed, tone, className }: { label: string; value: number; change?: number | null; currency: string; goodWhenUp?: boolean; signed?: boolean; tone?: "positive"; className?: string }) {
   const good = change == null ? null : goodWhenUp ? change >= 0 : change <= 0;
   return (
-    <div className={cn("panel rounded-md px-3 py-3", className)}>
+    <div className={cn("fin-rim fin-quiet min-w-0 rounded-[17px] px-3 py-3", tone === "positive" ? "fin-tone-income" : "fin-ruby", className)}>
       <div className="text-caption font-medium text-ink-2">{label}</div>
       <div className={cn("mt-0.5 truncate text-[15px] font-semibold tracking-[-0.01em] tnum", tone === "positive" && value > 0 && "text-positive", signed && value < 0 && "text-negative")}>
         {signed && value > 0 ? "+" : ""}

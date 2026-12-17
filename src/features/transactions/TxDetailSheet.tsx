@@ -1,3 +1,4 @@
+import "../../styles/optics-finance.css";
 import { useMemo } from "react";
 import { Copy, Pencil, Star, Trash2 } from "../../ui/glyphs";
 import { formatDayHeading, dayOf, nowISO, pluralN, timeOf } from "../../lib/dates";
@@ -65,7 +66,7 @@ export function TxDetailSheet({ id }: { id: ID }) {
 
   return (
     <Sheet ariaLabel={tr("Операция")}>
-      <div className="flex flex-col items-center px-6 pb-6 pt-2 text-center">
+      <div data-fin-kind={tx.kind} className="fin-detail fin-kind fin-rim mx-4 mb-4 flex flex-col items-center px-5 pb-5 pt-4 text-center">
         <IconChip name={v.icon} color={v.color} size={60} />
         <div className="mt-3 text-callout text-ink-2">{KIND_LABEL[tx.kind]}</div>
         <div className="mt-1 max-w-full truncate text-headline font-semibold">{v.title}</div>
@@ -75,7 +76,7 @@ export function TxDetailSheet({ id }: { id: ID }) {
           sign={v.sign}
           variant="hero"
           tone={v.tone === "positive" ? "positive" : "default"}
-          className="mt-2 text-[36px] font-semibold tracking-[-0.035em]"
+          className="fin-money-display mt-2 text-[clamp(28px,9vw,38px)] font-semibold tracking-[-0.035em]"
         />
       </div>
 

@@ -66,7 +66,7 @@ export function WeekView() {
       </div>
 
       {/* the week as a heat map: the busier the day, the deeper its colour */}
-      <div className="mt-3 grid grid-cols-7 gap-1.5 px-4">
+      <div className="af-life-week mt-3 grid grid-cols-7 gap-1.5 px-4">
         {days.map((d, i) => {
           const slot = byDay.get(d)!;
           const n = slot.open.length + slot.done.length;
@@ -77,11 +77,12 @@ export function WeekView() {
             <button
               key={d}
               type="button"
+              aria-current={isToday ? "date" : undefined}
               onClick={() => jump(d)}
               aria-label={tr("{0}: {1} дел", capitalize(WEEKDAYS_LONG[i]), n)}
               className="flex flex-col items-center gap-1 rounded-[14px] pb-2 pt-2 transition-colors active:opacity-80"
               style={{
-                background: n ? `color-mix(in srgb, var(--plan) ${heat}%, var(--surface))` : "var(--surface)",
+                background: deep ? `color-mix(in srgb, var(--plan) ${heat}%, #20101b)` : n ? `color-mix(in srgb, var(--plan) ${heat * 0.35}%, var(--surface))` : "var(--surface)",
                 boxShadow: isToday ? "inset 0 0 0 1.5px var(--plan)" : "inset 0 0 0 0.5px var(--line)"
               }}
             >

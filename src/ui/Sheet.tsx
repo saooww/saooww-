@@ -2,7 +2,8 @@ import { createContext, useContext, useEffect, useRef, type ReactNode } from "re
 import { motion, useDragControls } from "framer-motion";
 import { cn } from "../lib/cn";
 import { useUI } from "../store/ui";
-import { gpu, spring } from "./motion";
+import { ease, gpu } from "./motion";
+import { useOpticalMotion } from "./useOpticalMotion";
 
 interface SheetCtx {
   id: string;
@@ -28,6 +29,8 @@ export interface SheetProps {
   /** Sticky footer, sits above the home indicator */
   footer?: ReactNode;
   ariaLabel?: string;
+  /** Optional emphasis for the sheet edge; content and meaning stay unchanged. */
+  tone?: "ruby" | "mint" | "indigo" | "violet" | "amber" | "neutral";
   /** Fill the available height */
   tall?: boolean;
   className?: string;
@@ -41,9 +44,10 @@ export interface SheetProps {
  * Bottom sheet: spring entrance, dimmed backdrop, swipe the header down to
  * dismiss. Content scrolls independently, so gestures never fight the list.
  */
-export function Sheet({ title, left, right, children, footer, ariaLabel, tall, className, contentClassName, dismissible = true, onClose }: SheetProps) {
+export function Sheet({ title, left, right, children, footer, ariaLabel, tone, tall, className, contentClassName, dismissible = true, onClose }: SheetProps) {
   const { close, depth, index } = useSheet();
   const controls = useDragControls();
+  const animated = useOpticalMotion();
   const panel = useRef<HTMLDivElement>(null);
   const openedAt = useRef(performance.now());
 
@@ -74,33 +78,34 @@ export function Sheet({ title, left, right, children, footer, ariaLabel, tall, c
   }, []);
 
   return (
-    <div className="fixed inset-0" style={{ zIndex: 60 + index * 2 }}>
+    <div className="fixed inset-0" data-optics-motion={animated ? undefined : "reduce"} style={{ zIndex: 60 + index * 2 }}>
       <motion.div
-        className="absolute inset-0 bg-scrim"
-        initial={{ opacity: 0 }}
+        className="optics-scrim absolute inset-0 bg-scrim"
+        initial={animated ? { opacity: 0 } : false}
         animate={{ opacity: depth === 0 ? 1 : 0.4 }}
         exit={{ opacity: 0 }}
-        transition={{ duration: 0.24 }}
+        transition={{ duration: animated ? 0.22 : 0 }}
         // the second tap of a double tap lands here — don't let it close the sheet it just opened
         onClick={() => dismissible && depth === 0 && performance.now() - openedAt.current > 400 && dismiss()}
       />
       <motion.div
         ref={panel}
         role="dialog"
-        aria-modal="true"
+        aria-modal={depth === 0}
+        data-optic={tone}
         aria-label={ariaLabel ?? (typeof title === "string" ? title : undefined)}
         tabIndex={-1}
         className={cn(
-          "sheet-surface absolute inset-x-0 mx-auto flex max-w-[560px] flex-col overflow-hidden rounded-t-[30px] outline-none",
+          "optics-sheet sheet-surface absolute inset-x-0 mx-auto flex max-w-[560px] flex-col overflow-hidden rounded-t-[30px] outline-none",
           tall && "h-[calc(100dvh-var(--safe-top)-12px)]",
           className
         )}
         style={{ bottom: "var(--kb)", maxHeight: "calc(100dvh - var(--safe-top) - 12px - var(--kb))" }}
         transformTemplate={gpu}
-        initial={{ y: "100%" }}
-        animate={{ y: 0, scale: depth === 0 ? 1 : 1 - 0.04 * depth, opacity: depth > 1 ? 0 : 1 }}
-        exit={{ y: "100%", transition: { type: "spring", stiffness: 420, damping: 44, mass: 0.9 } }}
-        transition={spring.sheet}
+        initial={animated ? { y: "100%" } : false}
+        animate={{ y: 0, scale: !animated || depth === 0 ? 1 : 1 - 0.04 * depth, opacity: depth > 1 ? 0 : 1 }}
+        exit={animated ? { y: "100%", transition: { duration: 0.22, ease: ease.inOut } } : { opacity: 0, transition: { duration: 0 } }}
+        transition={{ duration: animated ? 0.34 : 0, ease: ease.out }}
         drag={dismissible ? "y" : false}
         dragControls={controls}
         dragListener={false}
@@ -114,7 +119,7 @@ export function Sheet({ title, left, right, children, footer, ariaLabel, tall, c
           className="relative shrink-0 cursor-grab touch-none select-none"
           onPointerDown={(e) => dismissible && controls.start(e)}
         >
-          <div className="mx-auto mt-2 h-[5px] w-10 rounded-full bg-ink-4" />
+          <div className="optics-grabber mx-auto mt-2 h-[5px] w-10 rounded-full bg-ink-4" />
           {(title || left || right) && (
             <div className="relative flex h-12 items-center justify-between px-4">
               <div className="z-[1] flex min-w-[64px] items-center">{left}</div>
@@ -127,7 +132,7 @@ export function Sheet({ title, left, right, children, footer, ariaLabel, tall, c
           {!title && !left && !right && <div className="h-3" />}
         </div>
         <div className={cn("scroll-y min-h-0 flex-1", !footer && "pb-[calc(var(--safe-bottom)+16px)]", contentClassName)}>{children}</div>
-        {footer && <div className="shrink-0 px-4 pb-[calc(var(--safe-bottom)+12px)] pt-3">{footer}</div>}
+        {footer && <div className="optics-sheet-footer shrink-0 px-4 pb-[calc(var(--safe-bottom)+12px)] pt-3">{footer}</div>}
       </motion.div>
     </div>
   );
@@ -140,7 +145,7 @@ export function SheetAction({ children, onClick, strong, disabled }: { children:
       type="button"
       disabled={disabled}
       onClick={onClick}
-      className={cn("h-9 px-1 text-body transition-opacity active:opacity-50 disabled:opacity-30", strong ? "font-semibold text-accent-ink" : "text-ink-2")}
+      className={cn("optics-pressable h-11 px-1 text-body transition-opacity active:opacity-50 disabled:opacity-30", strong ? "font-semibold text-accent-ink" : "text-ink-2")}
     >
       {children}
     </button>

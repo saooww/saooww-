@@ -1,0 +1,182 @@
+/* Optical glass for finance screens, based on the existing home materials.
+   Data, category colours and chart values remain the source of truth. */
+.fin-view, .fin-detail {
+  --fin-hue: var(--accent);
+  --fin-ink: var(--accent-ink);
+  --fin-aura: 19%;
+}
+.fin-tone-gold {
+  --fin-hue: var(--saving);
+  --fin-ink: var(--saving);
+}
+.fin-tone-transfer, .fin-kind[data-fin-kind="transfer"] {
+  --fin-hue: var(--transfer);
+  --fin-ink: var(--transfer);
+}
+.fin-tone-income, .fin-kind[data-fin-kind="income"] {
+  --fin-hue: var(--positive);
+  --fin-ink: var(--positive);
+}
+.fin-kind[data-fin-kind="adjustment"] { --fin-hue: var(--ink-3); --fin-ink: var(--ink-2); }
+[data-theme="light"] :is(.fin-view,.fin-detail) { --fin-aura: 11%; }
+.fin-rim {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 24px;
+  background:
+    radial-gradient(108% 116% at 102% -15%, color-mix(in srgb,var(--fin-hue) var(--fin-aura),transparent), transparent 76%),
+    linear-gradient(155deg,color-mix(in srgb,var(--surface) 74%,var(--surface-2)),var(--surface) 65%);
+  box-shadow: inset 0 0 0 1px var(--line),inset 0 1px 0 color-mix(in srgb,var(--fin-hue) 34%,transparent),var(--shadow-panel);
+}
+.fin-rim::before {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  z-index: -1;
+  inset: 0;
+  background: linear-gradient(119deg,transparent 58%, color-mix(in srgb,var(--fin-hue) 6%,transparent) 66%, transparent 85%);
+}
+.fin-view .fin-quiet { --fin-aura: 8%; }
+.fin-view .fin-ruby { --fin-hue: var(--accent); --fin-ink:var(--accent-ink); }
+.fin-kicker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  color: var(--ink-2);
+  font-size: calc(11px * var(--text-scale));
+  line-height: 1.36;
+  letter-spacing: .04em;
+  font-weight: 640;
+}
+.fin-kicker-mark {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  flex: none;
+  border-radius: 10px;
+  color: var(--fin-ink);
+  background: linear-gradient(160deg, color-mix(in srgb,var(--fin-hue) 20%,var(--surface)),color-mix(in srgb,var(--fin-hue) 7%,var(--surface)));
+  box-shadow: inset 0 1px 0 color-mix(in srgb,var(--fin-hue) 42%,transparent),inset 0 0 0 1px color-mix(in srgb,var(--fin-hue) 17%,transparent);
+}
+.fin-view .fin-money-display, .fin-detail .fin-money-display { white-space: normal;overflow-wrap: anywhere; min-width: 0; }
+.fin-group {
+  border-radius: 23px;
+  background: linear-gradient(165deg, color-mix(in srgb,var(--surface-2) 32%,var(--surface)),var(--surface) 55%);
+  box-shadow: inset 0 0 0 1px var(--line),inset 0 1px 0 color-mix(in srgb,var(--ink) 9%,transparent),var(--shadow-panel);
+}
+.fin-meter {
+  background: var(--line) !important;
+  box-shadow: inset 0 1px 2px #0004,0 1px 0 color-mix(in srgb,var(--ink) 14%,transparent);
+}
+.fin-meter > :first-child { background-image: linear-gradient(180deg,#fff5,transparent 55%,#0002) !important; }
+.fin-control {
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--line),inset 0 1px 0 color-mix(in srgb,var(--fin-hue) 27%,transparent);
+  background: linear-gradient(170deg, color-mix(in srgb,var(--fin-hue) 12%,var(--surface)),var(--surface) 85%);
+}
+.fin-control > svg, .fin-control .fin-kicker-mark { color: var(--fin-ink); }
+.fin-money-switch {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  gap: 4px;
+  min-width: 0;
+}
+.fin-money-tabs {
+  flex: 1 1 0;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0,.78fr) minmax(0,1.08fr) minmax(0,1.14fr);
+  border-radius: 17px;
+  background: color-mix(in srgb,var(--surface) 94%,var(--accent));
+  padding: 2px;
+  gap: 1px;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.fin-money-tabs button {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  min-width: 0;
+  padding: 4px 2px;
+  border-radius: 15px;
+  text-align: center;
+  font-size: clamp(11px,3.18vw,14px);
+  font-weight: 650;
+  letter-spacing: -.025em;
+  line-height: 1.08;
+  color: var(--ink-2);
+}
+.fin-money-tabs button[aria-selected="true"] { color: var(--accent-ink); }
+.fin-money-tabs .fin-pill { z-index: 0; position: absolute; inset: 0; border-radius: inherit; background:radial-gradient(130% 85% at 80% 0%,color-mix(in srgb,var(--accent) 25%,var(--surface)),transparent 86%),color-mix(in srgb,var(--accent) 9%,var(--surface)); box-shadow: inset 0 1px 0 color-mix(in srgb,var(--accent) 48%,transparent),inset 0 0 0 1px color-mix(in srgb,var(--accent) 25%,transparent); pointer-events: none; }
+.fin-money-tabs .af-optical-glyph { display: none; position: relative; flex: none; }
+.fin-money-actions { flex: 0 0 auto; display: flex; align-items: center; gap: 2px; }
+.fin-money-actions:empty { display: none; }
+.fin-money-actions button { min-width: 44px; min-height: 44px; }
+.fin-money-actions button:focus-visible, .fin-money-tabs button:focus-visible, .fin-wallet-pagination button:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: -2px; }
+@media (min-width: 530px) { .fin-money-tabs .af-optical-glyph { display: block; } .fin-money-switch { gap: 9px; } .fin-money-tabs button { gap: 6px; } }
+@media (max-width: 336px) { .fin-money-actions {gap:0} .fin-money-switch {gap:2px} }
+.fin-wallet-surface {
+  isolation:isolate;
+}
+.fin-wallet-surface::before {
+  content:"";
+  position:absolute;
+  pointer-events:none;
+  inset:0;
+  border-radius:inherit;
+  box-shadow: inset 0 1px 1px #fff4,inset 0 -1px 0 #0005;
+  background: radial-gradient(110% 100% at 100% 0%, #fff2, transparent 56%),linear-gradient(112deg,transparent 43%,#fff1 48%,transparent 62%);
+}
+.fin-wallet-surface .num-display { max-width: 100%; }
+.fin-wallet-surface button[data-no-tap] { min-width:44px;min-height:44px; }
+.fin-wallet-pagination { display:flex; flex-wrap:wrap; justify-content:center; gap:1px; min-height:44px; }
+.fin-wallet-pagination button { display:grid;place-items:center;min-height:44px;min-width:44px;border-radius:12px; }
+.fin-wallet-pagination button span { display:block;width:8px;height:7px;border-radius:10px;background:var(--ink-3);opacity:.55;}
+.fin-wallet-pagination button[aria-pressed=true] span { width:21px;background:var(--accent-ink);opacity:1; }
+.fin-mini-actions {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.fin-mini-actions button {min-width:0; gap:5px; line-height:1.15; min-height:56px; padding:6px; overflow-wrap:anywhere; }
+.fin-mini-actions button svg {flex:none}
+.fin-chart-surface .fin-chart-label { color: var(--ink-2); }
+.fin-chart-surface text { fill: var(--ink-2); }
+.fin-chart-grid { --chart-grid: color-mix(in srgb,var(--ink) 15%,transparent); }
+.fin-analytic-ring { padding-top:14px; padding-bottom:12px; min-height:285px; }
+.fin-analytic-ring .fin-kicker { padding-inline: 16px; }
+.fin-donut { min-width:0; display:grid;place-items:center; }
+.fin-filter-lane button { min-height:44px; }
+.fin-day-card {
+  display: grid;
+  place-items: center;
+  align-self: stretch;
+  min-width: 44px;
+  min-height: 44px;
+  padding-inline: 5px;
+  color: var(--ink-2);
+  border-radius: 12px;
+  background: color-mix(in srgb,var(--fin-hue) 9%,var(--surface));
+  box-shadow: inset 0 1px 0 color-mix(in srgb,var(--fin-hue) 24%,transparent),inset 0 0 0 1px var(--line);
+}
+.fin-kind .fin-money-display { display:block; }
+.fin-studio .fin-kicker {margin-bottom:6px}
+.fin-studio .fin-kicker-mark { --fin-ink:#f7d8df; --surface:#21161e; }
+.fin-studio .fin-kicker { color: #e8dde0; }
+.fin-studio .fin-kicker-mark { background: linear-gradient(160deg, #fff2, #fff1); }
+@media (prefers-reduced-motion:no-preference) {
+ [data-fin-motion=true] .fin-wallet-surface::after {
+   content:"";pointer-events:none;position:absolute;inset:-15% -40%;opacity:0;
+   background:linear-gradient(110deg,transparent 35%,#fff1 44%,#fff3 50%,transparent 62%);
+   animation:fin-glint .35s cubic-bezier(.15,.55,.3,1) both;
+ }
+}
+@keyframes fin-glint { 0% { opacity:0;transform:translateX(-22%); } 35% {opacity:.85;} 100% {opacity:0;transform:translateX(21%);} }
+@media (forced-colors:active) {
+ .fin-rim,.fin-group,.fin-control,.fin-kicker-mark,.fin-money-tabs { border:1px solid CanvasText; }
+ .fin-money-tabs button[aria-selected=true] { border:1px solid Highlight; }
+ .fin-rim::before,.fin-wallet-surface::before,.fin-wallet-surface::after { display:none !important; }
+}

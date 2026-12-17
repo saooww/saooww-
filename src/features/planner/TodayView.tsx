@@ -1,6 +1,8 @@
 import { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ChevronDown, Moon, Sunrise } from "../../ui/glyphs";
+import { FoilMark } from "./LifeScreen";
+import { useOpticalMotion } from "../../ui/useOpticalMotion";
 import { cn } from "../../lib/cn";
 import { WEEKDAYS_LONG, capitalize, pluralN, weekdayIndex } from "../../lib/dates";
 import { dayPlan, isInbox } from "../../lib/tasks";
@@ -129,6 +131,7 @@ function DayCard({ total, completed, focus, inbox }: { total: number; completed:
   const first = name.trim().split(/\s+/)[0];
   const title = total === 0 ? tr("Дел на сегодня пока нет") : allDone ? tr("Всё сделано. Можно выдохнуть") : tr("{0} на сегодня", pluralN(left, ["дело", "дела", "дел"]));
 
+  const animate = useOpticalMotion();
   const ratio = total ? completed / total : 0;
   const R = 30;
   const C = 2 * Math.PI * R;
@@ -139,15 +142,16 @@ function DayCard({ total, completed, focus, inbox }: { total: number; completed:
 
   return (
     <section className="px-4">
-      <div className="panel relative overflow-hidden rounded-[22px] p-4">
-        <span aria-hidden className="pointer-events-none absolute inset-0" style={{ background: "radial-gradient(80% 120% at 0% 0%, var(--plan-soft), transparent 65%)" }} />
+      <div className="af-life-folio panel relative overflow-hidden rounded-[22px] p-4">
+        <FoilMark />
         <div className="relative flex items-center gap-4">
-          <div className="relative h-[72px] w-[72px] shrink-0" role="img" aria-label={tr("{0} из {1}", completed, total)}>
-            <svg viewBox="0 0 72 72" className="-rotate-90">
-              <circle cx="36" cy="36" r={R} fill="none" stroke="var(--line)" strokeWidth="6" />
-              <motion.circle cx="36" cy="36" r={R} fill="none" stroke="var(--plan)" strokeWidth="6" strokeLinecap="round" strokeDasharray={C} initial={{ strokeDashoffset: C }} animate={{ strokeDashoffset: C * (1 - ratio) }} transition={spring.smooth} style={{ filter: "drop-shadow(0 0 6px var(--plan))" }} />
+          <div className="af-life-dial relative h-[72px] w-[72px] shrink-0" role="img" aria-label={tr("{0} из {1}", completed, total)}>
+            <svg viewBox="0 0 72 72" className="-rotate-90" aria-hidden="true">
+              <circle cx="36" cy="36" r="34.5" fill="none" stroke="currentColor" opacity=".4" strokeDasharray=".6 3.9" />
+              <circle cx="36" cy="36" r={R} fill="none" stroke="var(--line)" strokeWidth="3.5" />
+              <motion.circle cx="36" cy="36" r={R} fill="none" stroke="var(--plan)" strokeWidth="3.5" strokeLinecap="round" strokeDasharray={C} initial={animate ? { strokeDashoffset: C } : false} animate={{ strokeDashoffset: C * (1 - ratio) }} transition={animate ? spring.smooth : { duration: 0 }} />
             </svg>
-            <span className="absolute inset-0 grid place-items-center text-[17px] font-bold tabular-nums">
+            <span className="absolute inset-0 flex items-center justify-center gap-px text-[17px] font-bold tabular-nums">
               {completed}<span className="text-[12px] font-medium text-ink-3">/{total}</span>
             </span>
           </div>

@@ -1,3 +1,4 @@
+import { FinanceKicker } from "../../ui/FinanceOptics";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowUpDown, CalendarRange, Plus, Search, SearchX, Shapes, Wallet as WalletIcon, X, ReceiptText, ListFilter } from "../../ui/glyphs";
 import { WEEKDAYS_LONG, WEEKDAYS_SHORT, addDays, addMonths, capitalize, dayOf, diffDays, endOfMonth, formatDate, monthTitle, parseDay, startOfMonth, weekdayIndex } from "../../lib/dates";
@@ -172,6 +173,7 @@ export function TransactionsScreen() {
           }
         />
       }
+      className="optics-view fin-view"
       scrollRef={scrollRef}
     >
       <MonthSpend />
@@ -196,7 +198,7 @@ export function TransactionsScreen() {
       </div>
       )}
 
-      <div className="scroll-x mt-4 flex gap-2 px-4 pb-1">
+      <div className="fin-filter-lane scroll-x mt-4 flex gap-2 px-4 pb-1">
         <Chip icon={CalendarRange} selected={filter.period !== "all"} onClick={pickPeriod}>
           {filter.period === "custom" && filter.from && filter.to ? `${formatDate(filter.from)} – ${formatDate(filter.to)}` : PERIOD_LABEL[filter.period]}
         </Chip>
@@ -294,7 +296,7 @@ export function TransactionsScreen() {
           {groups.map((g) => (
             <section key={g.day || "all"} className="mt-6">
               {g.day && <DayHeader day={g.day} net={dayNet(g.items)} today={today} currency={settings.baseCurrency} />}
-              <div className="mx-4 overflow-hidden panel rounded-[22px] [&>*+*]:hairline-t">
+              <div className="fin-group mx-4 overflow-hidden [&>*+*]:hairline-t">
                 {g.items.map((t) => (
                   <TxRow key={t.id} tx={t} ctx={ctx} onOpen={(x) => { haptic(); nav.sheet("tx", { id: x.id }); }} onDelete={remove} />
                 ))}
@@ -317,7 +319,7 @@ function DayHeader({ day, net, today, currency }: { day: string; net: number; to
   const sub = delta === 0 || delta === -1 ? WEEKDAYS_LONG[weekdayIndex(day)] : formatDate(day, { year: "auto" });
   return (
     <div className="flex items-center gap-2.5 px-5 pb-2.5">
-      <span className={cn("num-display w-[42px] text-[34px] leading-none", delta === 0 ? "text-ink" : "text-ink-3")}>{parseDay(day).getDate()}</span>
+      <span className={cn("fin-day-card num-display text-[27px] leading-none", delta === 0 && "!text-accent-ink")}>{parseDay(day).getDate()}</span>
       <span className="min-w-0 flex-1">
         <span className="block truncate text-headline font-semibold">{title}</span>
         <span className="block truncate text-caption text-ink-2">{sub}</span>
@@ -351,9 +353,9 @@ function MonthSpend() {
   }, [entries, today]);
   const shown = sel !== null ? week[sel] : null;
   return (
-    <section className="px-5 pt-3">
-      <div className="text-subhead text-ink-2">{shown ? capitalize(formatDate(shown.day)) : tr("{0} · потрачено", monthTitle(today))}</div>
-      <AnimatedMoney value={shown ? shown.value : month} currency={base} variant="hero" privacy className="mt-0.5 block text-[44px] leading-[1.05]" />
+    <section className="fin-rim fin-chart-grid fin-chart-surface mx-4 mt-3 px-4 pb-2 pt-4">
+      <FinanceKicker icon="history">{shown ? capitalize(formatDate(shown.day)) : tr("{0} · потрачено", monthTitle(today))}</FinanceKicker>
+      <AnimatedMoney value={shown ? shown.value : month} currency={base} variant="hero" privacy className="fin-money-display mt-0.5 block text-[clamp(34px,10.8vw,46px)] leading-[1.05]" />
       <div className="mt-3">
         <BarChart
           data={week.map((d) => ({ label: d.label, value: d.value }))}
@@ -361,7 +363,7 @@ function MonthSpend() {
           selected={sel}
           onSelect={(i) => setSel(i === sel ? null : i)}
           emphasis={6}
-          color="var(--ink-3)"
+          color="color-mix(in srgb,var(--accent-ink) 56%,var(--ink-3))"
           formatValue={(v) => formatMoney(v, { currency: base })}
           ariaLabel={tr("Траты за 7 дней")}
         />

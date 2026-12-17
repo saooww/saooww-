@@ -1,3 +1,4 @@
+import { FinanceKicker } from "../../ui/FinanceOptics";
 import { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { CalendarCheck, CalendarDays, Check, ChevronLeft, ChevronRight, ListTodo, Plus, Repeat, Target, HandCoins, Trash2, Pencil, SkipForward, Undo2 } from "../../ui/glyphs";
@@ -124,16 +125,16 @@ export function PlansScreen() {
   };
 
   return (
-    <Screen title={tr("Планы")} large actions={<IconButton icon={Plus} label={tr("Запланировать")} onClick={() => nav.sheet("plan", { date: selected >= today ? selected : today })} />}>
+    <Screen title={tr("Планы")} className="optics-view fin-view" large actions={<IconButton icon={Plus} label={tr("Запланировать")} onClick={() => nav.sheet("plan", { date: selected >= today ? selected : today })} />}>
       {/* Free cash forecast */}
       <section>
-        <HeroCard material={materialOf("obsidian")} style={{ ["--ink" as string]: "#f5f3f0", ["--ink-2" as string]: "rgba(245,243,240,0.72)", ["--ink-3" as string]: "rgba(245,243,240,0.55)", ["--line" as string]: "rgba(255,255,255,0.12)" }}>
+        <HeroCard material={materialOf("obsidian")} className="fin-studio fin-tone-transfer" tilt={false} style={{ ["--ink" as string]: "#f5f3f0", ["--ink-2" as string]: "rgba(245,243,240,0.72)", ["--ink-3" as string]: "rgba(245,243,240,0.55)", ["--line" as string]: "rgba(255,255,255,0.12)" }}>
           <div className="px-5 pb-4 pt-[18px]">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-3">{tr("Свободно к")}{" "}{formatDate(cash.until)}</span>
+            <FinanceKicker icon="forecast">{tr("Свободно к")}{" "}{formatDate(cash.until)}</FinanceKicker>
             <span className={cn("rounded-full px-2.5 py-0.5 text-caption font-semibold", cash.free < 0 ? "bg-[var(--negative-soft)] text-negative" : "bg-[var(--positive-soft)] text-positive")}>{cash.free < 0 ? tr("Не хватит") : tr("Хватает")}</span>
           </div>
-          <Money value={cash.free} currency={base} variant="hero" privacy tone={cash.free < 0 ? "negative" : "default"} className="mt-2 block text-[40px] leading-none" />
+          <Money value={cash.free} currency={base} variant="hero" privacy tone={cash.free < 0 ? "negative" : "default"} className="fin-money-display mt-2 block text-[clamp(30px,10vw,40px)] leading-none" />
           <div className="mt-3 flex flex-col gap-1.5 text-subhead">
             <Line label={tr("Сейчас на счетах для трат")} value={cash.available} currency={base} />
             <Line label={tr("Ожидаемые поступления")} value={cash.income} currency={base} sign="+" />

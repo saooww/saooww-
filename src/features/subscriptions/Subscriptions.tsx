@@ -1,3 +1,4 @@
+import { FinanceKicker } from "../../ui/FinanceOptics";
 import { useMemo, useState } from "react";
 import { Pause, Play, Plus, Repeat, SkipForward, Trash2, Zap } from "../../ui/glyphs";
 import { cn } from "../../lib/cn";
@@ -71,18 +72,18 @@ export function SubscriptionsScreen() {
   };
 
   return (
-    <Screen title={tr("Подписки и платежи")} large actions={<IconButton icon={Plus} label={tr("Добавить")} onClick={() => nav.sheet("recurring", { isSubscription: true })} />}>
+    <Screen title={tr("Подписки и платежи")} className="optics-view fin-view" large actions={<IconButton icon={Plus} label={tr("Добавить")} onClick={() => nav.sheet("recurring", { isSubscription: true })} />}>
       {recurring.length === 0 ? (
         <EmptyState icon={Repeat} title={tr("Нет регулярных платежей")} text={tr("Добавьте подписки, связь, кредит или зарплату — они будут записываться сами и попадут в прогнозы.")} action={<Button size="md" icon={Plus} onClick={() => nav.sheet("recurring", { isSubscription: true })}>{tr("Добавить")}</Button>} />
       ) : (
         <>
-          <HeroCard material={materialOf("obsidian")} style={{ ["--ink" as string]: "#f5f3f0", ["--ink-2" as string]: "rgba(245,243,240,0.72)", ["--ink-3" as string]: "rgba(245,243,240,0.55)", ["--line" as string]: "rgba(255,255,255,0.12)" }}>
+          <HeroCard material={materialOf("obsidian")} className="fin-studio" tilt={false} style={{ ["--ink" as string]: "#f5f3f0", ["--ink-2" as string]: "rgba(245,243,240,0.72)", ["--ink-3" as string]: "rgba(245,243,240,0.55)", ["--line" as string]: "rgba(255,255,255,0.12)" }}>
             <div className="px-5 pb-4 pt-4">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-3">{tr("Все регулярные списания")}</span>
+                <FinanceKicker icon="recurring">{tr("Все регулярные списания")}</FinanceKicker>
                 <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-caption font-semibold text-ink-2">{tr("в месяц")}</span>
               </div>
-              <Money value={monthlyAll} currency={base} variant="hero" privacy className="mt-2 block text-[34px] leading-none" />
+              <Money value={monthlyAll} currency={base} variant="hero" privacy className="fin-money-display mt-2 block text-[34px] leading-none" />
               {monthlyAll > 0 && monthlySubs < monthlyAll && <ProgressBar value={monthlySubs / monthlyAll} height={3} className="mt-3.5" />}
               <div className="mt-3.5 grid grid-cols-2 gap-3 border-t border-white/10 pt-3">
                 <div>

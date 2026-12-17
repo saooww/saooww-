@@ -1,6 +1,9 @@
+import "../../styles/optics-aux.css";
+import { LogoWord } from "../../ui/Brand";
+import { OpticalGlyph } from "../../ui/OpticalGlyph";
+import { useOpticalMotion } from "../../ui/useOpticalMotion";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { X } from "../../ui/glyphs";
 import { cn } from "../../lib/cn";
 import { formatDate, todayKey, WEEKDAYS_ACC, WEEKDAYS_SHORT } from "../../lib/dates";
 import { haptic } from "../../lib/haptics";
@@ -27,17 +30,24 @@ interface Slide {
   body: ReactNode;
 }
 
-const BG = {
-  sumi: "radial-gradient(90% 60% at 80% 100%, color-mix(in srgb, var(--accent) 55%, transparent), transparent 70%), linear-gradient(170deg, #1b1b1f, #070708)",
-  ember: "radial-gradient(100% 70% at 20% 0%, rgba(255,255,255,0.18), transparent 60%), linear-gradient(165deg, var(--accent-hi), var(--accent-lo) 70%, #3a1004)",
-  jade: "radial-gradient(90% 60% at 80% 0%, rgba(255,255,255,0.12), transparent 60%), linear-gradient(165deg, #1f6b52, #0c2a21 75%)",
-  indigo: "radial-gradient(90% 60% at 10% 100%, rgba(120,140,255,0.35), transparent 65%), linear-gradient(165deg, #222d5c, #0b0f22 75%)",
-  plum: "radial-gradient(90% 60% at 90% 100%, rgba(230,120,200,0.3), transparent 65%), linear-gradient(165deg, #4a2550, #160a19 75%)",
-  sand: "radial-gradient(90% 60% at 20% 0%, rgba(255,255,255,0.25), transparent 60%), linear-gradient(165deg, #b8955f, #4a3720 80%)"
-};
+// A gallery, rather than a dashboard: each chapter has a different optical plate.
+// These abstract reflections are decorative, not charts or financial information.
+const BG = { sumi: "cover", ember: "spent", jade: "saved", indigo: "categories", plum: "purchase", sand: "rhythm" } as const;
+
+function StoryPlate() {
+  return (
+    <svg className="aux-story-plate" viewBox="0 0 360 180" fill="none" aria-hidden="true" focusable="false">
+      <path d="M-50 160C65 105 190 44 257 51c36 4 43 23 62 61 14 29 35 46 78 46l-17 16c-50-1-63-14-79-46-17-35-27-50-48-50-54-4-171 43-293 95Z" fill="currentColor" opacity=".16" />
+      <path d="M-50 160C65 105 190 44 257 51c36 4 43 23 62 61 14 29 35 46 78 46" stroke="currentColor" strokeWidth="1.25" opacity=".66" />
+      <path d="M-56 178c135-56 251-114 313-104 44 7 28 59 81 80" stroke="currentColor" opacity=".32" />
+      <path d="M5 141c84-44 166-76 205-84" stroke="white" opacity=".24" />
+    </svg>
+  );
+}
 
 /** Full-screen «Итоги месяца» in the format of stories: tap to go on, hold to pause. */
 function MonthStory({ month }: { month: string }) {
+  const motionOK = useOpticalMotion();
   const { entries } = useLedger();
   const categories = useCategoryMap();
   const base = useData((s) => s.settings.baseCurrency);
@@ -86,13 +96,13 @@ function MonthStory({ month }: { month: string }) {
 
   return (
     <motion.div
-      className="fixed inset-0 z-[95] overflow-hidden text-white"
+      className="aux-story fixed inset-0 z-[95] overflow-hidden text-white"
       role="dialog"
       aria-modal="true"
       aria-label={tr("Итоги: {0}", s.nameNom)}
-      initial={{ opacity: 0, scale: 0.96 }}
+      initial={motionOK ? { opacity: 0, scale: 0.985 } : false}
       animate={{ opacity: 1, scale: 1 }}
-      exit={{ opacity: 0, scale: 0.96, transition: { duration: 0.25 } }}
+      exit={{ opacity: 0, transition: { duration: motionOK ? 0.2 : 0 } }}
       transition={{ duration: 0.4, ease: ease.out }}
       drag="y"
       dragConstraints={{ top: 0, bottom: 0 }}
@@ -100,8 +110,12 @@ function MonthStory({ month }: { month: string }) {
       onDragEnd={(_, info) => info.offset.y > 120 && close()}
     >
       <AnimatePresence initial={false}>
-        <motion.div key={slide.key} className="absolute inset-0" style={{ background: slide.bg }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.5 }} />
+        <motion.div key={slide.key} className="aux-story-field absolute inset-0" data-plate={slide.bg} initial={motionOK ? { opacity: 0 } : false} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: motionOK ? .34 : 0 }}>
+          <StoryPlate />
+        </motion.div>
       </AnimatePresence>
+
+      <div className="aux-story-stamp" aria-hidden="true"><LogoWord size={10} color="currentColor" /><span>{String(i + 1).padStart(2, "0")} / {String(slides.length).padStart(2, "0")}</span></div>
 
       {/* progress */}
       <div className="absolute inset-x-0 top-0 z-10 flex gap-1 px-3" style={{ paddingTop: "calc(var(--safe-top) + 8px)" }}>
@@ -115,10 +129,10 @@ function MonthStory({ month }: { month: string }) {
         type="button"
         aria-label={tr("Закрыть")}
         onClick={close}
-        className="absolute right-3 z-20 grid h-10 w-10 place-items-center rounded-full bg-white/10 active:bg-white/20"
+        className="absolute right-3 z-20 grid h-11 w-11 place-items-center rounded-full bg-white/10 active:bg-white/20"
         style={{ top: "calc(var(--safe-top) + 22px)" }}
       >
-        <X size={20} />
+        <OpticalGlyph name="close" size={20} />
       </button>
 
       {/* tap zones */}
@@ -138,7 +152,7 @@ function MonthStory({ month }: { month: string }) {
         onPointerCancel={() => setPaused(false)}
       />
 
-      <div className="pointer-events-none relative z-[6] flex h-full flex-col px-7" style={{ paddingTop: "calc(var(--safe-top) + 92px)", paddingBottom: "calc(var(--safe-bottom) + 40px)" }}>
+      <div className="aux-story-content pointer-events-none relative z-[6] flex h-full flex-col px-7" style={{ paddingTop: "calc(var(--safe-top) + 92px)", paddingBottom: "calc(var(--safe-bottom) + 40px)" }}>
         <AnimatePresence mode="wait">
           <motion.div key={slide.key} className="flex flex-1 flex-col" initial="in" animate="on" exit="out" variants={{ in: {}, on: { transition: { staggerChildren: 0.08 } }, out: { opacity: 0, transition: { duration: 0.15 } } }}>
             {slide.body}
@@ -147,7 +161,7 @@ function MonthStory({ month }: { month: string }) {
       </div>
 
       {i === slides.length - 1 && (
-        <div className="absolute inset-x-7 z-20 flex gap-2.5" style={{ bottom: "calc(var(--safe-bottom) + 24px)" }}>
+        <div className="aux-story-actions absolute inset-x-7 z-20 flex gap-2.5" style={{ bottom: "calc(var(--safe-bottom) + 24px)" }}>
           <button type="button" onClick={close} className="h-[52px] flex-1 rounded-[16px] bg-white/15 text-callout font-semibold backdrop-blur active:bg-white/20">{tr("Закрыть")}</button>
           <button
             type="button"
@@ -167,7 +181,7 @@ const item = { in: { opacity: 0, y: 18 }, on: { opacity: 1, y: 0, transition: { 
 
 function Eyebrow({ children }: { children: ReactNode }) {
   return (
-    <motion.div variants={item} className="text-[12px] font-semibold uppercase tracking-[0.16em] text-white/60">
+    <motion.div variants={item} className="aux-story-label text-[12px] font-semibold uppercase tracking-[0.16em] text-white/75">
       {children}
     </motion.div>
   );
@@ -200,7 +214,7 @@ function buildSlides(s: MonthSummary, cur: string): Slide[] {
     body: (
       <div className="flex flex-1 flex-col justify-end pb-24">
         <Eyebrow>{tr("Итоги месяца")}</Eyebrow>
-        <motion.h1 variants={item} className="mt-3 text-[64px] font-bold leading-[0.95] tracking-[-0.04em]">{tr("Ваш")}<br />
+        <motion.h1 variants={item} className="aux-story-title mt-3 text-[64px] font-bold leading-[0.95] tracking-[-0.04em]">{tr("Ваш")}<br />
           {s.nameNom}
         </motion.h1>
         <Line>{tr("Коротко о главном: сколько ушло, куда и что получилось сберечь.")}</Line>

@@ -1,3 +1,4 @@
+import { FinanceKicker } from "../../ui/FinanceOptics";
 import { useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { Gauge, Plus, ReceiptText } from "../../ui/glyphs";
@@ -57,7 +58,7 @@ export function BudgetsScreen() {
   }, [states, entries, today]);
 
   return (
-    <Screen title={tr("Бюджеты")} large actions={<IconButton icon={Plus} label={tr("Новый бюджет")} onClick={() => nav.sheet("budget")} />}>
+    <Screen title={tr("Бюджеты")} className="optics-view fin-view" large actions={<IconButton icon={Plus} label={tr("Новый бюджет")} onClick={() => nav.sheet("budget")} />}>
       <div className="-mt-2 px-5 pb-4 text-subhead text-ink-2">
         {monthTitle(today)}{" "}{tr("· осталось")}{" "}{pluralN(daysLeft, ["день", "дня", "дней"])}
         {items.length > 0 && <>{" "}{tr("· в норме")}{" "}{calm}{" "}{tr("из")}{" "}{items.length}</>}
@@ -68,19 +69,19 @@ export function BudgetsScreen() {
       ) : (
         <div className="flex flex-col gap-3 px-4">
           {overall && (
-            <HeroCard material={materialOf("obsidian")} className="!mx-0" onClick={() => nav.sheet("budget", { editId: overall.id })} style={{ ["--ink" as string]: "#f5f3f0", ["--ink-2" as string]: "rgba(245,243,240,0.7)", ["--line" as string]: "rgba(255,255,255,0.12)" }}>
+            <HeroCard material={materialOf("obsidian")} className="!mx-0 fin-studio" tilt={false} onClick={() => nav.sheet("budget", { editId: overall.id })} style={{ ["--ink" as string]: "#f5f3f0", ["--ink-2" as string]: "rgba(245,243,240,0.7)", ["--line" as string]: "rgba(255,255,255,0.12)" }}>
               <div className="px-5 pb-4 pt-4">
                 <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/60">{tr("Все расходы за месяц")}</span>
+                  <FinanceKicker icon="analytics">{tr("Все расходы за месяц")}</FinanceKicker>
                   <span className={cn("rounded-full px-2.5 py-0.5 text-caption font-semibold", overall.level === "over" ? "bg-[var(--negative-soft)] text-negative" : toneOf(overall, monthShare) === "warning" ? "bg-[var(--warning-soft)] text-warning" : "bg-[var(--positive-soft)] text-positive")}>
                     {overall.level === "over" ? tr("Превышен") : toneOf(overall, monthShare) === "warning" ? tr("Быстрее плана") : tr("В норме")}
                   </span>
                 </div>
-                <div className="mt-2 flex items-baseline justify-between gap-3">
-                  <Money value={overall.spent} currency={base} variant="hero" className="text-[40px] leading-none text-white" />
+                <div className="mt-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                  <Money value={overall.spent} currency={base} variant="hero" className="fin-money-display text-[clamp(29px,9.5vw,40px)] leading-none text-white" />
                   <span className="text-footnote text-white/70">{tr("из")} <Money value={overall.limit} currency={base} /></span>
                 </div>
-                <ProgressBar value={overall.progress} tone={overall.level === "over" ? "negative" : toneOf(overall, monthShare) === "warning" ? "warning" : "positive"} height={10} className="mt-4" marker={monthShare} />
+                <ProgressBar value={overall.progress} tone={overall.level === "over" ? "negative" : toneOf(overall, monthShare) === "warning" ? "warning" : "positive"} height={10} className="fin-meter mt-4" marker={monthShare} />
                 <div className="mt-2.5 text-footnote text-white/75">
                   {overall.remaining >= 0 ? (
                     <>{tr("Осталось")}{" "}<span className="font-semibold text-white">{formatMoney(overall.remaining, { currency: base })}</span>{" "}{tr("· примерно")}{" "}{formatMoney(Math.floor(overall.remaining / daysLeft / 100) * 100, { currency: base })}{" "}{tr("в день")}</>
@@ -106,7 +107,7 @@ export function BudgetsScreen() {
                 transition={{ ...spring.smooth, delay: i * 0.03 }}
                 whileTap={{ scale: 0.985 }}
                 onClick={() => nav.sheet("budget", { editId: b.id })}
-                className="panel rounded-[22px] px-4 py-3.5 text-left"
+                className="fin-rim fin-quiet px-4 py-3.5 text-left"
               >
                 <div className="flex items-center gap-3">
                   <IconChip name={c?.icon} color={c?.color} size={34} />
@@ -118,7 +119,7 @@ export function BudgetsScreen() {
                   </div>
                   <span className={cn("text-callout font-semibold tnum", b.level === "over" ? "text-negative" : toneOf(b, monthShare) === "warning" ? "text-warning" : "text-ink-2")}>{Math.round(b.progress * 100)}%</span>
                 </div>
-                <ProgressBar value={b.progress} tone={toneOf(b, monthShare)} height={8} className="mt-3" marker={monthShare} />
+                <ProgressBar value={b.progress} tone={toneOf(b, monthShare)} height={8} className="fin-meter mt-3" marker={monthShare} />
                 <div className={cn("mt-2 text-footnote", st.cls)}>{st.text}</div>
               </motion.button>
             );
