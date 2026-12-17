@@ -19,6 +19,7 @@ import { IncomeCard } from "./Incomes";
 import { HomeFeed } from "./HomeCards";
 import { HomeToday } from "../planner/HomeToday";
 import { tr } from "../../i18n/i18n";
+import "./overview.css";
 
 export function HomeScreen() {
   const name = useData((s) => s.settings.name);
@@ -29,11 +30,11 @@ export function HomeScreen() {
     <Screen
       header={
         <Reveal intro={intro} delay={0.55} y={-6} className="flex w-full items-center justify-between">
-          <Wordmark markColor="#ffffff" wordColor="#ffffff" className="lg:invisible" />
+          <Wordmark className="lg:invisible" />
           <div className="flex items-center gap-2">
-            <IconButton icon={Sparkles} label={tr("Спросить Ardessa")} size={36} iconSize={18} onClick={() => nav.push("assistant", {})} />
-            <IconButton icon={Search} label={tr("Поиск")} size={36} iconSize={18} onClick={() => nav.sheet("search")} />
-            <button type="button" aria-label={tr("Настройки и профиль")} onClick={() => nav.push("settings")} className="rounded-full active:opacity-70">
+            <IconButton icon={Sparkles} label={tr("Спросить Ardessa")} size={44} iconSize={18} onClick={() => nav.push("assistant", {})} />
+            <IconButton icon={Search} label={tr("Поиск")} size={44} iconSize={18} onClick={() => nav.sheet("search")} />
+            <button type="button" aria-label={tr("Настройки и профиль")} onClick={() => nav.push("settings")} className="grid h-11 w-11 place-items-center rounded-full active:opacity-70">
               <Avatar name={name || tr("Я")} size={36} />
             </button>
           </div>

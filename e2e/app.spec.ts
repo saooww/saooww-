@@ -16,6 +16,17 @@ async function startDemo(page: Page) {
   await expect(page.getByRole("button", { name: SAFE_CARD })).toBeVisible();
 }
 
+test("приватность: карта дня не раскрывает норму ни текстом, ни через доступное имя", async ({ page }) => {
+  await startDemo(page);
+  const card = page.getByRole("button", { name: SAFE_CARD });
+  const original = await card.getAttribute("aria-label");
+  await page.getByRole("button", { name: "Скрыть баланс" }).click();
+  await expect(card).toHaveAccessibleName(/Сумма скрыта$/);
+  await expect(card).not.toContainText(/\d/);
+  await page.getByRole("button", { name: "Показать баланс" }).click();
+  await expect(card).toHaveAttribute("aria-label", original!);
+});
+
 /** What is left for today; negative once today's spending is over the norm. */
 async function safeToSpend(page: Page): Promise<number> {
   const card = page.getByRole("button", { name: SAFE_CARD });
