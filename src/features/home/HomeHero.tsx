@@ -1,4 +1,3 @@
-import { motion } from "framer-motion";
 import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, type LucideIcon } from "../../ui/glyphs";
 import { haptic } from "../../lib/haptics";
 import { nav } from "../../store/ui";
@@ -28,23 +27,22 @@ const ACTIONS: Array<{ kind: "expense" | "income" | "transfer"; label: string; i
 
 function QuickActions() {
   return (
-    <div className="panel mx-4 grid grid-cols-3 overflow-hidden rounded-[22px]">
+    <div className="ard-actions mx-4 grid grid-cols-3 gap-2">
       {ACTIONS.map(({ kind, label, icon: Icon, color, bg }) => (
-        <motion.button
+        <button
           key={kind}
           type="button"
           onClick={() => {
             haptic();
             nav.sheet("composer", { kind });
           }}
-          whileTap={{ scale: 0.96 }}
-          className="flex min-h-[76px] min-w-0 flex-col items-center justify-center gap-1.5 border-l border-[var(--line)] px-1 py-2.5 text-center transition-colors first:border-l-0 hover:bg-[color-mix(in_srgb,var(--ink)_3%,transparent)] active:bg-surface-press"
+          className="ard-action panel flex min-w-0 flex-col items-start justify-between text-left"
         >
-          <span className="grid h-9 w-9 place-items-center rounded-[12px]" style={{ background: bg }}>
+          <span className="ard-action-chip grid h-8 w-8 place-items-center rounded-full" style={{ background: bg }}>
             <Icon size={19} strokeWidth={2.2} style={{ color }} />
           </span>
           <span className="text-footnote font-semibold leading-tight text-ink [overflow-wrap:anywhere]">{label}</span>
-        </motion.button>
+        </button>
       ))}
     </div>
   );

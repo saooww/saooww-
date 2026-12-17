@@ -22,6 +22,7 @@ export function DayStrip({ variant = "panel" }: { variant?: "glass" | "panel" })
   const { entries } = useLedger();
   const today = useToday();
   const base = data.settings.baseCurrency;
+  const hidden = data.settings.hideAmounts;
   const s = useMemo(() => safeToSpend(data, balances, entries, today), [data, balances, entries, today]);
 
   // a warning when an operation takes today over the norm, or close to it
@@ -30,10 +31,11 @@ export function DayStrip({ variant = "panel" }: { variant?: "glass" | "panel" })
     if (!s || s.allowance <= 0) return;
     const before = prev.current;
     prev.current = s.today;
-    if (before === null || s.today >= before) return;
+    // The privacy switch applies to this card’s live alerts, not just its number.
+    if (hidden || before === null || s.today >= before) return;
     if (before >= 0 && s.today < 0) nav.toast(tr("Норма дня превышена на {0}. Завтрашняя норма станет меньше.", formatMoney(-s.today, { currency: base })), { tone: "warning" });
     else if (before > s.allowance * 0.2 && s.today >= 0 && s.today <= s.allowance * 0.2) nav.toast(tr("На сегодня осталось {0} — меньше пятой части нормы", formatMoney(s.today, { currency: base })), { tone: "warning" });
-  }, [s, base]);
+  }, [s, base, hidden]);
 
   const onGlass = variant === "glass";
   const over = Boolean(s && s.today < 0);
@@ -53,11 +55,12 @@ export function DayStrip({ variant = "panel" }: { variant?: "glass" | "panel" })
     );
   }
 
+  const title = over ? tr("Сегодня сверх нормы") : tr("Можно потратить сегодня");
   const share = over ? 1 : Math.max(0, Math.min(1, s.today / s.allowance));
   return (
     <motion.button
       type="button"
-      aria-label={`${over ? tr("Сегодня сверх нормы") : tr("Можно потратить сегодня")}: ${Math.abs(s.today) / 100} ${base}`}
+      aria-label={hidden ? `${title}: ${tr("Сумма скрыта")}` : `${title}: ${Math.abs(s.today) / 100} ${base}`}
       onClick={() => {
         haptic();
         nav.sheet("day");
@@ -69,15 +72,17 @@ export function DayStrip({ variant = "panel" }: { variant?: "glass" | "panel" })
       style={glass}
     >
       <span className="min-w-0 flex-1">
-        <span className={`block text-caption ${sub}`}>{over ? tr("Сегодня сверх нормы") : tr("Можно потратить сегодня")}</span>
+        <span className={`block text-caption ${sub}`}>{title}</span>
         <AnimatedMoney value={Math.abs(s.today)} currency={base} variant="hero" privacy className={`mt-0.5 block text-[24px] leading-none ${onGlass ? "" : over ? "text-negative" : "text-ink"}`} />
       </span>
-      <span className="w-[42%] shrink-0">
-        <span className={`block h-[7px] overflow-hidden rounded-full ${trackCls}`}>
-          <motion.span className="block h-full w-full origin-left rounded-full" style={onGlass ? { background: over ? "#ffd0d0" : "#fff", boxShadow: "0 0 12px rgba(255,255,255,0.6)" } : { background: over ? "var(--negative)" : "var(--accent)", boxShadow: "0 0 12px color-mix(in srgb, var(--accent) 60%, transparent)" }} initial={{ scaleX: 0 }} animate={{ scaleX: share }} transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }} />
+      {hidden ? <ChevronRight size={16} aria-hidden="true" className="shrink-0 opacity-70" /> : (
+        <span className="w-[42%] shrink-0">
+          <span className={`block h-[7px] overflow-hidden rounded-full ${trackCls}`}>
+            <motion.span className="block h-full w-full origin-left rounded-full" style={onGlass ? { background: over ? "#ffd0d0" : "#fff", boxShadow: "0 0 12px rgba(255,255,255,0.6)" } : { background: over ? "var(--negative)" : "var(--accent)", boxShadow: "0 0 12px color-mix(in srgb, var(--accent) 60%, transparent)" }} initial={{ scaleX: 0 }} animate={{ scaleX: share }} transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }} />
+          </span>
+          <span className={`num mt-1.5 block text-right text-[11px] ${sub}`}>{tr("из {0}", formatMoney(s.allowance, { currency: base }))}</span>
         </span>
-        <span className={`num mt-1.5 block text-right text-[11px] ${sub}`}>{tr("из {0}", formatMoney(s.allowance, { currency: base }))}</span>
-      </span>
+      )}
     </motion.button>
   );
 }
