@@ -13,8 +13,7 @@ import { tr } from "../../i18n/i18n";
  */
 export function HomeHero() {
   return (
-    <BalanceHero>
-      <QuickActions />
+    <BalanceHero actions={<QuickActions />}>
       <DayStrip />
       <ForecastStrip />
     </BalanceHero>
@@ -32,7 +31,7 @@ function QuickActions() {
   const reduced = useReducedMotion();
   const animate = animations && !reduced;
   return (
-    <div className="panel home-prism-actions mx-4 grid grid-cols-3 overflow-hidden rounded-[22px]">
+    <div className="horizon-actions grid grid-cols-3">
       {ACTIONS.map(({ kind, label }) => (
         <motion.button
           key={kind}
@@ -43,12 +42,12 @@ function QuickActions() {
             nav.sheet("composer", { kind });
           }}
           whileTap={animate ? { scale: 0.96 } : undefined}
-          className="home-prism-action flex min-h-[76px] min-w-0 flex-col items-center justify-center gap-1.5 border-l border-[var(--line)] px-1 py-2.5 text-center first:border-l-0"
+          className="horizon-action flex min-w-0 flex-col items-center gap-1.5 px-1 py-2 text-center"
         >
-          <span className="home-prism-chip grid h-9 w-9 place-items-center rounded-[12px]">
-            <OpticalGlyph name={kind} size={22} />
+          <span className="horizon-orbit grid place-items-center rounded-full">
+            <OpticalGlyph name={kind} size={25} />
           </span>
-          <span className="text-footnote font-semibold leading-tight text-ink [overflow-wrap:anywhere]">{label}</span>
+          <span className="text-footnote font-semibold leading-tight text-white [overflow-wrap:anywhere]">{label}</span>
         </motion.button>
       ))}
     </div>

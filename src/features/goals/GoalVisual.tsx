@@ -14,6 +14,7 @@ import type { Goal } from "../../store/types";
 import { nav } from "../../store/ui";
 import { NamedIcon } from "../../ui/icons";
 import { Money } from "../../ui/Money";
+import { useOpticalMotion } from "../../ui/useOpticalMotion";
 import { tr } from "../../i18n/i18n";
 
 /**
@@ -23,6 +24,7 @@ import { tr } from "../../i18n/i18n";
  * the goal's own screen.
  */
 export function GoalVisual({ goal, info, status, onOpen, big, delay = 0 }: { goal: Goal; info: GoalInfo; status: GoalStatus; onOpen?: () => void; big?: boolean; delay?: number }) {
+  const animate = useOpticalMotion();
   const color = info.done ? "var(--positive)" : goal.color ?? "var(--saving)";
   const st = goalStatusText(status, goal.currency);
   const tasks = useData((s) => s.tasks);
@@ -35,11 +37,12 @@ export function GoalVisual({ goal, info, status, onOpen, big, delay = 0 }: { goa
       tabIndex={onOpen ? 0 : undefined}
       onClick={onOpen}
       onKeyDown={(e) => onOpen && (e.key === "Enter" || e.key === " ") && onOpen()}
-      initial={{ opacity: 0, y: 12 }}
+      initial={animate ? { opacity: 0, y: 12 } : false}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay, type: "spring", stiffness: 300, damping: 30 }}
-      whileTap={onOpen ? { scale: 0.985 } : undefined}
-      className={cn("fin-rim fin-tone-gold text-ink", onOpen && "cursor-pointer", big ? "p-5" : "p-4")}
+      whileTap={animate && onOpen ? { scale: 0.985 } : undefined}
+      data-travel={goal.icon === "Plane"}
+      className={cn("fin-rim fin-tone-gold text-ink", goal.icon === "Plane" && "horizon-goal on-dark", onOpen && "cursor-pointer", big ? "p-5" : "p-4")}
     >
       <div className="relative flex items-center gap-2">
         <NamedIcon name={goal.icon} size={19} className="shrink-0 text-ink-2" />
@@ -47,7 +50,7 @@ export function GoalVisual({ goal, info, status, onOpen, big, delay = 0 }: { goa
         {goal.primary && <Star size={14} className="shrink-0 fill-current" />}
         <span className="shrink-0 rounded-full tile px-2.5 py-0.5 text-caption font-semibold">{info.done ? tr("Достигнута") : st.tone === "warning" ? tr("отстаёт") : st.tone === "positive" ? tr("по плану") : tr("в пути")}</span>
       </div>
-      <div className="relative mt-2.5 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+      <div className="horizon-goal-progress relative mt-2.5 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <span className={cn("num-display leading-none", big ? "text-[54px]" : "text-[40px]")}>
           {info.done ? <Check size={big ? 44 : 34} strokeWidth={2.4} /> : `${Math.floor(info.progress * 100)}%`}
         </span>

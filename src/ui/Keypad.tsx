@@ -4,6 +4,7 @@ import { Delete } from "./glyphs";
 import { haptic } from "../lib/haptics";
 import { getMoneyFormat } from "../lib/money";
 import { cn } from "../lib/cn";
+import { useOpticalMotion } from "./useOpticalMotion";
 import { spring } from "./motion";
 import { tr } from "../i18n/i18n";
 
@@ -39,6 +40,7 @@ const isOpKey = (k: string): k is OpKey => k === "+" || k === "-" || k === "×" 
  * small calculator. Holding ⌫ clears everything.
  */
 export function Keypad<K extends string = KeypadKey>({ onKey, compact, ops, activeOp }: { onKey: (k: K) => void; compact?: boolean; ops?: boolean; activeOp?: string }) {
+  const animate = useOpticalMotion();
   const holdTimer = useRef<number | null>(null);
   const held = useRef(false);
   const decimal = getMoneyFormat().numberFormat === "ru" ? "," : ".";
@@ -59,7 +61,7 @@ export function Keypad<K extends string = KeypadKey>({ onKey, compact, ops, acti
   };
 
   return (
-    <div className={cn("grid gap-x-2 gap-y-1 px-3", ops ? "grid-cols-[1fr_1fr_1fr_0.62fr]" : "grid-cols-3")} role="group" aria-label={tr("Клавиатура суммы")}>
+    <div className={cn("horizon-pad grid gap-x-2 gap-y-1 px-3", ops ? "grid-cols-[1fr_1fr_1fr_0.62fr]" : "grid-cols-3")} role="group" aria-label={tr("Клавиатура суммы")}>
       {keys.map((k) => {
         const op = isOpKey(k);
         return (
@@ -67,7 +69,7 @@ export function Keypad<K extends string = KeypadKey>({ onKey, compact, ops, acti
             key={k}
             type="button"
             aria-label={k === "back" ? tr("Стереть (удерживайте, чтобы очистить)") : k === "," ? tr("Десятичный разделитель") : op ? OP_ARIA[k] : k}
-            whileTap={{ scale: 0.92, backgroundColor: "var(--key-press)" }}
+            whileTap={animate ? { scale: 0.92, backgroundColor: "var(--key-press)" } : undefined}
             transition={spring.press}
             onPointerDown={k === "back" ? startHold : undefined}
             onPointerUp={k === "back" ? endHold : undefined}

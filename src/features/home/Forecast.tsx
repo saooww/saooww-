@@ -13,6 +13,7 @@ import { AnimatedMoney, Money } from "../../ui/Money";
 import { spring } from "../../ui/motion";
 import { Chip } from "../../ui/primitives";
 import { Sheet } from "../../ui/Sheet";
+import { useOpticalMotion } from "../../ui/useOpticalMotion";
 import { tr } from "../../i18n/i18n";
 
 export function useCapitalForecast() {
@@ -25,7 +26,15 @@ export function useCapitalForecast() {
 
 /** Compact link to the detailed month forecast. */
 export function ForecastStrip() {
+  const animate = useOpticalMotion();
   const { f, data } = useCapitalForecast();
+  // Draw only the path produced by the same model as the full forecast.
+  const values = f.path.map((p) => p.value);
+  const low = Math.min(...values);
+  const span = Math.max(...values) - low;
+  const points = values.map((value, i) =>
+    `${(i * 112) / Math.max(1, values.length - 1)},${span ? 16 - ((value - low) * 14) / span : 9}`
+  ).join(" ");
   return (
     <motion.button
       type="button"
@@ -34,17 +43,17 @@ export function ForecastStrip() {
         haptic();
         nav.sheet("forecast");
       }}
-      whileTap={{ scale: 0.98 }}
+      whileTap={animate ? { scale: 0.98 } : undefined}
       transition={spring.press}
-      className="panel atmo-indigo home-forecast-lens mx-4 mt-3 flex min-h-[68px] w-[calc(100%-32px)] flex-col justify-center rounded-[22px] px-4 py-3.5 text-left"
+      className="horizon-metric"
     >
-      <span className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-        <span className="text-footnote font-medium text-ink-2">{tr("Прогноз на конец месяца")}</span>
-        <span className="ml-auto flex items-center gap-1 text-callout">
-          <Money value={f.end} currency={data.settings.baseCurrency} privacy className="font-semibold" />
-          <ChevronRight size={15} className="shrink-0 text-ink-3" />
-        </span>
-      </span>
+      <span className="horizon-caption">{tr("Прогноз на конец месяца")} <ChevronRight className="inline" size={13} /></span>
+      <Money value={f.end} currency={data.settings.baseCurrency} privacy variant="hero" className="horizon-value" />
+      {!data.settings.hideAmounts && !f.shortfall && values.length > 1 && (
+        <svg className="mt-1 h-4 w-full text-accent-ink" viewBox="0 0 112 18" preserveAspectRatio="none" aria-hidden="true">
+          <polyline points={points} fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
+        </svg>
+      )}
       {f.shortfall && (
         <span className="mt-1 flex items-center gap-1.5 text-caption font-medium text-warning">
           <TriangleAlert size={13} className="shrink-0" />

@@ -28,10 +28,9 @@ export function Splash() {
           exit={{ opacity: 0, transition: { duration: 0.45, ease: EASE } }}
         >
           <motion.div
-            className="absolute inset-0 m-auto h-[560px] w-[560px] rounded-full"
-            style={{ background: "radial-gradient(closest-side, color-mix(in srgb, var(--brand) 38%, transparent), transparent)" }}
-            initial={{ opacity: 0, scale: 0.4 }}
-            animate={{ opacity: 0.5, scale: 1 }}
+            className="horizon-splash absolute inset-0"
+            initial={{ opacity: 0, scale: 1.04 }}
+            animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: 1.2, ease: EASE }}
           />
           <motion.div className="relative" exit={{ scale: 1.08, opacity: 0, transition: { duration: 0.45, ease: EASE } }}>

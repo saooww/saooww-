@@ -64,11 +64,7 @@ export function CreateSheet() {
   };
   return (
     <Sheet title={tr("Создать")} ariaLabel={tr("Создать")} tone="ruby">
-      <div className="px-5 pb-3">
-        <div className="text-title-3 font-semibold">{tr("Что записать?")}</div>
-        <div className="text-footnote text-ink-2">{tr("Каждый тип — своего цвета")}</div>
-      </div>
-      <div className="grid grid-cols-2 gap-2.5 px-4">
+      <div className="horizon-choices grid grid-cols-2 gap-2.5 px-4">
         {BIG.map((a, i) => (
           <motion.button
             key={a.label}

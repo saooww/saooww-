@@ -1,4 +1,5 @@
 import { memo, useEffect, useRef, useState } from "react";
+import { useOpticalMotion } from "./ui/useOpticalMotion";
 import { MotionConfig, motion } from "framer-motion";
 import { setDateStyle, todayKey } from "./lib/dates";
 import { setHapticsEnabled } from "./lib/haptics";
@@ -62,7 +63,8 @@ export function App() {
   useEffect(() => {
     setRootAttr("data-num", settings.numberFont);
     setRootAttr("data-text", settings.textSize);
-  }, [settings.numberFont, settings.textSize]);
+    setRootAttr("data-motion", settings.animations ? "on" : "off");
+  }, [settings.numberFont, settings.textSize, settings.animations]);
 
   useEffect(() => {
     if (settings.theme !== "system") return;
@@ -200,6 +202,7 @@ function Main({ formatKey }: { formatKey: string }) {
 
 /** Memoised: switching tabs touches only the two tabs involved, not every tab kept alive. */
 const TabLayer = memo(function TabLayer({ tab, active }: { tab: Tab; active: boolean }) {
+  const animated = useOpticalMotion();
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = ref.current;
@@ -212,9 +215,9 @@ const TabLayer = memo(function TabLayer({ tab, active }: { tab: Tab; active: boo
       ref={ref}
       className="absolute inset-0"
       aria-hidden={!active}
-      initial={{ opacity: 0, y: 8 }}
+      initial={animated ? { opacity: 0, y: 8 } : false}
       animate={active ? { opacity: 1, y: 0, visibility: "visible" } : { opacity: 0, y: 0, transitionEnd: { visibility: "hidden" } }}
-      transition={{ duration: active ? 0.24 : 0.12, ease: [0.22, 1, 0.36, 1] }}
+      transition={{ duration: animated ? (active ? 0.24 : 0.12) : 0, ease: [0.22, 1, 0.36, 1] }}
       style={{ zIndex: active ? 2 : 1, pointerEvents: active ? "auto" : "none" }}
     >
       <StackView tab={tab} active={active} />

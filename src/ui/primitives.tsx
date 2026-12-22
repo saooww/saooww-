@@ -218,15 +218,15 @@ export function Segmented<T extends string>({
   const animated = useOpticalMotion();
   const index = options.findIndex((o) => o.value === value);
   return (
-    <div role="tablist" className={cn("relative flex rounded-[12px] p-[3px]", className)} style={{ background: "color-mix(in srgb, var(--ink) 6%, transparent)", boxShadow: "inset 0 0 0 0.5px var(--line)" }}>
+    <div role="tablist" className={cn("horizon-segment relative flex rounded-full p-[3px]", className)}>
       {index >= 0 && (
         <motion.span
           aria-hidden="true"
-          className="optics-segment-thumb pointer-events-none absolute inset-y-[3px] left-[3px] rounded-[8px]"
+          className="optics-segment-thumb pointer-events-none absolute inset-y-[3px] left-[3px] rounded-full"
           style={{
             width: `calc((100% - 6px) / ${options.length})`,
-            background: "linear-gradient(180deg, var(--panel-highlight), transparent 70%), var(--seg-thumb)",
-            boxShadow: "inset 0 0 0 0.5px var(--line-strong), 0 2px 6px -1px rgba(0,0,0,0.28)"
+            background: "var(--seg-thumb)",
+            boxShadow: "var(--hz-edge)"
           }}
           initial={false}
           animate={{ x: `${index * 100}%` }}
@@ -411,7 +411,7 @@ export function Group({ children, className, header, footer }: { children: React
 }
 
 /**
- * Icon in a soft squircle tile. `color` tints it with a category colour;
+ * Icon on a circular surface. `color` tints it with a category colour;
  * `tone` uses a semantic colour; otherwise it is a neutral stone tile.
  */
 export function IconChip({
@@ -429,22 +429,18 @@ export function IconChip({
   tone?: "accent" | "positive" | "warning" | "negative";
   color?: string;
 }) {
-  // A colour (a category's, a list's) tints only the icon: the tile stays neutral, so long lists read calm.
-  // A toned chip is lit from within: a gradient in the colour with a soft glow, the icon in white.
-  const LIT = { accent: ["#ff3b47", "#a8000e", "#fa0717"], positive: ["#3cc896", "#0b6a47", "#3cc896"], warning: ["#f0b14e", "#8a5a0a", "#f0b14e"], negative: ["#ff5b5f", "#a01820", "#ff5b5f"] } as const;
-  const toneCls = tone ? "text-white" : "tile text-ink";
+  const tones = { accent: "var(--accent-ink)", positive: "var(--positive)", warning: "var(--warning)", negative: "var(--negative)" };
   const iconSize = Math.round(size * 0.48);
-  const style: CSSProperties = { width: size, height: size, borderRadius: Math.round(size * 0.34) };
+  const style: CSSProperties = { width: size, height: size, borderRadius: "50%" };
   if (tone) {
-    const [a, b, glow] = LIT[tone];
-    style.background = `linear-gradient(160deg, ${a}, ${b})`;
-    style.boxShadow = `inset 0 1px 0 rgba(255,255,255,0.3), 0 ${Math.round(size * 0.22)}px ${Math.round(size * 0.5)}px -${Math.round(size * 0.3)}px ${glow}`;
+    style.color = tones[tone];
+    style.background = "color-mix(in srgb, currentColor 12%, transparent)";
   }
   if (color && !tone) style.color = `color-mix(in srgb, ${color} var(--icon-mix), black)`;
   // a coloured or lit chip keeps its icon in one colour; only neutral tiles get the accent stroke
-  if (color || tone) Object.assign(style, { "--glyph-fill": "currentColor", "--glyph-fill-o": tone ? 0.3 : 0.25 });
+  if (color || tone) Object.assign(style, { "--glyph-fill": "currentColor", "--glyph-fill-o": 0.14 });
   return (
-    <span className={cn("inline-grid shrink-0 place-items-center", !tone && "optics-chip-material", toneCls, className)} style={style}>
+    <span className={cn("inline-grid shrink-0 place-items-center", !tone && "tile text-ink optics-chip-material", className)} style={style}>
       {Icon ? <Icon size={iconSize} strokeWidth={1.9} /> : <NamedIcon name={name} size={iconSize} strokeWidth={1.9} />}
     </span>
   );
