@@ -40,7 +40,20 @@ jobs:
             node tests/pwa-upgrade.mjs .ci-previous/dist
           fi
       - name: End-to-end tests
+        if: success() || failure()
         run: npm run e2e
+      - name: Compare demo screens with approved references for design review
+        if: github.event_name == 'pull_request' && !cancelled()
+        continue-on-error: true
+        run: npm run visual -- --output=visual-results
+      - name: Screens for review
+        if: github.event_name == 'pull_request' && !cancelled()
+        uses: actions/upload-artifact@v4
+        with:
+          name: demo-screens
+          path: visual-results/**/*.png
+          retention-days: 5
+          if-no-files-found: ignore
       - name: Keep traces of failed e2e tests
         if: failure()
         uses: actions/upload-artifact@v4

@@ -30,11 +30,11 @@ try {
   server.listen(0, "127.0.0.1");
   await once(server, "listening");
   const ctx = await browser.newContext({ locale: "ru-RU", viewport: { width: 402, height: 874 }, isMobile: true, hasTouch: true });
-  const page = await ctx.newPage();
-  page.setDefaultTimeout(20000);
-  await page.addInitScript(() => localStorage.setItem("ardessa-lang", "ru"));
-  await page.route(/cbr-xml-daily/, r => r.abort());
-  const home = page.getByRole("button", { name: "Скрыть баланс" });
+  let page = await ctx.newPage();
+  ctx.setDefaultTimeout(20000);
+  await ctx.addInitScript(() => localStorage.setItem("ardessa-lang", "ru"));
+  await ctx.route(/cbr-xml-daily/, r => r.abort());
+  const home = () => page.getByRole("button", { name: "Скрыть баланс" });
   const snapshot = () => page.evaluate(async () => {
     function result(req) {
       return new Promise((resolve, reject) => {
@@ -48,13 +48,14 @@ try {
     } finally { db.close(); }
   });
 
-  await page.goto("http://127.0.0.1:" + server.address().port);
+  const url = "http://127.0.0.1:" + server.address().port;
+  await page.goto(url);
   await page.getByRole("button", { name: "Посмотреть на примере" }).click();
-  await home.waitFor();
+  await home().waitFor();
   await page.evaluate(async () => { await navigator.serviceWorker.ready; });
   await page.waitForFunction(() => !!navigator.serviceWorker.controller);
   await page.reload();
-  await home.waitFor();
+  await home().waitFor();
   const old = await snapshot();
   assert(JSON.parse(old).state.transactions.length > 0, "Missing sample transactions");
 
@@ -70,9 +71,12 @@ try {
     });
   }).catch(e => { if (!String(e).includes("Execution context was destroyed")) throw e; });
   async function check() {
-    await page.reload();
+    // Restart the tab on the same origin. Do not race Workbox’s automatic navigation.
+    await page.close();
+    page = await ctx.newPage();
+    await page.goto(url);
     await page.locator('script[src="' + entry + '"]').waitFor({ state: "attached" });
-    await home.waitFor();
+    await home().waitFor();
     await page.locator(".nf-view canvas").waitFor();
     assert(await snapshot() === old, "Unexpected change in persisted state");
   }

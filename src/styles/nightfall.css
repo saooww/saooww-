@@ -55,15 +55,15 @@ body {
     radial-gradient(ellipse 75% 53% at 13% 41%, #030813d1 0%, #0408129e 46%, transparent 80%);
 }
 .nf-world::before, .nf-view::after {
-  content: ""; position: absolute; inset: -232px -122px 0;
+  content: ""; position: absolute; inset: -340px -220px 0;
   background: url("../assets/nightfall/rain.svg") repeat 0 0 / 220px;
   animation: nf-rain .43s linear infinite paused;
-  opacity: .31;
+  opacity: .31; transform: skewX(-14deg);
 }
 .nf-world::before { z-index: 1; background-size: 314px; opacity: .25; animation-duration: .36s; animation-name: nf-near; }
 .nf-playing::before, .nf-playing .nf-view::after { animation-play-state: running; }
-@keyframes nf-rain { to { transform: translate3d(-55px,220px,0); } }
-@keyframes nf-near { to { transform: translate3d(-78.5px,314px,0); } }
+@keyframes nf-rain { to { transform: skewX(-14deg) translate3d(0,220px,0); } }
+@keyframes nf-near { to { transform: skewX(-14deg) translate3d(0,314px,0); } }
 .nf-tour { position:absolute; z-index:1; right:4%; bottom:83px; height:44px; padding: 6px 0 6px 10px; }
 .nf-tour span {
   display:flex; align-items:center; gap:4px;
@@ -84,7 +84,7 @@ body {
 .nf-balance { line-height:1.08; max-width:74%; }
 .nf-balance span span { opacity:.9; }
 .nf-dots { margin: 3px 0 0 -12px; max-width: 72%; }
-.nf-dots button { width: 36px; }
+.nf-dots button { width: 44px; }
 .nf-actions { margin: 0 4% 19px; gap:clamp(6px,2cqw,13px); }
 .nf-actions .horizon-action {
   min-height: 53px; border-radius: 21px;
@@ -105,7 +105,7 @@ body {
 .nf-forecast .horizon-value { font-size:clamp(20px,5.9vw,28px); grid-column:1; margin-bottom:0; }
 .nf-forecast .text-warning { grid-column:1 / -1; }
 .nf-forecast .nf-chart { grid-column:2; grid-row:1 / 3; width:100%; height:40px; }
-.nf-recent > .panel { background:transparent; box-shadow:none; }
+.nf-recent > section > .panel { background:transparent; box-shadow:none; }
 .nf-nav .horizon-dock.glass { border-radius: 28px; background: color-mix(in srgb,var(--surface) 72%,transparent); }
 .nf-nav .horizon-create {
   height:100%; width:var(--tabbar-h); border-radius:39%; flex:none;
