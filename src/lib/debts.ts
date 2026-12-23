@@ -119,3 +119,16 @@ export function debtHistory(person: DebtPerson, txs: Transaction[], wallets: Wal
   }
   return events.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
 }
+
+/** A repayment bar must describe exactly the loans behind the outstanding amount. */
+export function openBreakdown(person: DebtPerson) {
+  return (["owed_to_me", "i_owe"] as const).map(direction => {
+    const loans = person.debts.filter(({ debt, info }) => debt.direction === direction && info.status !== "closed");
+    return {
+      direction, count: loans.length,
+      total: loans.reduce((n, { debt }) => n + debt.amount, 0),
+      paid: loans.reduce((n, { info }) => n + info.paid, 0),
+      remaining: direction === "owed_to_me" ? person.toMe : person.fromMe,
+    };
+  }).filter(part => part.count > 0);
+}

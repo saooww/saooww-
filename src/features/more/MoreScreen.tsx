@@ -17,6 +17,7 @@ import { usePhone } from "../home/nightfall/City";
 import { ProgressPanel } from "./ProgressPanel";
 import { OpticalGlyph, type OpticalGlyphName } from "../../ui/OpticalGlyph";
 import { FoilMark } from "../planner/LifeScreen";
+import { Money } from "../../ui/Money";
 import { LogoWord } from "../../ui/Brand";
 
 
@@ -52,6 +53,9 @@ export function MoreScreen() {
     const plans = data.plans.filter((p) => p.status === "planned" && p.date >= today).length;
     return { goals: goals.length, goalProgress, budgets: budgets.length, over, near, monthly, subs: subs.length, owedToMe, iOwe, debtCount: debts.length, plans };
   }, [data, entries, balances, env, today]);
+
+  const focus = data.goals.find(g => !g.archived && g.primary) ?? data.goals.find(g => !g.archived);
+  const focusInfo = focus && goalInfo(focus, goalSaved(focus, env, balances), today);
 
   const sleepSub = useMemo(() => {
     const week = entriesBetween(sleep, addDays(today, -6), today);
@@ -115,10 +119,20 @@ export function MoreScreen() {
               <span className="af-life-module-icon grid h-10 w-10 place-items-center rounded-[14px] text-ink">
                 {t.glyph ? <OpticalGlyph name={t.glyph as OpticalGlyphName} size={23} /> : <Moon size={21} />}
               </span>
-              <span>
+              {mobile && t.glyph === "target" && focus && focusInfo ? (
+                <span className="block min-w-0">
+                  <span className="block text-caption text-ink-2">{t.title}</span>
+                  <span className="mt-1 block text-headline font-semibold [overflow-wrap:anywhere]">{focus.name}</span>
+                  <span className="mt-2 flex flex-wrap items-center justify-between gap-1 text-footnote">
+                    <span><Money value={focusInfo.saved} currency={focus.currency} privacy /> {tr("из")} <Money value={focus.target} currency={focus.currency} privacy /></span>
+                    <b>{Math.floor(100 * focusInfo.progress)}%</b>
+                  </span>
+                  <span className="mt-2 block h-1 overflow-hidden rounded-full bg-white/20"><span className="block h-full rounded-full bg-accent" style={{width: Math.min(100, focusInfo.progress * 100) + "%"}} /></span>
+                </span>
+              ) : <span>
                 <span className="block text-callout font-bold">{t.title}</span>
                 <span className={`block break-words text-caption ${t.tone || "text-ink-2"}`}>{t.sub}</span>
-              </span>
+              </span>}
             </button>
           ))}
         </div>

@@ -9,7 +9,7 @@ const server = await preview({ preview: { host: "127.0.0.1", port: 4191, strictP
 const browser = await chromium.launch();
 const viewport = {width:402,height:874};
 const context = await browser.newContext({
-  viewport, deviceScaleFactor: 1.5, isMobile:true, hasTouch:true, locale:"ru-RU",
+  viewport, deviceScaleFactor: 1, isMobile:true, hasTouch:true, locale:"ru-RU",
   serviceWorkers:"block", recordVideo:{dir, size:viewport}
 });
 await context.route("**/*", route => new URL(route.request().url()).hostname === "127.0.0.1" ? route.continue() : route.abort());
@@ -21,7 +21,7 @@ const click = name => on.getByText(name,{exact:true}).first().click();
 const back = () => on.getByRole("button",{name:"Назад",exact:true}).last().click();
 const hold = n => page.waitForTimeout(n);
 async function shot(name) {
-  await hold(900);
+  await hold(1250);
   await page.screenshot({path:dir+"/"+name+".png"});
   console.log("Captured",name);
 }
@@ -31,13 +31,14 @@ try {
   await page.getByRole("button", { name: "Посмотреть на примере" }).click();
   await page.locator(".nf-dots button").first().waitFor();
   await page.evaluate(() => document.fonts.ready);
-  await hold(2000);
+  console.log("Renderer",await page.locator(".nf-view").getAttribute("data-mode"));
+  await hold(1200);
   await shot("01-home");
   const original = await page.locator(".nf-view canvas").elementHandle();
   await page.locator(".nf-dots button").nth(1).click();
-  await hold(1750);
+  await hold(3150);
   await page.locator(".nf-dots button").first().click();
-  await hold(1650);
+  await hold(3150);
   await tab("Деньги"); await shot("02-wallets");
   await tab("Операции"); await shot("03-ops");
   await tab("Аналитика"); await shot("04-analytics");
@@ -46,7 +47,9 @@ try {
   await tab("Дела"); await page.getByRole("button",{name:"Начать",exact:true}).click();
   await shot("06-today");
   for (const [label,id] of [["Неделя","week"],["Списки","lists"],["Заметки","notes"]]) {
-    await tab(label); await shot("07-"+id);
+    await tab(label);
+    if (id === "week") await on.locator(".af-life-week").waitFor();
+    await shot("07-"+id);
   }
   await tab("Профиль"); await shot("08-profile");
   await tab("Главная"); await hold(1300);
@@ -67,7 +70,17 @@ try {
   await tab("Профиль"); await hold(750);
   for (const [label,id] of [["Цели","goals"],["Долги","debts"],["Бюджеты","budgets"],["Планы","plans"],["Подписки","recurring"],["Сон","sleep"],["Категории","categories"],["Настройки","settings"]]) {
     await click(label); await shot("13-"+id);
-    await back(); await hold(500);
+    if (id === "plans") {
+      await on.getByRole("button",{name:"Только планы"}).click();
+      await shot("14-after-plans");
+    }
+    if (id === "settings") {
+      await on.getByRole("button",{name:"Внешний вид",exact:true}).click();
+      await shot("14-appearance");
+      await on.getByRole("button",{name:"Доступ",exact:true}).click();
+      await shot("14-security");
+    }
+    await back(); await hold(550);
   }
 } finally {
   await context.close();

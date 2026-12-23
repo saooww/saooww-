@@ -1,4 +1,3 @@
-import { FinanceKicker } from "../../ui/FinanceOptics";
 import { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Plus, Star, Target } from "../../ui/glyphs";
@@ -18,7 +17,6 @@ import { Screen } from "../../nav/Screen";
 import { Money } from "../../ui/Money";
 import { Button, EmptyState, IconButton } from "../../ui/primitives";
 import { useOpticalMotion } from "../../ui/useOpticalMotion";
-import { Engraving, Insignia } from "../../ui/Signature";
 import { tr } from "../../i18n/i18n";
 
 export function GoalsScreen() {
@@ -102,7 +100,7 @@ export function GoalsScreen() {
               <div className="flex items-baseline justify-between px-5 pb-2.5">
                 <h2 className="text-title-3 font-semibold text-ink">{tr("Все цели")}</h2>
                 <span className="text-footnote text-ink-2">
-                  <Money value={saved} currency={base} privacy /> {tr("из")} <Money value={target} currency={base} />
+                  <Money value={saved} currency={base} privacy /> {tr("из")} <Money value={target} currency={base} privacy />
                 </span>
               </div>
               <div className="fin-group mx-4 overflow-hidden text-ink [&>*+*]:hairline-t">
@@ -111,7 +109,7 @@ export function GoalsScreen() {
                     <MiniRing value={info.progress} color={info.done ? "var(--positive)" : g.color ?? "var(--accent-ink)"} />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-callout font-medium">{g.name}</span>
-                      <span className="block truncate text-caption text-ink-2">{info.done ? tr("Цель достигнута") : info.monthly ? tr("{0} в месяц", formatMoney(info.monthly, { currency: g.currency })) : tr("Без срока")}</span>
+                      <span className="block truncate text-caption text-ink-2">{info.done ? tr("Цель достигнута") : data.settings.hideAmounts ? "" : info.monthly ? tr("{0} в месяц", formatMoney(info.monthly, { currency: g.currency })) : tr("Без срока")}</span>
                     </span>
                     <span className="num text-callout font-semibold">{Math.floor(info.progress * 100)}%</span>
                   </button>
@@ -119,7 +117,7 @@ export function GoalsScreen() {
               </div>
               <div className={cn("mt-2 px-5 text-footnote", late ? "text-warning" : "text-ink-2")}>
                 {late ? `${pluralN(late, ["цель", "цели", "целей"])} ${late === 1 ? tr("отстаёт") : tr("отстают")}` : tr("Всё идёт по плану")}
-                {monthly ? ` · ${tr("откладывать {0} в месяц", formatMoney(monthly, { currency: base }))}` : ""}
+                {monthly && !data.settings.hideAmounts ? ` · ${tr("откладывать {0} в месяц", formatMoney(monthly, { currency: base }))}` : ""}
               </div>
             </section>
           )}
@@ -129,44 +127,35 @@ export function GoalsScreen() {
   );
 }
 
-/** One goal: its name, a progress ring with the share saved, and what is left. */
+/** One goal: its name, the share saved, and what is left. */
 function GoalPage({ g, info, status }: { g: Goal; info: GoalInfo; status: GoalStatus }) {
   const st = goalStatusText(status, g.currency);
   const animated = useOpticalMotion();
-  const R = 116;
-  const C = 2 * Math.PI * R;
+  const hidden = useData(s => s.settings.hideAmounts);
   const p = info.progress;
   const color = info.done ? "var(--positive)" : g.color ?? "var(--saving)";
   return (
-    <div className="fin-rim horizon-goal horizon-pace on-dark mx-4 px-4 pb-4 pt-4 text-center">
-      <Engraving />
-      <FinanceKicker icon="target" className="justify-center">{tr("Цели")}</FinanceKicker>
-      <div className="flex items-center justify-center gap-1.5 text-title-3 font-semibold">
-        <span className="truncate">{g.name}</span>
-        {g.primary && <Star size={15} className="shrink-0 fill-current" />}
-      </div>
-      <div className="mt-0.5 text-footnote text-ink-2">
-        {g.deadline ? tr("до {0}", formatDate(g.deadline, { year: "auto" })) : tr("Без срока")} · {info.done ? tr("достигнута") : st.tone === "warning" ? tr("отстаёт") : st.tone === "positive" ? tr("по плану") : tr("в пути")}
-      </div>
-      <button type="button" onClick={() => nav.push("goal", { id: g.id })} aria-label={tr("Открыть цель «{0}»", g.name)} className="relative mx-auto mt-4 block aspect-square w-full max-w-[195px] active:opacity-90">
-        <svg viewBox="0 0 264 264" className="absolute inset-0 h-full w-full -rotate-90" aria-hidden="true">
-          <circle cx="132" cy="132" r={R} fill="none" stroke="var(--line-strong)" strokeWidth="12" />
-          {p > 0 && <motion.circle cx="132" cy="132" r={R} fill="none" stroke={color} strokeWidth="12" strokeLinecap="round" strokeDasharray={C} initial={animated ? { strokeDashoffset: C } : false} animate={{ strokeDashoffset: C * (1 - p) }} transition={{ duration: animated ? 0.65 : 0, ease: [0.22, 1, 0.36, 1] }} />}
-        </svg>
-        <span className="absolute inset-0 grid place-items-center">
-          <span>
-            <Insignia />
-            <span className="num-display block text-[44px] leading-none">{info.done ? "✓" : `${Math.floor(info.progress * 100)}%`}</span>
-            <Money value={info.saved} currency={g.currency} privacy className="mt-2 block text-callout font-semibold" />
-            <span className="block text-caption text-ink-2">
-              {tr("из")} <Money value={g.target} currency={g.currency} />
-            </span>
-          </span>
+    <div className="nf-goal on-dark mx-4 p-5">
+      <button type="button" onClick={() => nav.push("goal", { id: g.id })} aria-label={tr("Открыть цель «{0}»", g.name)} className="relative block w-full text-left active:opacity-90">
+        <span className="flex items-center gap-1.5 pr-[18%] text-title-3 font-semibold [overflow-wrap:anywhere]">
+          {g.name}
+          {g.primary && <Star size={15} className="shrink-0 fill-current" />}
+        </span>
+        <span className="mt-1 block text-footnote text-ink-2">
+          {g.deadline ? tr("до {0}", formatDate(g.deadline, { year: "auto" })) : tr("Без срока")} · {info.done ? tr("достигнута") : st.tone === "warning" ? tr("отстаёт") : st.tone === "positive" ? tr("по плану") : tr("в пути")}
+        </span>
+        <Money value={info.saved} currency={g.currency} privacy variant="hero" className="mt-6 block !whitespace-normal text-[clamp(24px,8vw,36px)] leading-tight [overflow-wrap:anywhere]" />
+        <span className="mt-1 flex flex-wrap items-baseline justify-between gap-2 text-subhead">
+          <span className="text-ink-2">{tr("из")} <Money value={g.target} currency={g.currency} privacy /></span>
+          <strong className="num">{Math.floor(p * 100)}%</strong>
+        </span>
+        <span className="mt-3 block h-1.5 overflow-hidden rounded-full bg-white/15">
+          <motion.span className="block h-full origin-left rounded-full" style={{ background: color }} initial={animated ? { scaleX: 0 } : false} animate={{ scaleX: Math.min(1, Math.max(0, p)) }} transition={{ duration: animated ? 0.62 : 0 }} />
         </span>
       </button>
-      <div className="mx-auto mt-5 max-w-[340px] text-left text-ink">
+      {!hidden && <div className="mt-5 border-t border-white/10 pt-4 text-ink">
         <GoalPaceChart goal={g} info={info} />
-      </div>
+      </div>}
     </div>
   );
 }
@@ -185,7 +174,7 @@ function GoalActions({ g, info }: { g: Goal; info: GoalInfo }) {
         </div>
         <div className="fin-rim fin-quiet min-w-0 rounded-[16px] px-4 py-3">
           <div className="text-caption text-ink-2">{tr("В месяц")}</div>
-          <div className="num-display mt-0.5 text-[20px] !whitespace-normal [overflow-wrap:anywhere] leading-tight">{info.monthly && !info.done ? formatMoney(info.monthly, { currency: g.currency }) : "—"}</div>
+          <div className="num-display mt-0.5 text-[20px] !whitespace-normal [overflow-wrap:anywhere] leading-tight">{info.monthly && !info.done ? <Money value={info.monthly} currency={g.currency} privacy /> : "—"}</div>
         </div>
       </div>
       {!info.done && (

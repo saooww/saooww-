@@ -288,7 +288,7 @@ export function SwitchRow<T extends string>({
     <div className="flex flex-wrap items-center gap-x-3 gap-y-2.5 px-4 py-3">
       <IconChip icon={icon} size={30} />
       <span className="grow-[999] text-body">{label}</span>
-      <Segmented {...switchProps} size="sm" className={cn("min-w-0 grow", SWITCH_WIDTH[width])} />
+      <Segmented {...switchProps} size="sm" className={cn("min-w-0 grow", width === "lg" ? "basis-full nf-wide" : SWITCH_WIDTH[width])} />
     </div>
   );
 }

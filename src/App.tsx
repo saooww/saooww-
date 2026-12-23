@@ -225,9 +225,9 @@ const TabLayer = memo(function TabLayer({ tab, active }: { tab: Tab; active: boo
       className="absolute inset-0"
       data-root-tab={tab}
       aria-hidden={!active}
-      initial={animated ? { opacity: 0 } : false}
+      initial={animated ? { opacity: .4 } : false}
       animate={active ? { opacity: 1, y: 0, visibility: "visible" } : { opacity: 0, y: 0, transitionEnd: { visibility: "hidden" } }}
-      transition={{ duration: animated ? (active ? 0.36 : 0.19) : 0, ease: [0.22, 1, 0.36, 1] }}
+      transition={{ duration: animated ? (active ? .32 : .22) : 0, ease: active ? [0.22, 1, 0.36, 1] : [.35, 0, .7, 1] }}
       style={{ zIndex: active ? 2 : 1, pointerEvents: active ? "auto" : "none" }}
     >
       <StackView tab={tab} active={active} />

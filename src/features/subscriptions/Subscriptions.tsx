@@ -40,6 +40,7 @@ export function SubscriptionsScreen() {
     };
   }, [recurring]);
 
+  const next = [...groups.subs, ...groups.bills].filter(r => r.active && r.kind === "expense").sort((a,b) => a.nextDate.localeCompare(b.nextDate))[0];
   const monthlySubs = groups.subs.filter((r) => r.active).reduce((s, r) => s + monthlyBase(r), 0);
   const monthlyAll = recurring.filter((r) => r.active && r.kind === "expense").reduce((s, r) => s + monthlyBase(r), 0);
   const unused = groups.subs.filter((r) => r.active && (r.usage === "never" || r.usage === "rarely"));
@@ -62,7 +63,7 @@ export function SubscriptionsScreen() {
         subtitle={r.active ? `${capitalize(formatRelative(r.nextDate))} · ${formatDate(r.nextDate)}${w && w.id !== defaultWalletId ? ` · ${w.name}` : ""}` : tr("На паузе")}
         value={
           <span className="flex flex-col items-end">
-            <Money value={r.kind === "income" ? r.amount : r.kind === "expense" ? -r.amount : r.amount} sign={r.kind === "transfer" ? "never" : "always"} tone={r.kind === "income" ? "positive" : "default"} currency={w?.currency ?? base} className="text-ink" />
+            <Money privacy value={r.kind === "income" ? r.amount : r.kind === "expense" ? -r.amount : r.amount} sign={r.kind === "transfer" ? "never" : "always"} tone={r.kind === "income" ? "positive" : "default"} currency={w?.currency ?? base} className="text-ink" />
             <span className="text-caption text-ink-3">{freqShort(r.freq, r.interval)}</span>
           </span>
         }
@@ -77,7 +78,7 @@ export function SubscriptionsScreen() {
         <EmptyState icon={Repeat} title={tr("Нет регулярных платежей")} text={tr("Добавьте подписки, связь, кредит или зарплату — они будут записываться сами и попадут в прогнозы.")} action={<Button size="md" icon={Plus} onClick={() => nav.sheet("recurring", { isSubscription: true })}>{tr("Добавить")}</Button>} />
       ) : (
         <>
-          <HeroCard material={materialOf("obsidian")} className="fin-studio" tilt={false} style={{ ["--ink" as string]: "#f5f3f0", ["--ink-2" as string]: "rgba(245,243,240,0.72)", ["--ink-3" as string]: "rgba(245,243,240,0.55)", ["--line" as string]: "rgba(255,255,255,0.12)" }}>
+          <HeroCard material={materialOf("obsidian")} className="nf-studio" tilt={false} style={{ ["--ink" as string]: "#f5f3f0", ["--ink-2" as string]: "rgba(245,243,240,0.72)", ["--ink-3" as string]: "rgba(245,243,240,0.55)", ["--line" as string]: "rgba(255,255,255,0.12)" }}>
             <div className="px-5 pb-4 pt-4">
               <div className="flex items-center justify-between gap-2">
                 <FinanceKicker icon="recurring">{tr("Все регулярные списания")}</FinanceKicker>
@@ -88,17 +89,24 @@ export function SubscriptionsScreen() {
               <div className="mt-3.5 grid grid-cols-2 gap-3 border-t border-white/10 pt-3">
                 <div>
                   <div className="text-caption text-ink-3">{tr("Подписки в месяц")}</div>
-                  <Money value={monthlySubs} currency={base} className="mt-0.5 block text-headline font-semibold" />
+                  <Money privacy value={monthlySubs} currency={base} className="mt-0.5 block text-headline font-semibold" />
                 </div>
                 <div>
                   <div className="text-caption text-ink-3">{tr("Подписки в год")}</div>
-                  <Money value={monthlySubs * 12} currency={base} className="mt-0.5 block text-headline font-semibold" />
+                  <Money privacy value={monthlySubs * 12} currency={base} className="mt-0.5 block text-headline font-semibold" />
                 </div>
               </div>
             </div>
           </HeroCard>
 
-          {unused.length > 0 && (
+          {next && <button type="button" className="nf-next" onClick={() => nav.sheet("subscription", {id:next.id})}>
+            <span className="min-w-0">
+              <span className="mb-1 block text-caption text-ink-2">{tr("Ближайшее списание")} · {formatDate(next.nextDate)}</span>
+              <span className="block truncate text-callout font-semibold">{next.title}</span>
+            </span>
+            <Money privacy value={-next.amount} currency={walletCur(next.walletId)} className="text-callout font-semibold" />
+          </button>}
+          {!settings.hideAmounts && unused.length > 0 && (
             <div className="mx-4 mt-3 flex items-start gap-3 rounded-lg border border-line-strong px-4 py-3">
               <Zap size={18} className="mt-0.5 shrink-0 text-warning" />
               <p className="text-subhead">

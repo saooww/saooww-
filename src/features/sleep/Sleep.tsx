@@ -246,11 +246,16 @@ export function SleepScreen() {
                 {tr("цель {0}", dur(goal))}
               </button>
             </div>
-            {range === "quarter" ? <WeekBars days={days} goal={goal} /> : <WindowChart days={days} onPick={open} />}
+            {!st.nights ? (
+              <div className="pt-3 text-subhead text-ink-2">
+                {tr("За этот период записей нет")}
+                <button type="button" onClick={() => open(today)} className="mt-2 block min-h-11 font-semibold text-accent-ink">{tr("Записать сон")}</button>
+              </div>
+            ) : range === "quarter" ? <WeekBars days={days} goal={goal} /> : <WindowChart days={days} onPick={open} />}
           </section>
 
           {/* numbers */}
-          <section className="panel mx-4 grid grid-cols-3 rounded-[22px] py-3.5">
+          {st.nights > 0 && <section className="panel mx-4 grid grid-cols-3 rounded-[22px] py-3.5">
             {[
               { label: tr("В среднем"), value: st.nights ? dur(st.avgMin) : "—" },
               { label: tr("Ложитесь"), value: st.avgBed ?? "—" },
@@ -261,7 +266,7 @@ export function SleepScreen() {
                 <div className={cn("num mt-1 text-[17px] font-semibold leading-[22px]", x.warn && "text-warning")}>{x.value}</div>
               </div>
             ))}
-          </section>
+          </section>}
 
           {/* state */}
           {(st.avgMood || st.avgEnergy) && (

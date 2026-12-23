@@ -60,3 +60,36 @@ test("в аналитике у всех трёх сумм видны цифры 
     }
   }
 });
+
+test("единая сцена, переход от категории к сумме в журнале и место для навигации", async ({page}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.route(/cbr-xml-daily/, r => r.abort());
+  await page.goto("/");
+  await page.getByRole("button", { name: "Посмотреть на примере" }).click();
+  const scene = page.locator(".nf-stage canvas");
+  const element = await scene.elementHandle();
+  const on = page.locator('[data-root-tab][aria-hidden=false]');
+  const tab = (name:string) => page.getByRole("tab",{name,exact:true}).click();
+  await tab("Деньги");
+  await tab("Аналитика");
+  const first = on.locator(".nf-legend").first();
+  await first.click();
+  const drill = on.locator(".nf-drill");
+  const name = await drill.locator("span").first().innerText();
+  const total = await first.locator(".num").first().innerText();
+  await drill.click();
+  await expect(on.locator(".fin-filter-lane")).toContainText(name);
+  await expect(on.locator(".fin-filter-lane").locator("..")).toContainText(total);
+  await tab("Профиль");
+  await expect(on.locator(".af-life-deck")).toBeVisible();
+  expect(await element!.evaluate(el => el === document.querySelector(".nf-stage canvas"))).toBe(true);
+  for (const width of [320,375,402]) {
+    await page.setViewportSize({width,height:779});
+    const area = await on.locator(".nf-scroll").boundingBox();
+    const dock = await page.locator(".nf-nav").boundingBox();
+    expect(area!.y + area!.height).toBeLessThanOrEqual(dock!.y + 1);
+  }
+  await on.getByText("Категории",{exact:true}).first().click();
+  await on.getByRole("searchbox").fill("проду");
+  await expect(on.getByText("Продукты", {exact:true})).toBeVisible();
+});

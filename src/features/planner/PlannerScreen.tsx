@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { motion } from "framer-motion";
 import { Plus, Search } from "../../ui/glyphs";
 import { useData } from "../../store/store";
 import { nav, useUI, type PlannerView } from "../../store/ui";
@@ -49,11 +49,11 @@ export function PlannerScreen() {
         <div className={mobile ? "nf-switch" : "px-4 pb-5"}>
           <Segmented value={view} onChange={setView} options={VIEWS} />
         </div>
-        <AnimatePresence mode="wait" initial={false}>
-          <motion.div key={view} initial={animated ? { opacity: 0, y: 14 } : false} animate={{ opacity: 1, y: 0, transition: { duration: animated ? .32 : 0, ease: [0.22, 1, 0.36, 1] } }} exit={{ opacity: 0, y: -4, transition: { duration: animated ? .12 : 0 } }} className="nf-content pb-16">
+
+          <motion.div key={view} initial={animated ? { opacity: 0, y: 14 } : false} animate={{ opacity: 1, y: 0, transition: { duration: animated ? .32 : 0, ease: [0.22, 1, 0.36, 1] } }} className="nf-planner-page pb-16">
             {view === "today" ? <TodayView /> : view === "week" ? <WeekView /> : view === "lists" ? <ListsView /> : <NotesView />}
           </motion.div>
-        </AnimatePresence>
+
       </Screen>
     </div>
   );

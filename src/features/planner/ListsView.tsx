@@ -89,7 +89,7 @@ function Tile({ icon, label, count, onClick, tone }: { icon: OpticalGlyphName; l
       <span className="relative grid h-9 w-9 shrink-0 place-items-center rounded-[12px]" style={{ color: "var(--k)", background: "color-mix(in srgb, var(--k) 14%, transparent)", boxShadow: "inset 0 0 0 1px color-mix(in srgb, var(--k) 30%, transparent)" }}>
         <OpticalGlyph name={icon} size={21} />
       </span>
-      <span className="relative min-w-0 flex-1 truncate text-subhead font-semibold text-ink">{label}</span>
+      <span className="relative min-w-0 flex-1 text-[13px] [overflow-wrap:anywhere] font-semibold text-ink">{label}</span>
       <span className={cn("num relative text-[18px] font-semibold leading-none", count ? "text-ink" : "text-ink-4")}>{count}</span>
     </motion.button>
   );

@@ -828,7 +828,7 @@ function WalletTile({ caption, name, icon, onClick }: { caption: string; name?: 
       <IconChip name={icon} size={34} />
       <span className="min-w-0 flex-1">
         <span className="block text-caption text-ink-3">{caption}</span>
-        <span className={cn("block truncate text-subhead font-semibold", name ? "text-ink" : "text-ink-3")}>{name ?? tr("Кошелёк")}</span>
+        <span className={cn("block text-[13px] leading-tight [overflow-wrap:anywhere] font-semibold", name ? "text-ink" : "text-ink-3")}>{name ?? tr("Кошелёк")}</span>
       </span>
     </motion.button>
   );
@@ -847,7 +847,7 @@ function CategoryTile({ caption, category, onClick, ctl }: { caption: string; ca
       {category ? <IconChip name={category.icon} color={category.color} size={34} /> : <span className="grid h-[34px] w-[34px] shrink-0 place-items-center rounded-[12px] border border-dashed border-ink-4 text-ink-3"><LayoutGrid size={16} /></span>}
       <span className="min-w-0 flex-1">
         <span className="block text-caption text-ink-3">{caption}</span>
-        <span className={cn("block truncate text-subhead font-semibold", category ? "text-ink" : "text-ink-3")}>{category?.name ?? tr("Категория")}</span>
+        <span className={cn("block text-[13px] leading-tight [overflow-wrap:anywhere] font-semibold", category ? "text-ink" : "text-ink-3")}>{category?.name ?? tr("Категория")}</span>
       </span>
     </motion.button>
   );
