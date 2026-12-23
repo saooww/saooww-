@@ -104,7 +104,9 @@ test("путь пользователя: счёт → доход → расхо�
   await page.getByRole("tab", { name: "Деньги" }).click();
   await onView(page).getByRole("tab", { name: "Аналитика" }).click();
   await expect(onView(page).getByRole("img", { name: "Распределение по категориям" }).locator("..")).toContainText("1 000");
-  await expect(onView(page)).toContainText("100 тыс");
+  await expect(onView(page).locator(".fin-summary-tile > div:nth-child(2)")).toHaveText([
+    "100 000 ₽", "1 000 ₽", "+99 000 ₽"
+  ]);
 
   // forecast starts from what is on the accounts
   await page.getByRole("tab", { name: "Главная" }).click();
