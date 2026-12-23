@@ -32,7 +32,7 @@ async function settle(page: Page) {
 
 async function shot(page: Page, name: string) {
   await settle(page);
-  await expect(page).toHaveScreenshot(`${name}.png`);
+  await expect.soft(page).toHaveScreenshot(`${name}.png`);
 }
 
 test("главная", async ({ page }) => {
