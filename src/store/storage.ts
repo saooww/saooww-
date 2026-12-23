@@ -199,6 +199,10 @@ let lastWriting: Promise<unknown> = Promise.resolve();
 let seq = 0;
 /** Sequence number of the write that a rescue copy (below) stands in for; 0 — none */
 let rescueSeq = 0;
+// Starting an IndexedDB transaction is not a commit. If the page reloads
+// between those two events, keep its already-serialized value available.
+let inFlight: { name: string; json: string; seq: number } | null = null;
+let rescueJSON: string | null = null;
 
 /** Where changes not yet in IndexedDB are kept when the page is going away. */
 const rescueKey = (name: string) => `${name}-unsaved`;
@@ -213,12 +217,18 @@ function writePending(): Promise<unknown> {
   pending = null;
   lastWrite = Date.now();
   const mySeq = ++seq;
-  lastWriting = Promise.resolve(appStorage.setItem(name, JSON.stringify(value))).then(() => {
-    // Only discard the rescue copy if the database/storage write actually succeeded.
-    if (rescueSeq && mySeq >= rescueSeq && storageHealthy()) {
+  const json = JSON.stringify(value);
+  inFlight = { name, json, seq: mySeq };
+  lastWriting = Promise.resolve(appStorage.setItem(name, json)).then(() => {
+    if (!storageHealthy() || inFlight?.seq !== mySeq) return;
+    inFlight = null;
+    if (rescueSeq && mySeq >= rescueSeq) {
       rescueSeq = 0;
+      const saved = rescueJSON;
+      rescueJSON = null;
       try {
-        localStorage.removeItem(rescueKey(name));
+        // A different tab might have left a more recent copy.
+        if (saved && lsGet(rescueKey(name)) === saved) localStorage.removeItem(rescueKey(name));
       } catch {
         /* ignore */
       }
@@ -232,11 +242,13 @@ function writePending(): Promise<unknown> {
  * an IndexedDB write may not finish in time, so the changes are also put in
  * localStorage, synchronously. The next launch prefers that copy.
  */
-function rescuePending() {
-  if (!pending) return;
+export function rescuePending() {
+  const latest = pending ? { name: pending.name, json: JSON.stringify(pending.value), seq: seq + 1 } : inFlight;
+  if (!latest || latest.seq === rescueSeq) return;
   try {
-    localStorage.setItem(rescueKey(pending.name), JSON.stringify(pending.value));
-    rescueSeq = seq + 1;
+    localStorage.setItem(rescueKey(latest.name), latest.json);
+    rescueSeq = latest.seq;
+    rescueJSON = latest.json;
   } catch {
     /* no room — the IndexedDB write below still tries */
   }
@@ -264,6 +276,7 @@ export function persistStorage<S>(): PersistStorage<S> {
           foundStored = true;
           pending = { name, value: value as StorageValue<unknown> };
           rescueSeq = seq + 1;
+          rescueJSON = rescued;
           void writePending();
           return value;
         } catch {
@@ -291,6 +304,8 @@ export function persistStorage<S>(): PersistStorage<S> {
         timer = null;
       }
       pending = null;
+      inFlight = null;
+      rescueJSON = null;
       rescueSeq = 0;
       try {
         localStorage.removeItem(rescueKey(name));
