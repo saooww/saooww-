@@ -5,7 +5,7 @@ test("облёт сохраняет выбранный счёт, быстрый 
   await page.goto("/");
   await page.getByRole("button", { name: "Посмотреть на примере" }).click();
   const hero = page.locator(".nf-head");
-  await expect(hero.locator(".nf-view canvas")).toBeVisible();
+  await expect(page.locator(".nf-view canvas")).toBeVisible();
   const button = hero.locator(".nf-dots button").nth(1);
   const title = await button.getAttribute("aria-label");
   expect(title).toBeTruthy();
@@ -29,8 +29,8 @@ test("при уменьшении движения обложка статичн
   await page.goto("/");
   await page.getByRole("button", { name: "Посмотреть на примере" }).click();
   const hero = page.locator(".nf-head");
-  await expect(hero.locator(".nf-view")).toHaveAttribute("data-mode", "frames");
-  await expect(hero.locator(".nf-view canvas")).toHaveCSS("opacity", "1");
+  await expect(page.locator(".nf-view")).toHaveAttribute("data-mode", "frames");
+  await expect(page.locator(".nf-view canvas")).toHaveCSS("opacity", "1");
   await expect(hero.locator(".nf-tour")).toHaveCount(0);
   await hero.getByRole("button", { name: "Скрыть баланс" }).click();
   await hero.locator(".nf-dots button").first().press("ArrowLeft");

@@ -102,10 +102,10 @@ export function Sheet({ title, left, right, children, footer, ariaLabel, tone, t
         )}
         style={{ bottom: "var(--kb)", maxHeight: "calc(100dvh - var(--safe-top) - 12px - var(--kb))" }}
         transformTemplate={gpu}
-        initial={animated ? { y: "100%" } : false}
+        initial={animated ? { y: "32%", opacity: 0 } : false}
         animate={{ y: 0, scale: !animated || depth === 0 ? 1 : 1 - 0.04 * depth, opacity: depth > 1 ? 0 : 1 }}
-        exit={animated ? { y: "100%", transition: { duration: 0.22, ease: ease.inOut } } : { opacity: 0, transition: { duration: 0 } }}
-        transition={{ duration: animated ? 0.34 : 0, ease: ease.out }}
+        exit={animated ? { y: "26%", opacity: 0, transition: { duration: 0.21, ease: ease.inOut } } : { opacity: 0, transition: { duration: 0 } }}
+        transition={{ duration: animated ? 0.4 : 0, ease: ease.out }}
         drag={dismissible ? "y" : false}
         dragControls={controls}
         dragListener={false}

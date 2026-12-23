@@ -36,8 +36,7 @@ export function WalletsScreen() {
   const [showArchive, setShowArchive] = useState(false);
 
   return (
-    <Screen title={tr("Деньги")} className="optics-view fin-view" header={<MoneyHeader current="wallets" actions={<IconButton icon={Plus} label={tr("Новый кошелёк")} onClick={() => nav.sheet("wallet")} />} />}>
-      <TotalBlock />
+    <Screen title={tr("Деньги")} className="optics-view fin-view" header={<MoneyHeader current="wallets" />} actions={<IconButton icon={Plus} label={tr("Новый кошелёк")} onClick={() => nav.sheet("wallet")} />}>
 
       {live.length === 0 ? (
         <EmptyState icon={WalletCards} title={tr("Нет кошельков")} text={tr("Добавьте карту, наличные или накопительный счёт.")} action={<Button size="md" icon={Plus} onClick={() => nav.sheet("wallet")}>{tr("Добавить кошелёк")}</Button>} />
@@ -45,6 +44,7 @@ export function WalletsScreen() {
         <CardPager wallets={live} base={base} hidden={hidden} />
       )}
 
+      <TotalBlock />
       <Overview />
       <Cushion />
 

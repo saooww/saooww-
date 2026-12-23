@@ -1,5 +1,4 @@
-import { FinanceKicker } from "../../ui/FinanceOptics";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ChartColumn, ChevronDown, ChevronLeft, ChevronRight, Sparkles } from "../../ui/glyphs";
 import { cn } from "../../lib/cn";
@@ -33,7 +32,6 @@ const PERIODS: Array<{ value: Period; label: string }> = [
 ];
 
 const PREV_GEN: Record<Period, string> = { week: tr("прошлой недели"), month: tr("прошлого месяца"), quarter: tr("прошлого квартала"), year: tr("прошлого года") };
-const PREV_LABEL_SHORT: Record<Period, string> = { week: tr("прошлой неделе"), month: tr("прошлому месяцу"), quarter: tr("прошлому кварталу"), year: tr("прошлому году") };
 const PREV_LABEL: Record<Period, string> = { week: tr("прошлой неделе"), month: tr("прошлом месяце"), quarter: tr("прошлом квартале"), year: tr("прошлом году") };
 
 const VIEWS: Array<{ value: "overview" | "categories" | "trends"; label: string }> = [
@@ -74,7 +72,7 @@ export function AnalyticsScreen() {
   const buckets = useMemo(() => bucketsFor(range), [range]);
   const series = useMemo(() => bucketSeries(entries, buckets, metric), [entries, buckets, metric]);
   const rows = useMemo(() => categoryRows(stats.expenseByCategory, prev.expenseByCategory, cats), [stats, prev, cats]);
-  const slices = useMemo(() => donutSlices(rows), [rows]);
+  const slices = useMemo(() => donutSlices(rows, 4), [rows]);
   const capital = useMemo(() => {
     const to = range.to < today ? range.to : today;
     return range.from > today ? [] : capitalSeries(data, balances, range.from, to, capMode);
@@ -114,6 +112,17 @@ export function AnalyticsScreen() {
   const avgLine = metric === "expense" && (period === "week" || period === "month") ? avgDaily : undefined;
 
   const selectedSlice = slice ? slices.find((s) => s.id === slice) : null;
+  const viewsRef = useRef<HTMLDivElement>(null);
+  const showCategories = () => {
+    setView("categories");
+    viewsRef.current?.scrollIntoView({ block: "start", behavior: animated ? "smooth" : "auto" });
+  };
+  const openExpenses = (id?: string) => {
+    const ui = useUI.getState();
+    ui.setTxFilter({ kind: "expense", period: "custom", from: range.from, to: range.to, categoryId: id }, true);
+    ui.popToRoot("transactions");
+    ui.setTab("transactions");
+  };
   const capShown = capScrub !== null ? capital[capScrub] : null;
   const capDelta = capital.length ? capital[capital.length - 1].value - capital[0].value : 0;
 
@@ -155,26 +164,38 @@ export function AnalyticsScreen() {
         <EmptyState icon={ChartColumn} title={tr("Пока нечего анализировать")} text={tr("Добавьте несколько доходов и расходов — графики построятся автоматически.")} />
       ) : (
         <>
-          {/* the period's spending as one glowing ring, the total in the middle */}
-          <section className="signature-panel fin-rim fin-analytic-ring mx-4 mt-3">
-            <FinanceKicker icon="analytics">{tr("Расходы")}</FinanceKicker>
-            <div className="fin-donut">
-            <Donut slices={slices.map((s) => ({ id: s.id, value: s.amount, color: s.color }))} selected={slice} onSelect={setSlice} animKey={animKey} size={228} thickness={16}>
-              <div className="max-w-[159px]">
-                <div className="truncate text-footnote font-medium text-ink-2">{selectedSlice ? selectedSlice.name : tr("Потрачено")}</div>
-                <AnimatedMoney value={selectedSlice ? selectedSlice.amount : stats.expense} currency={base} variant="hero" className="fin-money-display mt-0.5 block text-[clamp(22px,6.45vw,30px)] leading-tight" duration={0.45} />
-                {selectedSlice ? (
-                  <div className="mt-1.5 text-footnote text-ink-3 tnum">{formatPercent(selectedSlice.share)}</div>
-                ) : (
-                  expChange !== null && (prev.expense > 0) && (
-                    <div className={cn("mt-1.5 text-footnote font-medium tnum", expChange <= 0 ? "text-positive" : "text-warning")}>
-                      {expChange >= 0 ? "↑" : "↓"} {formatPercent(Math.abs(expChange))} {tr("к")} {PREV_LABEL_SHORT[period]}
-                    </div>
-                  )
-                )}
-              </div>
-            </Donut>
+          <section className="nf-analysis mx-5" aria-label={tr("Куда ушло")}>
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h2 className="text-title-3 font-semibold">{tr("Расходы")}</h2>
+              {rows.length > 0 && <button type="button" className="min-h-11 text-subhead text-ink-2" onClick={showCategories}>{tr("Все категории")} ›</button>}
             </div>
+            {slices.length ? <div className="nf-breakdown">
+              <div className="fin-donut">
+                <Donut slices={slices.map(s => ({ id: s.id, value: s.amount, color: s.color }))} selected={selectedSlice?.id ?? null} onSelect={setSlice} animKey={animKey} size={146} thickness={12}>
+                  <div className="max-w-[108px] text-center">
+                    <div className="text-caption text-ink-2">{selectedSlice ? formatPercent(selectedSlice.share) : tr("Потрачено")}</div>
+                    <Money value={selectedSlice ? selectedSlice.amount : stats.expense} currency={base} privacy className="block !whitespace-normal break-words text-callout font-semibold" />
+                  </div>
+                </Donut>
+              </div>
+              <div className="min-w-0">
+                {slices.map(s => (
+                  <button type="button" key={s.id} aria-pressed={selectedSlice?.id === s.id} className="nf-legend"
+                    onClick={() => setSlice(selectedSlice?.id === s.id ? null : s.id)}>
+                    <span className="mt-1.5 h-2 w-2 rounded-full" style={{ background: s.color }} />
+                    <span className="min-w-0">
+                      <span className="block break-words text-footnote">{s.name}</span>
+                      <Money value={s.amount} currency={base} privacy className="!whitespace-normal break-words text-footnote font-semibold" />
+                    </span>
+                    <span className="num text-caption text-ink-2">{formatPercent(s.share)}</span>
+                  </button>
+                ))}
+              </div>
+            </div> : <div className="py-5 text-ink-2">{tr("Нет расходов")}</div>}
+            {slices.length > 0 && <button type="button" className="nf-drill" onClick={() => selectedSlice?.id === "__rest" ? showCategories() : openExpenses(selectedSlice?.id)}>
+              <span>{selectedSlice ? selectedSlice.name : tr("Все расходы")}</span>
+              <span className="ml-auto">{selectedSlice?.id === "__rest" ? tr("Категории") : tr("Операции")}</span><ChevronRight size={15} />
+            </button>}
           </section>
 
           {/* Summary */}
@@ -187,37 +208,6 @@ export function AnalyticsScreen() {
           {skipped > 0 && (
             <button type="button" onClick={() => nav.push("currencies")} className="mt-2 px-5 text-left text-footnote text-warning">
               {pluralN(skipped, ["операция не учтена", "операции не учтены", "операций не учтено"])}{" "}{tr("— нет курса валюты →")}</button>
-          )}
-
-          {/* where the money went */}
-          {rows.length > 0 && (
-            <section className="mt-7">
-              <div className="flex items-baseline justify-between px-5 pb-2.5">
-                <h2 className="text-title-3 font-semibold">{tr("Куда ушло")}</h2>
-                {rows.length > 5 && (
-                  <button type="button" onClick={() => setView("categories")} className="text-subhead text-ink-2 active:opacity-60">{tr("Все категории")} ›</button>
-                )}
-              </div>
-              <div className="panel mx-4 overflow-hidden rounded-[22px] [&>*+*]:hairline-t">
-                {rows.slice(0, 5).map((r) => {
-                  const inRing = slices.some((s) => s.id === r.id);
-                  const share = stats.expense ? r.amount / stats.expense : 0;
-                  return (
-                    <button
-                      key={r.id}
-                      type="button"
-                      onClick={() => setSlice(slice === r.id ? null : inRing ? r.id : "__rest")}
-                      className={cn("flex w-full items-center gap-3 px-4 py-3 text-left transition-opacity", slice && slice !== r.id && !(slice === "__rest" && !inRing) && "opacity-45")}
-                    >
-                      <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: inRing ? r.color : "var(--chart-muted)", boxShadow: inRing ? `0 0 10px ${r.color}` : undefined }} />
-                      <span className="min-w-0 flex-1 truncate text-callout">{r.name}</span>
-                      <span className="text-footnote text-ink-3 tnum">{formatPercent(share)}</span>
-                      <Money value={r.amount} currency={base} className="w-[92px] text-right text-callout font-semibold" />
-                    </button>
-                  );
-                })}
-              </div>
-            </section>
           )}
 
           {period === "month" && hab.expenseCount >= 5 && (
@@ -240,7 +230,7 @@ export function AnalyticsScreen() {
           </div>
 
           {/* Three short views instead of one endless scroll */}
-          <div className="mt-8 px-4">
+          <div className="mt-8 px-4" ref={viewsRef}>
             <Segmented options={VIEWS} value={view} onChange={setView} size="sm" />
           </div>
 
@@ -372,8 +362,8 @@ export function AnalyticsScreen() {
                       <button
                         key={r.id}
                         type="button"
-                        onClick={() => setSlice(slice === r.id ? null : slices.some((s) => s.id === r.id) ? r.id : "__rest")}
-                        className={cn("flex items-center gap-3 rounded-sm py-2 text-left transition-opacity", slice && slice !== r.id && !(slice === "__rest" && !slices.some((s) => s.id === r.id)) && "opacity-45")}
+                        onClick={() => openExpenses(r.id)}
+                        className="flex min-h-11 items-center gap-3 rounded-sm py-2 text-left"
                       >
                         <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: slices.some((s) => s.id === r.id) ? r.color : "var(--chart-muted)" }} />
                         <NamedIcon name={r.icon} size={17} strokeWidth={1.9} className="shrink-0 text-ink-2" />

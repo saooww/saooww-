@@ -70,7 +70,7 @@ export function TransactionsScreen() {
       if (to && day > to) return false;
       if (filter.kind !== "all" && t.kind !== filter.kind) return false;
       if (filter.walletId && t.walletId !== filter.walletId && t.toWalletId !== filter.walletId) return false;
-      if (filter.categoryId && t.categoryId !== filter.categoryId) return false;
+      if (filter.categoryId && (t.categoryId ?? "none") !== filter.categoryId) return false;
       if (q) {
         const hay = [t.note ?? "", t.categoryId ? catName.get(t.categoryId) ?? "" : "", t.walletId ? wName.get(t.walletId) ?? "" : "", t.toWalletId ? wName.get(t.toWalletId) ?? "" : "", t.tags.map((x) => `#${x}`).join(" ")]
           .join(" ")
@@ -103,7 +103,10 @@ export function TransactionsScreen() {
     return { income, expense };
   }, [filtered, wallets, settings]);
 
-  useEffect(() => setLimit(PAGE), [filter]);
+  useEffect(() => {
+    setLimit(PAGE);
+    if (filter.period === "custom" && filter.kind === "expense" && !filter.query) scrollRef.current?.scrollTo({ top: 0 });
+  }, [filter]);
 
   useEffect(() => {
     const el = sentinel.current;
@@ -137,7 +140,7 @@ export function TransactionsScreen() {
     }, 0);
 
   const active = filter.period !== "all" || filter.kind !== "all" || !!filter.walletId || !!filter.categoryId || filter.sort !== "date-desc";
-  const cat = filter.categoryId ? categories.find((c) => c.id === filter.categoryId) : undefined;
+  const cat = filter.categoryId === "none" ? {name: tr("Без категории")} : filter.categoryId ? categories.find((c) => c.id === filter.categoryId) : undefined;
   const wal = filter.walletId ? wallets.find((w) => w.id === filter.walletId) : undefined;
 
   const remove = (t: Transaction) => undoable(tr("Операция удалена"), () => useData.getState().deleteTransaction(t.id));
@@ -162,21 +165,15 @@ export function TransactionsScreen() {
   return (
     <Screen
       title={tr("Деньги")}
-      header={
-        <MoneyHeader
-          current="transactions"
-          actions={
-            <>
-              <IconButton icon={Search} label={tr("Поиск")} onClick={() => setSearching((v) => !v)} />
-              <IconButton icon={Plus} label={tr("Новая операция")} onClick={() => nav.sheet("composer", { kind: "expense" })} />
-            </>
-          }
-        />
-      }
+      header={<MoneyHeader current="transactions" />}
+      actions={<>
+        <IconButton icon={Search} label={tr("Поиск")} onClick={() => setSearching((v) => !v)} />
+        <IconButton icon={Plus} label={tr("Новая операция")} onClick={() => nav.sheet("composer", { kind: "expense" })} />
+      </>}
       className="optics-view fin-view"
       scrollRef={scrollRef}
     >
-      <MonthSpend />
+      {!active && !filter.query && <MonthSpend />}
       {(searching || filter.query) && (
       <div className="mt-4 px-4">
         <label className="flex h-11 items-center gap-2 rounded-full tile px-4">

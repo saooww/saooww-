@@ -1,0 +1,76 @@
+// Run after npm run build. A fresh, synthetic Playwright profile only.
+// Capture the actual Vite production app with its own clock, renderer and CSS.
+import { preview } from "vite";
+import { chromium } from "@playwright/test";
+import { mkdir } from "node:fs/promises";
+const dir = "nightfall-review";
+await mkdir(dir, {recursive:true});
+const server = await preview({ preview: { host: "127.0.0.1", port: 4191, strictPort:true } });
+const browser = await chromium.launch();
+const viewport = {width:402,height:874};
+const context = await browser.newContext({
+  viewport, deviceScaleFactor: 1.5, isMobile:true, hasTouch:true, locale:"ru-RU",
+  serviceWorkers:"block", recordVideo:{dir, size:viewport}
+});
+await context.route("**/*", route => new URL(route.request().url()).hostname === "127.0.0.1" ? route.continue() : route.abort());
+const page = await context.newPage();
+page.setDefaultTimeout(9000);
+const on = page.locator('[data-root-tab][aria-hidden=false]');
+const tab = name => page.getByRole("tab",{name,exact:true}).click();
+const click = name => on.getByText(name,{exact:true}).first().click();
+const back = () => on.getByRole("button",{name:"Назад",exact:true}).last().click();
+const hold = n => page.waitForTimeout(n);
+async function shot(name) {
+  await hold(900);
+  await page.screenshot({path:dir+"/"+name+".png"});
+  console.log("Captured",name);
+}
+try {
+  await page.clock.setFixedTime(new Date("2026-11-11T14:00:00+03:00"));
+  await page.goto("http://127.0.0.1:4191/");
+  await page.getByRole("button", { name: "Посмотреть на примере" }).click();
+  await page.locator(".nf-dots button").first().waitFor();
+  await page.evaluate(() => document.fonts.ready);
+  await hold(2000);
+  await shot("01-home");
+  const original = await page.locator(".nf-view canvas").elementHandle();
+  await page.locator(".nf-dots button").nth(1).click();
+  await hold(1750);
+  await page.locator(".nf-dots button").first().click();
+  await hold(1650);
+  await tab("Деньги"); await shot("02-wallets");
+  await tab("Операции"); await shot("03-ops");
+  await tab("Аналитика"); await shot("04-analytics");
+  await on.locator(".nf-legend").first().click(); await hold(760);
+  await on.locator(".nf-drill").click(); await shot("05-drill");
+  await tab("Дела"); await page.getByRole("button",{name:"Начать",exact:true}).click();
+  await shot("06-today");
+  for (const [label,id] of [["Неделя","week"],["Списки","lists"],["Заметки","notes"]]) {
+    await tab(label); await shot("07-"+id);
+  }
+  await tab("Профиль"); await shot("08-profile");
+  await tab("Главная"); await hold(1300);
+  if (!await original.evaluate(el=>el === document.querySelector(".nf-view canvas"))) throw Error("City remounted");
+  await page.getByRole("button",{name:"Создать",exact:true}).click();
+  await shot("09-menu");
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button",{name:"Расход",exact:true}).click();
+  await hold(750);
+  for (const key of "510") {
+    await dialog.getByRole("button",{name:key,exact:true}).click();
+    await hold(160);
+  }
+  await shot("10-expense");
+  await tab("Доход"); await shot("11-income");
+  await tab("Перевод"); await shot("12-transfer");
+  await page.keyboard.press("Escape"); await hold(550);
+  await tab("Профиль"); await hold(750);
+  for (const [label,id] of [["Цели","goals"],["Долги","debts"],["Бюджеты","budgets"],["Планы","plans"],["Подписки","recurring"],["Сон","sleep"],["Категории","categories"],["Настройки","settings"]]) {
+    await click(label); await shot("13-"+id);
+    await back(); await hold(500);
+  }
+} finally {
+  await context.close();
+  await browser.close();
+  server.httpServer.close();
+}

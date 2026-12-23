@@ -13,6 +13,7 @@ import { nav } from "../../store/ui";
 import { LifeScreen as Screen } from "../planner/LifeScreen";
 import { Avatar, Button, Group, IconButton, Row } from "../../ui/primitives";
 import { getLang, locale, tr } from "../../i18n/i18n";
+import { usePhone } from "../home/nightfall/City";
 import { ProgressPanel } from "./ProgressPanel";
 import { OpticalGlyph, type OpticalGlyphName } from "../../ui/OpticalGlyph";
 import { FoilMark } from "../planner/LifeScreen";
@@ -20,6 +21,7 @@ import { LogoWord } from "../../ui/Brand";
 
 
 export function MoreScreen() {
+  const mobile = usePhone();
   const data = useAppData();
   const { entries } = useLedger();
   const balances = useBalances();
@@ -60,7 +62,13 @@ export function MoreScreen() {
 
   return (
     <Screen title={tr("Профиль")} large actions={<IconButton icon={Search} label={tr("Поиск")} onClick={() => nav.sheet("search")} />}>
-      {/* who you are, and the way into the app's look and settings */}
+      {mobile ? (
+        <button type="button" className="nf-banner block w-full text-left" aria-label={tr("Настройки и профиль")} onClick={() => nav.push("settings")}>
+          <div className="text-footnote">{tr("Профиль")}</div>
+          <div className="nf-title mt-2 font-display">{name || tr("Ваш профиль")}</div>
+          <div className="mt-3 flex items-center gap-2 text-footnote"><Settings size={16} />{since ? tr("В Ardessa с {0}", since) : tr("Имя, оформление, данные")}</div>
+        </button>
+      ) : (
       <button type="button" className="af-life-pass" onClick={() => nav.push("settings")} aria-label={tr("Настройки и профиль")}>
         <FoilMark />
         <div className="relative flex min-h-[180px] flex-col p-5">
@@ -78,17 +86,8 @@ export function MoreScreen() {
         </div>
       </button>
 
-      <ProgressPanel />
-
-      {demo && (
-        <div className="mx-4 mt-5 rounded-lg border border-line-strong px-4 py-3.5">
-          <div className="flex items-center gap-2 text-subhead font-semibold">
-            <FlaskConical size={16} className="text-accent-ink" />{tr("Демонстрационные данные")}</div>
-          <p className="mt-1 text-footnote text-ink-2">{tr("Всё уже работает — попробуйте. Когда будете готовы, начните с чистого листа.")}</p>
-          <Button size="sm" variant="secondary" className="mt-3" onClick={() => nav.push("data")}>{tr("Начать со своих данных")}</Button>
-        </div>
       )}
-
+      <div className="nf-content">
       <div className="mt-5 flex flex-col gap-5">
         <div className="af-life-deck grid grid-cols-2 gap-2.5 px-4">
           {[
@@ -96,7 +95,7 @@ export function MoreScreen() {
             {
               glyph: "debt", hue: "amber",
               title: tr("Долги"),
-              sub: s.debtCount ? [s.owedToMe ? tr("вам {0}", formatMoney(s.owedToMe, { currency: data.settings.baseCurrency })) : "", s.iOwe ? tr("вы {0}", formatMoney(s.iOwe, { currency: data.settings.baseCurrency })) : ""].filter(Boolean).join(" · ") : tr("Кто кому и сколько"),
+              sub: s.debtCount ? data.settings.hideAmounts ? "••••" : [s.owedToMe ? tr("вам {0}", formatMoney(s.owedToMe, { currency: data.settings.baseCurrency })) : "", s.iOwe ? tr("вы {0}", formatMoney(s.iOwe, { currency: data.settings.baseCurrency })) : ""].filter(Boolean).join(" · ") : tr("Кто кому и сколько"),
               tone: "",
               go: () => nav.push("debts")
             },
@@ -108,7 +107,7 @@ export function MoreScreen() {
               go: () => nav.push("budgets")
             },
             { glyph: null, hue: "violet", title: tr("Сон"), sub: sleepSub, tone: "", go: () => nav.push("sleep") },
-            { glyph: "recurring", hue: "violet", title: tr("Подписки"), sub: s.subs ? tr("{0} в месяц", formatMoney(s.monthly, { currency: data.settings.baseCurrency })) : tr("Регулярные списания"), tone: "", go: () => nav.push("subscriptions") },
+            { glyph: "recurring", hue: "violet", title: tr("Подписки"), sub: s.subs ? data.settings.hideAmounts ? "••••" : tr("{0} в месяц", formatMoney(s.monthly, { currency: data.settings.baseCurrency })) : tr("Регулярные списания"), tone: "", go: () => nav.push("subscriptions") },
             { glyph: "forecast", hue: "indigo", title: tr("Планы"), sub: s.plans ? pluralN(s.plans, ["операция", "операции", "операций"]) : tr("Покупки и прогноз"), tone: "", go: () => nav.push("plans") },
             { glyph: "categories", hue: "amber", title: tr("Категории"), sub: tr("{0} штук", data.categories.filter((c) => !c.archived).length), tone: "", go: () => nav.push("categories") }
           ].map((t) => (
@@ -128,6 +127,18 @@ export function MoreScreen() {
           <Row icon={Palette} title={tr("Оформление")} subtitle={tr("Темы, свой цвет, шрифт цифр")} chevron onClick={() => nav.push("settings")} />
           <Row icon={Settings} title={tr("Настройки")} chevron onClick={() => nav.push("settings")} />
         </Group>
+      </div>
+      <ProgressPanel />
+
+      {demo && (
+        <div className="mx-4 mt-5 rounded-lg border border-line-strong px-4 py-3.5">
+          <div className="flex items-center gap-2 text-subhead font-semibold">
+            <FlaskConical size={16} className="text-accent-ink" />{tr("Демонстрационные данные")}</div>
+          <p className="mt-1 text-footnote text-ink-2">{tr("Всё уже работает — попробуйте. Когда будете готовы, начните с чистого листа.")}</p>
+          <Button size="sm" variant="secondary" className="mt-3" onClick={() => nav.push("data")}>{tr("Начать со своих данных")}</Button>
+        </div>
+      )}
+
       </div>
     </Screen>
   );

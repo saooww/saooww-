@@ -137,3 +137,157 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .nf-world::before, .nf-view::after { animation:none; }
 }
+
+/* A stationary horizon and a moving foreground. Only the scroll surface is
+   masked, so the controls can never be covered by the floating dock. */
+.nf-stage {
+  position:absolute; inset:0 0 auto; height:calc(var(--safe-top) + clamp(288px,80vw,393px) + 72px);
+  pointer-events:none; overflow:hidden; isolation:isolate;
+}
+.nf-stage .nf-world { z-index:0; overflow:hidden; }
+.nf-stage:not([data-scene=home]) .nf-world { bottom: 21%; }
+.nf-stage:not([data-scene=home]) .nf-view { transform: translate3d(0,-4%,0) scale(.96); transform-origin:right; }
+.nf-stage:not([data-scene=home]) .nf-world::after {
+  background: linear-gradient(90deg, #040810bc,transparent 77%), linear-gradient(transparent 62%, #050710cd);
+}
+.nf-stage .nf-world { mask-image:linear-gradient(black 68%,transparent); }
+.nf-banner {
+  margin: 0; min-height:clamp(174px,52vw,238px); padding:22px 5% 30px;
+  color:#f8faff; text-shadow:0 1px 14px #000b; overflow-wrap:anywhere;
+}
+.nf-banner > * { max-width:69%; }
+.nf-title { font-size:clamp(29px,9vw,42px); letter-spacing:-.043em; line-height:1.12; color:white; }
+.nf-tools { --ink:#fff; --ink-2:#e7edf9; color:white; }
+.nf-tools .horizon-tools button { background:transparent; color:white; box-shadow:none; width:44px; height:44px; }
+.nf-switch {
+  position:sticky; top:calc(var(--safe-top) + 52px); z-index:9; padding:0 4%;
+  background:color-mix(in srgb,var(--bg) 78%,transparent);
+  backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
+  box-shadow:inset 0 -1px var(--line); margin-bottom:16px;
+}
+.nf-switch .horizon-segment { background:none; box-shadow:none; padding-block:0; }
+.nf-switch .horizon-segment button, .nf-switch .fin-money-tabs button {
+  min-height:46px; font-size:clamp(12px,calc(3.55vw * var(--text-scale)),16px);
+  padding-inline:2px; color:var(--ink-2); white-space:normal; overflow-wrap:anywhere;
+}
+.nf-switch .horizon-segment button[aria-selected=true] {color:var(--ink);}
+.nf-switch .horizon-segment .optics-segment-thumb {
+  top:auto; bottom:0; height:2px; background:var(--accent-ink)!important;
+  box-shadow:0 -4px 19px var(--accent)!important; scale:.76 1;
+}
+.nf-switch .fin-money-tabs { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.nf-switch .fin-money-tabs .fin-pill {box-shadow:0 -3px 14px color-mix(in srgb,var(--accent) 70%,transparent);}
+.nf-nav .horizon-glider {height:100%; overflow:hidden; border-radius:19px;}
+.nf-nav .horizon-glider::before {
+  content:""; position:absolute; inset:0;
+  background:radial-gradient(ellipse at 50% -5%,color-mix(in srgb,var(--accent) 29%,transparent),transparent 72%);
+}
+.nf-nav .horizon-glider::after {width:48%; border-radius:100%; height:3px;}
+[data-theme=dark] .nf-nav .horizon-dock.glass {
+  background:linear-gradient(130deg,#ffffff06,transparent),color-mix(in srgb,var(--bg) 78%,transparent);
+  box-shadow:inset 0 1px #edf5ff30,inset 0 0 0 1px #dce5ff0f,0 6px 16px #0003;
+}
+.nf-nav .horizon-create {border-radius:42%; box-shadow:inset 0 1px 1px #fff6,0 5px 25px color-mix(in srgb,var(--accent) 23%,transparent);}
+@media (max-width:1023px) {
+  body {--tabbar-h:62px;}
+  body .nf-head { background:transparent; }
+  .nf-swipe { padding-top:calc(var(--safe-top) + 63px); }
+  [data-theme=dark] .app-main::before {
+    content:""; position:absolute; pointer-events:none; inset:20% -8% -10%;
+    background:linear-gradient(170deg,transparent 15%,#07091540 71%,#040710ad), var(--hz-sky) 70% 73% / cover;
+    filter:blur(32px) saturate(1.7); opacity:.5; transform:rotate(180deg);
+  }
+  .nf-scroll { bottom:var(--tabbar-space); scroll-padding:calc(var(--safe-top) + 108px) 0 24px; }
+  .nf-root > .nf-scroll {padding-bottom:36px!important;}
+  .nf-root .blur-bar {background:var(--hz-night)!important;}
+  .nf-root .af-life-deck {gap:0 15px;}
+  body .nf-root .af-life .af-life-module {
+    display:grid; grid-template-columns:30px minmax(0,1fr); align-items:center;
+    padding:12px 0; min-height:76px; gap:9px; border-radius:0; box-shadow:none;
+    border-bottom:1px solid var(--line); background:transparent;
+  }
+  .nf-root .af-life-module .af-life-module-icon {width:30px;height:30px;}
+  .nf-root .af-life-module-icon svg {width:18px;height:18px;}
+  .nf-root .af-life-module .text-callout {font-size:calc(14px * var(--text-scale));font-weight:600;overflow-wrap:anywhere;}
+  .nf-root .af-life-deck .af-life-module:first-child {
+    grid-column:1/-1; background:linear-gradient(110deg,#110d18e8,#51091b8a),var(--hz-sky) right 68%/cover;
+    color:white; padding:18px; border-radius:20px; min-height:94px; margin-bottom:6px; --ink-2:#e7e5ef;
+  }
+  .nf-root .af-life-deck .af-life-module:first-child::after { display:none; }
+  body .nf-root .af-life .af-life-calendar.panel { background:transparent; box-shadow:none; color:inherit; --ink:inherit; --ink-2:inherit; --ink-3:inherit; }
+  body .nf-root .af-life .af-life-folio {padding:0; background:none; box-shadow:none; border-radius:0;}
+  .nf-root .af-life-folio > div:has(.af-life-dial) {display:none;}
+  .nf-root .af-life-folio button {min-height:44px;}
+  .nf-root .af-life-folio > div:last-child {margin:0;flex-wrap:wrap;}
+  .nf-root .af-life-folio button {flex-grow:1;justify-content:center;}
+  [data-theme=light] .nf-stage {background:var(--hz-night);mask-image:linear-gradient(black 84%,transparent 99%);}
+  [data-theme=light] .nf-stage:not([data-scene=home]) {mask-image:linear-gradient(black 55%,transparent 76%);}
+  [data-theme=light] .nf-banner {background:linear-gradient(#05081822 25%,#05081870 80%,transparent);}
+}
+@media (max-width:365px) {
+  .nf-root .af-life-deck {grid-template-columns:1fr;}
+  .nf-tools [role=img] {max-width:42%;}
+}
+@media (prefers-reduced-motion:no-preference) {
+  [data-motion=on] .nf-stage .nf-view {transition:transform .75s var(--hz-curve);}
+  [data-motion=on] .nf-stage .nf-world {transition:bottom .65s var(--hz-curve);}
+  [data-motion=on] [data-root-tab][aria-hidden=false] :is(.nf-content,.nf-summary,.nf-recent,.nf-actions) {
+    animation:nf-arrive .54s .035s var(--hz-curve) backwards;
+  }
+  [data-motion=on] [data-root-tab][aria-hidden=false] :is(.nf-banner,.nf-swipe) {animation:nf-focus .46s var(--hz-curve) backwards;}
+  [data-motion=on] [data-root-tab][aria-hidden=false] .nf-recent {animation-delay:.105s;}
+}
+@keyframes nf-arrive { from { opacity:0; translate:var(--travel,22px) 21px; } to {opacity:1;translate:0 0;} }
+@keyframes nf-focus { from { opacity:.15; translate:var(--travel,22px) 0; } to {opacity:1;translate:0 0;} }
+
+
+/* The chart and legend share their selection and a route to the ledger. */
+.nf-breakdown {display:grid; grid-template-columns:146px minmax(0,1fr); align-items:center; gap:5%; margin:4px 0 12px;}
+.nf-legend {display:flex; width:100%; align-items:flex-start; text-align:left; gap:7px; padding:6px 0; min-height:44px;}
+.nf-legend > span:last-child {margin-left:auto;}
+.nf-legend[aria-pressed=true] {color:var(--accent-ink);}
+.nf-drill {display:flex; align-items:center; width:100%; min-height:46px; gap:8px; border-block:1px solid var(--line); font-size:calc(14px * var(--text-scale)); font-weight:550; text-align:left;}
+.nf-drill > span:first-child {overflow-wrap:anywhere; min-width:0;}
+.nf-drill > span+span {color:var(--ink-2);}
+@media(max-width:365px) {
+  .nf-breakdown {gap:10px; grid-template-columns:146px minmax(0,1fr);}
+  .nf-legend > span:last-child {display:none;}
+}
+@media(max-width:360px) {
+  [data-text=xl] .nf-breakdown {display:block;}
+}
+[data-theme=dark] .sheet-surface.optics-sheet {
+  background:
+    radial-gradient(ellipse at 92% -12%,color-mix(in srgb,var(--optic,var(--accent)) 12%,transparent),transparent 54%),
+    linear-gradient(165deg,color-mix(in srgb,var(--surface-2) 85%,transparent),color-mix(in srgb,var(--bg) 97%,transparent) 62%);
+  box-shadow:inset 0 1px 0 #f1f8ff30,0 -10px 60px #0005;
+  backdrop-filter:blur(19px); -webkit-backdrop-filter:blur(19px);
+}
+body .nf-create .horizon-choices .optics-panel {
+  background:linear-gradient(155deg,color-mix(in srgb,var(--k) 12%,var(--surface)),color-mix(in srgb,var(--surface) 44%,transparent));
+  box-shadow:inset 0 1px 0 color-mix(in srgb,var(--k) 26%,var(--line)),inset 0 0 0 1px var(--line);
+}
+body .nf-create .horizon-choices .optics-badge,body .nf-create .panel.optics-group-material {background:transparent;box-shadow:none;}
+body .nf-create .optics-row-material {padding-inline:6px;min-height:51px!important;}
+body .nf-create .optics-chip-material {background:transparent;box-shadow:none;color:var(--ink-2);}
+body .optics-composer .optics-composer-well {position:relative; isolation:isolate; margin:4px 0; border-radius:0; overflow:visible; background:transparent;}
+[data-theme=dark] .nf-entry {
+  background:linear-gradient(180deg,var(--sheet-bg) 0%,transparent 23%,var(--sheet-bg) 43%),linear-gradient(90deg,#090b14c2,#0e111cb5 60%,#070b135c),var(--hz-sky) right 40% / cover;
+  background-size:100% 100%,100% 100%,100% auto; background-position:top,top,right 12%; background-repeat:no-repeat;
+}
+body .nf-entry .optics-composer-switch {
+  box-shadow:inset 0 -1px var(--line); background:transparent; border-radius:0;
+}
+.nf-entry .optics-composer-switch > span {top:auto;bottom:0;height:2px;box-shadow:none!important;}
+.nf-entry .optics-composer-switch [aria-selected=true] > * {color:var(--ink);}
+.nf-entry .optics-composer-switch button span {white-space:normal;overflow-wrap:anywhere;}
+.nf-entry .optics-composer-switch button {font-size:clamp(12px,3.55vw,16px);}
+body .nf-entry .horizon-pad button.text-ink {background:transparent;}
+body .nf-entry .horizon-pad button {box-shadow:none;font-weight:450;}
+body .nf-entry .horizon-pad button:nth-child(4n):not(.bg-accent-soft) {background:color-mix(in srgb,var(--ink) 4%,transparent);}
+body .nf-entry .horizon-pad button:active {background:var(--key-press);}
+body .nf-entry .optics-save {min-height:52px; border-radius:17px;}
+.nf-entry .nf-favorites {scroll-snap-type:x proximity; scroll-padding:16px; mask-image:linear-gradient(90deg,transparent,black 4%,black 95%,transparent);}
+.nf-entry .nf-favorites button {scroll-snap-align:start; font-size:calc(13px * var(--text-scale)); padding:4px 10px;}
+.nf-entry .nf-favorites button:not([aria-pressed=true]) {background:transparent;box-shadow:none;}
+body .nf-entry .optics-control {background:transparent;box-shadow:none;border-block:1px solid var(--line);border-radius:0;}
