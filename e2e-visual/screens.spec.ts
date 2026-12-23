@@ -99,6 +99,10 @@ test.describe("облёт", () => {
     await expect(hero.locator(".nf-view canvas")).toHaveCSS("opacity", "1");
     await page.evaluate(() => document.fonts.ready);
     await expect(hero.locator(".nf-dots button").first()).toHaveAttribute("aria-pressed", "true");
+    // The canvas mounts underneath the cold-start logo. Wait for the last
+    // home block to finish its entrance before capturing the full interface.
+    await expect(page.locator(".horizon-splash")).toHaveCount(0, { timeout: 15000 });
+    await expect(page.locator(".home-bento-blocks").locator("..")).toHaveCSS("opacity", "1", { timeout: 15000 });
     const mode = await hero.locator(".nf-view").getAttribute("data-mode");
     await page.screenshot({ path: info.outputPath(`14-orbit-${mode}.png`) });
   });
