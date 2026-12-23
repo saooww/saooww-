@@ -39,3 +39,24 @@ test("при уменьшении движения обложка статичн
   await expect(page.locator(".nf-summary")).not.toContainText(/\d+\s*₽/);
   await expect(page.locator(".nf-chart")).toHaveCount(0);
 });
+
+test("в аналитике у всех трёх сумм видны цифры и валюта на узком экране", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.route(/cbr-xml-daily/, r => r.abort());
+  await page.goto("/");
+  await page.getByRole("button", { name: "Посмотреть на примере" }).click();
+  await page.getByRole("tab", { name: "Деньги", exact: true }).click();
+  await page.getByRole("tab", { name: "Аналитика", exact: true }).click();
+  const tiles = page.locator('.app-canvas > [aria-hidden="false"] .fin-summary-tile')
+    .filter({ has: page.getByText(/^(Доходы|Расходы|Итог)$/) });
+  await expect(tiles).toHaveCount(3);
+  await page.evaluate(() => document.fonts.ready);
+  for (const width of [320, 375, 393, 402, 430, 768]) {
+    await page.setViewportSize({ width, height: 852 });
+    for (const tile of await tiles.all()) {
+      const amount = tile.locator(":scope > div").nth(1);
+      await expect(amount).toHaveText(/\d\s*₽$/);
+      expect(await amount.evaluate(el => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight)).toBe(true);
+    }
+  }
+});

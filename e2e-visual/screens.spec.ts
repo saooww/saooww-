@@ -84,3 +84,22 @@ test("создать и прогноз", async ({ page }) => {
   await page.mouse.click(box.x + box.width * 0.6, box.y + box.height / 2);
   await shot(page, "12-forecast-90-day-picked");
 });
+
+// The moving scene is unsuitable for a pixel baseline. Keep a demo frame for review.
+test.describe("облёт", () => {
+  test.use({ reducedMotion: "no-preference", deviceScaleFactor: 2, viewport: { width: 402, height: 874 } });
+
+  test("главная с кнопкой 360°", async ({ page }, info) => {
+    await page.clock.setFixedTime(NOW);
+    await page.route(/cbr-xml-daily/, r => r.abort());
+    await page.goto("/");
+    await page.getByRole("button", { name: "Посмотреть на примере" }).click();
+    const hero = page.locator(".nf-head");
+    await expect(hero.getByRole("button", { name: /360°/ })).toBeVisible();
+    await expect(hero.locator(".nf-view canvas")).toHaveCSS("opacity", "1");
+    await page.evaluate(() => document.fonts.ready);
+    await expect(hero.locator(".nf-dots button").first()).toHaveAttribute("aria-pressed", "true");
+    const mode = await hero.locator(".nf-view").getAttribute("data-mode");
+    await page.screenshot({ path: info.outputPath(`14-orbit-${mode}.png`) });
+  });
+});

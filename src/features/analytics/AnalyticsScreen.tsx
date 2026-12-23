@@ -178,10 +178,10 @@ export function AnalyticsScreen() {
           </section>
 
           {/* Summary */}
-          <div className="mt-5 grid grid-cols-2 gap-2 px-4 min-[390px]:grid-cols-3">
+          <div className="mt-5 grid grid-cols-2 gap-2 px-4 min-[600px]:grid-cols-3">
             <SummaryTile label={tr("Доходы")} value={stats.income} change={incChange} goodWhenUp currency={base} tone="positive" />
             <SummaryTile label={tr("Расходы")} value={stats.expense} change={expChange} currency={base} />
-            <SummaryTile label={tr("Итог")} value={stats.net} currency={base} signed className="col-span-2 min-[390px]:col-span-1" />
+            <SummaryTile label={tr("Итог")} value={stats.net} currency={base} signed className="col-span-2 flex flex-wrap items-baseline justify-between gap-x-3 min-[600px]:col-span-1 min-[600px]:block" />
           </div>
           {partialCompare && (prev.income > 0 || prev.expense > 0) && <div className="mt-2 px-5 text-caption text-ink-3">{tr("Проценты — к тем же дням")}{" "}{PREV_GEN[period]}</div>}
           {skipped > 0 && (
@@ -576,11 +576,10 @@ export function AnalyticsScreen() {
 function SummaryTile({ label, value, change, currency, goodWhenUp, signed, tone, className }: { label: string; value: number; change?: number | null; currency: string; goodWhenUp?: boolean; signed?: boolean; tone?: "positive"; className?: string }) {
   const good = change == null ? null : goodWhenUp ? change >= 0 : change <= 0;
   return (
-    <div className={cn("fin-rim fin-quiet min-w-0 rounded-[17px] px-3 py-3", tone === "positive" ? "fin-tone-income" : "fin-ruby", className)}>
+    <div className={cn("fin-rim fin-quiet fin-summary-tile min-w-0 rounded-[17px] px-3 py-3", tone === "positive" ? "fin-tone-income" : "fin-ruby", className)}>
       <div className="text-caption font-medium text-ink-2">{label}</div>
-      <div className={cn("mt-0.5 truncate text-[15px] font-semibold tracking-[-0.01em] tnum", tone === "positive" && value > 0 && "text-positive", signed && value < 0 && "text-negative")}>
-        {signed && value > 0 ? "+" : ""}
-        {formatCompact(value, currency)}
+      <div className={cn("mt-0.5 min-w-0 [overflow-wrap:anywhere] text-[15px] font-semibold tracking-[-0.01em] tnum", tone === "positive" && value > 0 && "text-positive", signed && value < 0 && "text-negative")}>
+        {formatMoney(value, { currency, sign: signed ? "always" : "auto" })}
       </div>
       {change != null && (
         <div className={cn("mt-0.5 text-caption font-medium tnum", good ? "text-positive" : "text-warning")}>
