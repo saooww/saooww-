@@ -5,7 +5,7 @@ import { formatMoney } from "../../lib/money";
 import { goalInfo, goalSaved } from "../../lib/finance";
 import { useBalances, useEnvelopes, useToday } from "../../store/hooks";
 import { useData } from "../../store/store";
-import { nav } from "../../store/ui";
+import { nav, useUI } from "../../store/ui";
 import { Screen } from "../../nav/Screen";
 import { Wordmark } from "../../ui/Brand";
 import { Money } from "../../ui/Money";
@@ -14,6 +14,7 @@ import { Avatar, Group, IconButton, IconChip, ProgressBar, SectionHeader, Toggle
 import { Sheet } from "../../ui/Sheet";
 import type { HomeBlock } from "../../store/types";
 import { TxRow, usePresentCtx } from "../transactions/TxRow";
+import { useCardModels } from "./WalletCarousel";
 import { HomeHero } from "./HomeHero";
 import { IncomeCard } from "./Incomes";
 import { HomeFeed } from "./HomeCards";
@@ -57,10 +58,10 @@ function HomeBlocks() {
   const shown = (b: HomeBlock) => !hidden?.includes(b);
   return (
     <div className="home-bento-blocks">
+      {shown("recent") && <RecentOperations />}
       {shown("goal") && <PrimaryGoal />}
       {shown("today") && <HomeToday />}
       {shown("feed") && <HomeFeed />}
-      {shown("recent") && <RecentOperations />}
       <IncomeCard />
       <div className="home-bento-foot mt-8 flex justify-center">
         <button type="button" onClick={() => nav.sheet("homeLayout")} className="flex h-10 items-center gap-2 rounded-full px-4 text-footnote font-medium text-ink-2 active:bg-surface-press">
@@ -107,10 +108,15 @@ export function HomeLayoutSheet() {
 function RecentOperations() {
   const transactions = useData((s) => s.transactions);
   const ctx = usePresentCtx();
-  const recent = useMemo(() => [...transactions].sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, 3), [transactions]);
+  const cards = useCardModels();
+  const index = useUI(s => s.homeCardIndex);
+  const id = cards[Math.min(index, cards.length - 1)]?.walletId;
+  const recent = useMemo(() => transactions
+    .filter(tx => !id || tx.walletId === id || tx.toWalletId === id)
+    .sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, 3), [transactions, id]);
   return (
-    <div className="mt-8">
-      <SectionHeader title={tr("Последние операции")} action={recent.length ? { label: tr("Все"), onClick: () => nav.tab("transactions") } : undefined} />
+    <div className="nf-recent mt-5">
+      <SectionHeader title={tr("Последние операции")} action={recent.length ? { label: tr("Все"), onClick: () => id ? nav.push("wallet", { id }) : nav.tab("transactions") } : undefined} />
       {recent.length ? (
         <Group>
           {recent.map((tx) => (

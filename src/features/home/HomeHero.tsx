@@ -13,7 +13,7 @@ import { tr } from "../../i18n/i18n";
  */
 export function HomeHero() {
   return (
-    <BalanceHero actions={<QuickActions />}>
+    <BalanceHero actions={(walletId) => <QuickActions walletId={walletId} />}>
       <DayStrip />
       <ForecastStrip />
     </BalanceHero>
@@ -26,12 +26,12 @@ const ACTIONS = [
   { kind: "transfer", label: tr("Перевод") }
 ] as const;
 
-function QuickActions() {
+function QuickActions({ walletId }: { walletId?: string }) {
   const animations = useData((s) => s.settings.animations);
   const reduced = useReducedMotion();
   const animate = animations && !reduced;
   return (
-    <div className="horizon-actions grid grid-cols-3">
+    <div className="nf-actions grid grid-cols-3">
       {ACTIONS.map(({ kind, label }) => (
         <motion.button
           key={kind}
@@ -39,13 +39,13 @@ function QuickActions() {
           data-action-tone={kind}
           onClick={() => {
             haptic();
-            nav.sheet("composer", { kind });
+            nav.sheet("composer", { kind, walletId });
           }}
           whileTap={animate ? { scale: 0.96 } : undefined}
-          className="horizon-action flex min-w-0 flex-col items-center gap-1.5 px-1 py-2 text-center"
+          className="horizon-action flex min-w-0 justify-center items-center gap-1.5 px-1 py-2 text-center"
         >
-          <span className="horizon-orbit grid place-items-center rounded-full">
-            <OpticalGlyph name={kind} size={25} />
+          <span className="nf-arrow grid place-items-center rounded-full">
+            <OpticalGlyph name={kind} size={21} />
           </span>
           <span className="text-footnote font-semibold leading-tight text-white [overflow-wrap:anywhere]">{label}</span>
         </motion.button>

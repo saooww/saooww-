@@ -29,6 +29,7 @@ export function ForecastStrip() {
   const animate = useOpticalMotion();
   const { f, data } = useCapitalForecast();
   // Draw only the path produced by the same model as the full forecast.
+  const fillId = useId();
   const values = f.path.map((p) => p.value);
   const low = Math.min(...values);
   const span = Math.max(...values) - low;
@@ -45,13 +46,21 @@ export function ForecastStrip() {
       }}
       whileTap={animate ? { scale: 0.98 } : undefined}
       transition={spring.press}
-      className="horizon-metric"
+      className="horizon-metric nf-forecast"
     >
       <span className="horizon-caption">{tr("Прогноз на конец месяца")} <ChevronRight className="inline" size={13} /></span>
       <Money value={f.end} currency={data.settings.baseCurrency} privacy variant="hero" className="horizon-value" />
-      {!data.settings.hideAmounts && !f.shortfall && values.length > 1 && (
-        <svg className="mt-1 h-4 w-full text-accent-ink" viewBox="0 0 112 18" preserveAspectRatio="none" aria-hidden="true">
-          <polyline points={points} fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
+      {!data.settings.hideAmounts && values.length > 1 && (
+        <svg className="nf-chart text-accent-ink" viewBox="-3 -3 118 26" preserveAspectRatio="none" aria-hidden="true">
+          <defs>
+            <linearGradient id={fillId} x1="0" x2="0" y1="0" y2="1">
+              <stop stopColor="currentColor" stopOpacity=".35" />
+              <stop offset="1" stopColor="currentColor" stopOpacity="0" />
+            </linearGradient>
+          </defs>
+          <polygon points={"0,23 " + points + " 112,23"} fill={"url(#" + fillId + ")"} />
+          <circle cx="112" cy={span ? 16 - ((values[values.length - 1] - low) * 14) / span : 9} r="2.5" fill="currentColor" />
+          <polyline vectorEffect="non-scaling-stroke" points={points} fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
         </svg>
       )}
       {f.shortfall && (

@@ -22,13 +22,13 @@ export function DayStrip() {
   // a warning when an operation takes today over the norm, or close to it
   const prev = useRef<number | null>(null);
   useEffect(() => {
-    if (!s || s.allowance <= 0) return;
+    if (!s || s.allowance <= 0 || data.settings.hideAmounts) { prev.current = null; return; }
     const before = prev.current;
     prev.current = s.today;
     if (before === null || s.today >= before) return;
     if (before >= 0 && s.today < 0) nav.toast(tr("Норма дня превышена на {0}. Завтрашняя норма станет меньше.", formatMoney(-s.today, { currency: base })), { tone: "warning" });
     else if (before > s.allowance * 0.2 && s.today >= 0 && s.today <= s.allowance * 0.2) nav.toast(tr("На сегодня осталось {0} — меньше пятой части нормы", formatMoney(s.today, { currency: base })), { tone: "warning" });
-  }, [s, base]);
+  }, [s, base, data.settings.hideAmounts]);
 
   const hidden = data.settings.hideAmounts;
   const reduced = useReducedMotion();
@@ -43,7 +43,7 @@ export function DayStrip() {
     );
   }
 
-  const share = over ? 1 : Math.max(0, Math.min(1, s.today / s.allowance));
+  const share = over ? 1 : Math.max(0, Math.min(1, s.spentToday / s.allowance));
   return (
     <motion.button
       type="button"
@@ -55,17 +55,20 @@ export function DayStrip() {
       onPointerDownCapture={(e) => e.stopPropagation()}
       whileTap={animate ? { scale: 0.98 } : undefined}
       transition={spring.press}
-      className="horizon-metric"
+      className="horizon-metric nf-daily"
     >
       <span className="min-w-0 flex-1">
-        <span className="horizon-caption">{over ? tr("Сегодня сверх нормы") : tr("Можно потратить сегодня")}</span>
+        <span className="horizon-caption flex items-center justify-between"><ChevronRight className="order-last" size={15} />{over ? tr("Сегодня сверх нормы") : tr("Можно потратить сегодня")}</span>
         <AnimatedMoney value={Math.abs(s.today)} currency={base} variant="hero" privacy className={`horizon-value ${over ? "text-negative" : "text-ink"}`} />
       </span>
-      <span className="horizon-allowance">
-        <span aria-hidden="true" className="block h-1 grow overflow-hidden rounded-full bg-[var(--line)]">
+      <span className="mt-3 block">
+        <span aria-hidden="true" className="block h-[5px] overflow-hidden rounded-full bg-[var(--line)]">
           <motion.span className="block h-full w-full origin-left rounded-full" style={{ background: over ? "var(--negative)" : "var(--accent)" }} initial={animate ? { scaleX: 0 } : false} animate={{ scaleX: hidden ? 0 : share }} transition={{ duration: animate ? 0.32 : 0, ease: [0.22, 1, 0.36, 1] }} />
         </span>
-        <span className="num text-[11px] text-ink-2">{hidden ? "••••" : tr("из {0}", formatMoney(s.allowance, { currency: base }))}</span>
+        {!hidden && <span className="num mt-2 flex flex-wrap justify-between gap-1 text-caption text-ink-2">
+          <span>{tr("Потрачено")} {formatMoney(s.spentToday, { currency: base })}</span>
+          <span>{tr("Норма")} {formatMoney(s.allowance, { currency: base })}</span>
+        </span>}
       </span>
     </motion.button>
   );
