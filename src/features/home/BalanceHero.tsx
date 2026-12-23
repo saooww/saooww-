@@ -12,6 +12,7 @@ import { nav, useUI } from "../../store/ui";
 import { ease, spring } from "../../ui/motion";
 import { AnimatedMoney } from "../../ui/Money";
 import { useCardModels, type CardModel } from "./WalletCarousel";
+import { Engraving } from "../../ui/Signature";
 import { tr } from "../../i18n/i18n";
 
 function greeting(hour: number): string {
@@ -62,7 +63,7 @@ export function BalanceHero({ actions, children }: { actions: ReactNode; childre
             exit={{ opacity: 0 }}
             transition={{ duration: animateCard ? 0.36 : 0, ease: ease.out }}
           >
-            {card?.walletId && <div className="hero-light absolute inset-0" />}
+            {card?.walletId && <div className="hero-light absolute inset-0 opacity-60"><Engraving /></div>}
             {animateCard && !card?.walletId && (
               <motion.div
                 className="horizon-sun"

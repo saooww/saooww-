@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { LogoMark } from "./Brand";
 import { cn } from "../lib/cn";
 import { OpticalGlyph, type OpticalGlyphName } from "./OpticalGlyph";
 import "../styles/optics-finance.css";
@@ -9,6 +10,7 @@ export function FinanceKicker({ icon, children, className }: { icon: OpticalGlyp
     <div className={cn("fin-kicker", className)}>
       <span className="fin-kicker-mark"><OpticalGlyph name={icon} size={16} /></span>
       <span>{children}</span>
+      <LogoMark size={21} className="signature-stamp" />
     </div>
   );
 }

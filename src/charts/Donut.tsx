@@ -1,5 +1,6 @@
 import { useId, type ReactNode } from "react";
 import { motion } from "framer-motion";
+import { useOpticalMotion } from "../ui/useOpticalMotion";
 import { haptic } from "../lib/haptics";
 import { tr } from "../i18n/i18n";
 
@@ -58,6 +59,7 @@ export function Donut({
     }
   };
 
+  const animated = useOpticalMotion();
   const glowId = `donut-glow-${useId().replace(/:/g, "")}`;
   return (
     <div className="relative" style={{ width: size, height: size }}>
@@ -65,7 +67,7 @@ export function Donut({
         {glow && (
           <defs>
             <filter id={glowId} x="-30%" y="-30%" width="160%" height="160%">
-              <feGaussianBlur stdDeviation={thickness * 0.55} />
+              <feGaussianBlur stdDeviation={thickness * 0.3} />
             </filter>
           </defs>
         )}
@@ -101,9 +103,10 @@ export function Donut({
                   stroke={s.color}
                   strokeLinecap={glow && slices.length > 1 ? "round" : undefined}
                   strokeDasharray={dash}
-                  initial={{ strokeDashoffset: -start + len, opacity: 0 }}
+                  strokeWidth={thickness}
+                  initial={animated ? { strokeDashoffset: -start + len, opacity: 0 } : false}
                   animate={{ strokeDashoffset: -start, opacity: dim ? 0.28 : 1, strokeWidth: selected === s.id ? thickness + 6 : thickness }}
-                  transition={{ type: "spring", stiffness: 140, damping: 22, delay: i * 0.05 }}
+                  transition={{ duration: animated ? 0.48 : 0, ease: [0.22, 1, 0.36, 1], delay: animated && !selected ? Math.min(i * 0.025, 0.12) : 0 }}
                 />
               );
             })}

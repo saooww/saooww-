@@ -15,6 +15,7 @@ import { nav } from "../../store/ui";
 import { NamedIcon } from "../../ui/icons";
 import { Money } from "../../ui/Money";
 import { useOpticalMotion } from "../../ui/useOpticalMotion";
+import { Engraving, Insignia } from "../../ui/Signature";
 import { tr } from "../../i18n/i18n";
 
 /**
@@ -41,9 +42,10 @@ export function GoalVisual({ goal, info, status, onOpen, big, delay = 0 }: { goa
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay, type: "spring", stiffness: 300, damping: 30 }}
       whileTap={animate && onOpen ? { scale: 0.985 } : undefined}
-      data-travel={goal.icon === "Plane"}
-      className={cn("fin-rim fin-tone-gold text-ink", goal.icon === "Plane" && "horizon-goal on-dark", onOpen && "cursor-pointer", big ? "p-5" : "p-4")}
+      className={cn("fin-rim fin-tone-gold horizon-goal detail-target on-dark", onOpen && "cursor-pointer", big ? "p-5" : "p-4")}
     >
+      <Engraving />
+      <Insignia />
       <div className="relative flex items-center gap-2">
         <NamedIcon name={goal.icon} size={19} className="shrink-0 text-ink-2" />
         <span className={cn("min-w-0 flex-1 truncate font-semibold", big ? "text-title-3" : "text-headline")}>{goal.name}</span>

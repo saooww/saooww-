@@ -5,8 +5,8 @@ import { cn } from "../lib/cn";
 import { moneyParts, type Minor } from "../lib/money";
 import type { CardMaterial } from "../store/catalog";
 import { useData } from "../store/store";
-import { BrandMark } from "./Brand";
-import { MARK } from "./brandPaths";
+import { LogoWord } from "./Brand";
+import { Insignia, Engraving } from "./Signature";
 import { INTRO_SHIFT } from "./intro";
 import { displayGroups, useCountMotion } from "./Money";
 import { numberFontScale } from "./numFont";
@@ -46,25 +46,6 @@ function amountSize(text: string): number {
   if (len <= 15) return 31;
   return 27;
 }
-
-/**
- * The Ardessa sail as a watermark: one large mark cropped by the card's
- * lower-right edge, with two hairline echoes around it, like wind lines.
- */
-export const Sail = memo(function Sail({ color }: { color: string }) {
-  return (
-    <svg
-      className="pointer-events-none absolute -bottom-[16%] right-[-4%] h-[122%] overflow-visible"
-      viewBox={`0 0 ${MARK.w} ${MARK.h}`}
-      aria-hidden="true"
-    >
-      <path d={MARK.d} fill={color} />
-      {[1.14, 1.3].map((k) => (
-        <path key={k} d={MARK.d} fill="none" stroke={color} strokeWidth={0.6} vectorEffect="non-scaling-stroke" transform={`translate(0 ${MARK.h}) scale(${k}) translate(0 ${-MARK.h})`} />
-      ))}
-    </svg>
-  );
-});
 
 /** A metal contact chip and the contactless sign, as on a real card. */
 function CardChip({ light }: { light: boolean }) {
@@ -174,7 +155,7 @@ export const WalletCard = memo(function WalletCard({
 
   const brand = (
     <span className="shrink-0" style={{ opacity: material.light ? 0.9 : 0.78 }}>
-      <BrandMark size={16} color={material.ink} />
+      <LogoWord size={9} color={material.ink} />
     </span>
   );
 
@@ -253,7 +234,7 @@ export const WalletCard = memo(function WalletCard({
             onToggleHidden();
           }}
           onPointerDown={(e) => e.stopPropagation()}
-          className="-mr-1 grid h-8 w-8 shrink-0 place-items-center rounded-full transition-opacity active:opacity-50"
+          className="-mr-1 grid h-11 w-11 shrink-0 place-items-center rounded-full transition-opacity active:opacity-50"
           style={{ background: chip }}
         >
           {hidden ? <EyeOff size={15} strokeWidth={2} /> : <Eye size={15} strokeWidth={2} />}
@@ -278,10 +259,10 @@ export const WalletCard = memo(function WalletCard({
         ].join(", ")
       }}
     >
-      {(material.pattern ?? "sail") === "sail" && <Sail color={material.line} />}
-      {!material.light && (material.pattern ?? "sail") === "sail" && (
-        <div className="horizon-card-light pointer-events-none absolute inset-0" aria-hidden="true" />
-      )}
+      <div className="signature-card" data-material={material.id} data-light={!!material.light} data-compact={stacked || final.int.length > 8}>
+        {(material.pattern ?? "sail") === "sail" && <Engraving metal />}
+        <Insignia silver={!material.light && material.id !== "obsidian" && material.id !== "graphite"} />
+      </div>
       {material.pattern === "waves" && <Waves color={material.line} />}
       {material.pattern === "dots" && <Dots color={material.line} />}
 

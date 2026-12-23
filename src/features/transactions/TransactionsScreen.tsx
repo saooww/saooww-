@@ -353,17 +353,17 @@ function MonthSpend() {
   }, [entries, today]);
   const shown = sel !== null ? week[sel] : null;
   return (
-    <section className="fin-rim fin-chart-grid fin-chart-surface mx-4 mt-3 px-4 pb-2 pt-4">
+    <section className="signature-panel fin-rim fin-chart-grid fin-chart-surface mx-4 mt-3 px-4 pb-2 pt-4">
       <FinanceKicker icon="history">{shown ? capitalize(formatDate(shown.day)) : tr("{0} · потрачено", monthTitle(today))}</FinanceKicker>
       <AnimatedMoney value={shown ? shown.value : month} currency={base} variant="hero" privacy className="fin-money-display mt-0.5 block text-[clamp(34px,10.8vw,46px)] leading-[1.05]" />
       <div className="mt-3">
         <BarChart
           data={week.map((d) => ({ label: d.label, value: d.value }))}
-          height={120}
+          height={126}
           selected={sel}
           onSelect={(i) => setSel(i === sel ? null : i)}
           emphasis={6}
-          color="color-mix(in srgb,var(--accent-ink) 56%,var(--ink-3))"
+          color="color-mix(in srgb,var(--ink) 70%,var(--ink-3))"
           formatValue={(v) => formatMoney(v, { currency: base })}
           ariaLabel={tr("Траты за 7 дней")}
         />

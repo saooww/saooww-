@@ -17,6 +17,7 @@ import { LineChart } from "../../charts/LineChart";
 import { EquityChart } from "../../charts/EquityChart";
 import { NamedIcon } from "../../ui/icons";
 import { AnimatedMoney, Money } from "../../ui/Money";
+import { useOpticalMotion } from "../../ui/useOpticalMotion";
 import { ease } from "../../ui/motion";
 import { EmptyState, IconButton, ProgressBar, Segmented } from "../../ui/primitives";
 import { MoneyHeader } from "../../nav/MoneySwitch";
@@ -42,6 +43,7 @@ const VIEWS: Array<{ value: "overview" | "categories" | "trends"; label: string 
 ];
 
 export function AnalyticsScreen() {
+  const animated = useOpticalMotion();
   const data = useAppData();
   const { entries, skipped } = useLedger();
   const balances = useBalances();
@@ -136,10 +138,10 @@ export function AnalyticsScreen() {
                 onSelect: (v: string) => changePeriod(v as Period)
               })
             }
-            initial={{ opacity: 0, y: 4 }}
+            initial={animated ? { opacity: 0, y: 4 } : false}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -4 }}
-            transition={{ duration: 0.16 }}
+            transition={{ duration: animated ? 0.16 : 0 }}
             className="fin-control flex min-h-11 min-w-0 items-center gap-1.5 rounded-full px-4 text-headline font-semibold"
           >
             {range.label}
@@ -154,10 +156,10 @@ export function AnalyticsScreen() {
       ) : (
         <>
           {/* the period's spending as one glowing ring, the total in the middle */}
-          <section className="fin-rim fin-analytic-ring mx-4 mt-3">
+          <section className="signature-panel fin-rim fin-analytic-ring mx-4 mt-3">
             <FinanceKicker icon="analytics">{tr("Расходы")}</FinanceKicker>
             <div className="fin-donut">
-            <Donut slices={slices.map((s) => ({ id: s.id, value: s.amount, color: s.color }))} selected={slice} onSelect={setSlice} animKey={animKey} size={228} thickness={20}>
+            <Donut slices={slices.map((s) => ({ id: s.id, value: s.amount, color: s.color }))} selected={slice} onSelect={setSlice} animKey={animKey} size={228} thickness={16}>
               <div className="max-w-[159px]">
                 <div className="truncate text-footnote font-medium text-ink-2">{selectedSlice ? selectedSlice.name : tr("Потрачено")}</div>
                 <AnimatedMoney value={selectedSlice ? selectedSlice.amount : stats.expense} currency={base} variant="hero" className="fin-money-display mt-0.5 block text-[clamp(22px,6.45vw,30px)] leading-tight" duration={0.45} />
@@ -222,7 +224,7 @@ export function AnalyticsScreen() {
             <div className="mt-4 px-4">
               <motion.button
                 type="button"
-                whileTap={{ scale: 0.98 }}
+                whileTap={animated ? { scale: 0.98 } : undefined}
                 onClick={() => nav.story(range.from)}
                 className="panel relative flex w-full items-center gap-3 overflow-hidden rounded-[18px] px-4 py-3 text-left"
               >
@@ -602,6 +604,7 @@ function Fact({ label, value, currency, suffix }: { label: string; value: number
 }
 
 function WeekdayProfile({ values, peak }: { values: number[]; peak: number | null }) {
+  const animated = useOpticalMotion();
   const max = Math.max(1, ...values);
   return (
     <div className="mt-4 flex h-[84px] items-end gap-2">
@@ -609,11 +612,11 @@ function WeekdayProfile({ values, peak }: { values: number[]; peak: number | nul
         <div key={i} className="flex flex-1 flex-col items-center gap-1.5">
           <div className="flex h-[60px] w-full items-end justify-center">
             <motion.div
-              className="w-full max-w-[26px] rounded-[4px]"
-              style={{ background: i === peak ? "var(--accent)" : "var(--chart-muted)" }}
-              initial={{ height: 0 }}
-              animate={{ height: Math.max(3, (v / max) * 60) }}
-              transition={{ type: "spring", stiffness: 160, damping: 22, delay: i * 0.03 }}
+              className="w-full max-w-[26px] origin-bottom rounded-t-[6px]"
+              style={{ height: Math.max(3, (v / max) * 60), background: i === peak ? "var(--accent)" : "var(--chart-muted)" }}
+              initial={animated ? { scaleY: 0 } : false}
+              animate={{ scaleY: 1 }}
+              transition={{ duration: animated ? 0.43 : 0, ease: [0.22, 1, 0.36, 1], delay: animated ? i * 0.024 : 0 }}
             />
           </div>
           <span className={cn("text-[11px] font-medium", i === peak ? "text-ink" : "text-ink-3")}>{WEEKDAYS_SHORT[i]}</span>

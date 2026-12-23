@@ -1,4 +1,6 @@
 import { useMemo, useState } from "react";
+import { Engraving } from "../../ui/Signature";
+import { useOpticalMotion } from "../../ui/useOpticalMotion";
 import { motion } from "framer-motion";
 import { Check, ChevronRight, Plus } from "../../ui/glyphs";
 import { cn } from "../../lib/cn";
@@ -71,7 +73,7 @@ function IncomeTimeline({ list, today }: { list: Plan[]; today: string }) {
         <span key={key} className="absolute top-[4px] -translate-x-1/2" style={{ left: x(s.date) }}>
           <span
             className={cn("block h-[13px] w-[13px] rounded-full", s.state === "open" && "border-2 border-[var(--ink-3)] bg-[var(--bg)]")}
-            style={s.state === "done" ? { background: "var(--positive)", boxShadow: "0 0 10px color-mix(in srgb, var(--positive) 70%, transparent)" } : s.state === "partial" ? { background: "linear-gradient(90deg, var(--positive) 50%, var(--line) 50%)", boxShadow: "0 0 0 2px var(--positive) inset" } : undefined}
+            style={s.state === "done" ? { background: "var(--positive)", boxShadow: "0 0 0 2px var(--surface)" } : s.state === "partial" ? { background: "linear-gradient(90deg, var(--positive) 50%, var(--line) 50%)", boxShadow: "0 0 0 2px var(--positive) inset" } : undefined}
           />
         </span>
       ))}
@@ -83,10 +85,11 @@ function IncomeTimeline({ list, today }: { list: Plan[]; today: string }) {
   );
 }
 
-const GREEN_GLOW = { background: "var(--positive)", boxShadow: "0 0 12px color-mix(in srgb, var(--positive) 70%, transparent)" } as const;
+const INCOME_FILL = { background: "linear-gradient(90deg, var(--positive), color-mix(in srgb, var(--positive) 74%, var(--ink)))" } as const;
 
 /** «Зарплата в ноябре»: what is expected this month, what has come in, and one tap to record the next part. */
 export function IncomeCard() {
+  const animated = useOpticalMotion();
   const { list, expected, received, next, estimate, today } = useMonthIncomes();
   const base = useData((s) => s.settings.baseCurrency);
   const title = list.length === 1 ? list[0].title : tr("Доходы · {0}", MONTHS_NOM[parseDay(today).getMonth()]);
@@ -102,22 +105,23 @@ export function IncomeCard() {
     );
   }
   return (
-    <section className="panel atmo-mint mx-4 mt-4 rounded-[22px] px-4 pb-3.5 pt-4" aria-label={tr("Доходы месяца")}>
+    <section className="panel signature-income mx-4 mt-4 rounded-[22px] px-4 pb-3.5 pt-4" aria-label={tr("Доходы месяца")}>
+      <Engraving />
       <button type="button" onClick={() => nav.sheet("incomes")} className="block w-full text-left">
         <div className="flex items-baseline justify-between gap-3">
           <span className="truncate text-headline font-semibold">{title}</span>
           <span className="shrink-0 text-footnote text-ink-2">{next ? tr("ждём {0}", formatDate(next.slot.date)) : tr("всё получено")}</span>
         </div>
-        <div className="mt-1.5 flex items-baseline gap-2">
+        <div className="mt-1.5 flex flex-wrap items-baseline gap-2">
           <Money value={received} currency={base} variant="hero" privacy className="text-[28px] leading-none" />
           <span className="text-footnote text-ink-2">{estimate ? tr("из ≈ {0}", formatMoney(expected, { currency: base })) : tr("из {0}", formatMoney(expected, { currency: base }))}</span>
         </div>
         <div className="mt-3 h-[8px] overflow-hidden rounded-full bg-[var(--line)]">
-          <motion.div className="h-full rounded-full" style={GREEN_GLOW} initial={{ width: 0 }} animate={{ width: `${share * 100}%` }} transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }} />
+          <motion.div className="h-full origin-left rounded-full" style={INCOME_FILL} initial={animated ? { scaleX: 0 } : false} animate={{ scaleX: share }} transition={{ duration: animated ? 0.56 : 0, ease: [0.22, 1, 0.36, 1] }} />
         </div>
         <IncomeTimeline list={list} today={today} />
         {next && (
-          <div className="mt-1 flex items-center justify-between text-caption text-ink-2">
+          <div className="mt-1 flex flex-wrap items-center justify-between gap-x-2 text-caption text-ink-2">
             <span>
               {tr("Следующая")}: {next.slot.label ? `${next.slot.label} · ` : ""}
               {formatDate(next.slot.date)}
@@ -126,7 +130,7 @@ export function IncomeCard() {
           </div>
         )}
       </button>
-      <div className="mt-3 flex items-center gap-2">
+      <div className="mt-3 flex flex-wrap items-center gap-2">
         {next && (
           <button
             type="button"
@@ -134,13 +138,13 @@ export function IncomeCard() {
               haptic();
               nav.sheet("receive", { planId: next.plan.id, slotId: next.slot.id });
             }}
-            className="flex h-9 items-center gap-1.5 rounded-full bg-[var(--ink)] px-3.5 text-footnote font-bold text-[var(--bg)] active:opacity-80"
+            className="flex min-h-11 items-center gap-1.5 rounded-full bg-[var(--ink)] px-3.5 text-footnote font-bold text-[var(--bg)] active:opacity-80"
           >
             <Plus size={14} strokeWidth={2.6} />
             {tr("Получил часть")}
           </button>
         )}
-        <button type="button" onClick={() => nav.sheet("incomes")} className="tile flex h-9 items-center gap-1 rounded-full px-3.5 text-footnote font-semibold">
+        <button type="button" onClick={() => nav.sheet("incomes")} className="tile flex min-h-11 items-center gap-1 rounded-full px-3.5 text-footnote font-semibold">
           {tr("Все доходы")}
           <ChevronRight size={13} className="text-ink-3" />
         </button>
@@ -171,12 +175,16 @@ export function IncomesSheet() {
 
   return (
     <Sheet tall title={tr("Доходы · {0}", MONTHS_NOM[parseDay(today).getMonth()])} ariaLabel={tr("Доходы месяца")} right={<SheetAction strong onClick={close}>{tr("Готово")}</SheetAction>}>
-      <div className="px-5 pb-1 text-footnote text-ink-2">
-        {tr("Ожидаете {0} · уже получено {1}", `${estimate ? "≈ " : ""}${formatMoney(expected, { currency: base })}`, formatMoney(received, { currency: base }))}
-      </div>
-      <div className="mx-5 mt-2 h-[10px] overflow-hidden rounded-full bg-[var(--line)]">
-        <div className="h-full rounded-full" style={{ ...GREEN_GLOW, width: `${share * 100}%` }} />
-      </div>
+      <section className="signature-income mx-4 rounded-[22px] p-4">
+        <Engraving />
+        <div className="text-subhead font-medium">
+          {tr("Ожидаете {0} · уже получено {1}", `${estimate ? "≈ " : ""}${formatMoney(expected, { currency: base })}`, formatMoney(received, { currency: base }))}
+        </div>
+        <div className="mt-3 h-[6px] overflow-hidden rounded-full bg-[var(--line)]">
+          <div className="h-full rounded-full" style={{ ...INCOME_FILL, width: `${share * 100}%` }} />
+        </div>
+        <IncomeTimeline list={list} today={today} />
+      </section>
 
       <div className="mt-5 flex flex-col gap-3 px-4">
         {list.map((p) => {
@@ -216,7 +224,7 @@ export function IncomesSheet() {
                 </button>
               </div>
               <div className="mt-3 h-[7px] overflow-hidden rounded-full bg-[var(--line)]">
-                <div className="h-full rounded-full" style={{ ...GREEN_GLOW, width: `${Math.min(100, (got / p.amount) * 100)}%` }} />
+                <div className="h-full rounded-full" style={{ ...INCOME_FILL, width: `${Math.min(100, (got / p.amount) * 100)}%` }} />
               </div>
               <div className="mt-1.5 flex justify-between text-caption text-ink-2">
                 <span>{tr("Получено {0}", formatMoney(got, { currency: base }))}</span>

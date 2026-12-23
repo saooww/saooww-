@@ -89,7 +89,7 @@ export function DebtsScreen() {
         />
       ) : (
         <>
-          <section className="fin-rim mx-4" aria-label={tr("Долги")}>
+          <section className="signature-panel signature-debts fin-rim mx-4" aria-label={tr("Долги")}>
             <FinanceKicker icon="debt" className="px-4 pt-4">{tr("Долги")}</FinanceKicker>
             <div className="relative grid grid-cols-2">
               <div className="min-w-0 px-4 pb-4 pt-1">
@@ -123,7 +123,7 @@ export function DebtsScreen() {
           </div>
           <div className="flex flex-col gap-2.5 px-4">
             {open.map((p, i) => (
-              <PersonRow key={p.key} p={p} delay={i * 0.04} />
+              <PersonRow key={p.key} p={p} delay={Math.min(i * 0.035, 0.16)} />
             ))}
           </div>
         </>
@@ -197,6 +197,7 @@ function PersonRow({ p, delay = 0 }: { p: DebtPerson; delay?: number }) {
 
 /** One person in full: what is left, the loans behind it, and every part returned — when, and through which account. */
 export function DebtDetail({ id }: { id: ID }) {
+  const animated = useOpticalMotion();
   const debts = useData((s) => s.debts);
   const transactions = useData((s) => s.transactions);
   const wallets = useData((s) => s.wallets);
@@ -227,7 +228,7 @@ export function DebtDetail({ id }: { id: ID }) {
 
   return (
     <Screen title={p.name} className="optics-view fin-view" actions={<button type="button" className="h-9 px-1 text-body text-accent-ink" onClick={() => nav.sheet("debt", { direction: dir, counterparty: p.name })}>{tr("Ещё займ")}</button>}>
-      <div className="fin-rim mx-4 flex flex-col items-center px-5 py-4 text-center">
+      <div className="signature-panel signature-person fin-rim mx-4 flex flex-col items-center px-5 py-4 text-center">
         <PersonAvatar p={p} size={84} />
         <div className="mt-3 text-callout text-ink-2">{p.closed ? tr("Всё возвращено") : mine ? tr("Вам должны") : tr("Вы должны")}</div>
         <Money value={p.closed ? 0 : Math.abs(p.net)} currency={p.currency} privacy variant="hero" className={cn("mt-1 text-[42px] leading-none", p.closed ? "text-ink-3" : mine ? "text-positive" : "text-negative")} />
@@ -238,7 +239,7 @@ export function DebtDetail({ id }: { id: ID }) {
       </div>
       <div className="mt-4 px-5">
         <div className="fin-meter h-[10px] overflow-hidden rounded-full bg-[var(--line)]">
-          <motion.div className="h-full rounded-full" style={{ background: c }} initial={{ width: 0 }} animate={{ width: `${Math.max(p.progress > 0 ? 3 : 0, p.progress * 100)}%` }} transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }} />
+          <motion.div className="h-full origin-left rounded-full" style={{ background: c }} initial={animated ? { scaleX: 0 } : false} animate={{ scaleX: Math.max(p.progress > 0 ? 0.03 : 0, p.progress) }} transition={{ duration: animated ? 0.56 : 0, ease: [0.22, 1, 0.36, 1] }} />
         </div>
       </div>
 

@@ -15,7 +15,7 @@ import { undoable } from "../../store/undo";
 import { Screen } from "../../nav/Screen";
 import { NamedIcon } from "../../ui/icons";
 import { Money } from "../../ui/Money";
-import { spring } from "../../ui/motion";
+import { useOpticalMotion } from "../../ui/useOpticalMotion";
 import { Button, EmptyState, FormRow, Group, IconButton, IconChip, ProgressBar, inputCls } from "../../ui/primitives";
 import { Sheet, SheetAction, useSheet } from "../../ui/Sheet";
 import { tr } from "../../i18n/i18n";
@@ -34,6 +34,7 @@ function statusOf(b: BudgetState, monthShare: number, daysLeft: number, currency
 }
 
 export function BudgetsScreen() {
+  const animated = useOpticalMotion();
   const data = useAppData();
   const base = data.settings.baseCurrency;
   const { entries } = useLedger();
@@ -102,12 +103,12 @@ export function BudgetsScreen() {
               <motion.button
                 key={b.id}
                 type="button"
-                initial={{ opacity: 0, y: 8 }}
+                initial={animated ? { opacity: 0, y: 8 } : false}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ ...spring.smooth, delay: i * 0.03 }}
-                whileTap={{ scale: 0.985 }}
+                transition={{ duration: animated ? 0.36 : 0, ease: [0.22, 1, 0.36, 1], delay: animated ? Math.min(i * 0.035, 0.16) : 0 }}
+                whileTap={animated ? { scale: 0.985 } : undefined}
                 onClick={() => nav.sheet("budget", { editId: b.id })}
-                className="fin-rim fin-quiet px-4 py-3.5 text-left"
+                className="signature-budget fin-rim fin-quiet px-4 py-3.5 text-left"
               >
                 <div className="flex items-center gap-3">
                   <IconChip name={c?.icon} color={c?.color} size={34} />
@@ -119,7 +120,7 @@ export function BudgetsScreen() {
                   </div>
                   <span className={cn("text-callout font-semibold tnum", b.level === "over" ? "text-negative" : toneOf(b, monthShare) === "warning" ? "text-warning" : "text-ink-2")}>{Math.round(b.progress * 100)}%</span>
                 </div>
-                <ProgressBar value={b.progress} tone={toneOf(b, monthShare)} height={8} className="fin-meter mt-3" marker={monthShare} />
+                <ProgressBar value={b.progress} tone={toneOf(b, monthShare)} height={6} className="fin-meter mt-3" marker={monthShare} />
                 <div className={cn("mt-2 text-footnote", st.cls)}>{st.text}</div>
               </motion.button>
             );

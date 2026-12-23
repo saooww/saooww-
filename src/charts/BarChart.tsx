@@ -1,5 +1,6 @@
 import { useId, useMemo, useRef, type ReactNode } from "react";
 import { motion } from "framer-motion";
+import { useOpticalMotion } from "../ui/useOpticalMotion";
 import { haptic } from "../lib/haptics";
 import { niceMax, useWidth } from "./util";
 
@@ -35,7 +36,7 @@ const AXIS_H = 20;
 
 /** A bar with rounded top corners and a flat base. */
 function barPath(x: number, top: number, w: number, h: number): string {
-  const r = Math.min(4, w / 2, h);
+  const r = Math.min(6, w / 2, h);
   const base = top + h;
   return `M${x},${base}V${top + r}Q${x},${top} ${x + r},${top}H${x + w - r}Q${x + w},${top} ${x + w},${top + r}V${base}Z`;
 }
@@ -56,6 +57,7 @@ export function BarChart({
   formatValue
 }: BarChartProps) {
   const [ref, width] = useWidth<HTMLDivElement>();
+  const animated = useOpticalMotion();
   const gid = useId().replace(/:/g, "");
   const lastIndex = useRef<number | null>(null);
   const n = data.length;
@@ -107,14 +109,6 @@ export function BarChart({
                 <stop offset="100%" stopColor={c} stopOpacity={0.5} />
               </linearGradient>
             ))}
-            <linearGradient id={`hi-${gid}`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="var(--accent)" stopOpacity={0.05} />
-              <stop offset="55%" stopColor="var(--accent)" stopOpacity={0.34} />
-              <stop offset="100%" stopColor="var(--accent)" stopOpacity={0.6} />
-            </linearGradient>
-            <filter id={`glow-${gid}`} x="-200%" y="-50%" width="500%" height="200%">
-              <feGaussianBlur stdDeviation="9" />
-            </filter>
             <linearGradient id={`hibar-${gid}`} x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="var(--accent-hi)" />
               <stop offset="100%" stopColor="var(--accent)" />
@@ -123,7 +117,7 @@ export function BarChart({
           {/* grid */}
           {[0.5, 1].map((f) => (
             <g key={f}>
-              <line x1={0} x2={width} y1={y(max * f)} y2={y(max * f)} stroke="var(--chart-grid)" strokeWidth={1} />
+              <line x1={0} x2={width} y1={y(max * f)} y2={y(max * f)} stroke="var(--chart-grid)" strokeWidth={1} strokeDasharray="2 4" />
               {formatAxis && (
                 <text x={width} y={y(max * f) - 4} textAnchor="end" className="fill-[var(--ink-3)] text-[10px] font-medium tnum">
                   {formatAxis(max * f)}
@@ -132,21 +126,6 @@ export function BarChart({
             </g>
           ))}
           <line x1={0} x2={width} y1={y(0)} y2={y(0)} stroke="var(--line-strong)" strokeWidth={1} />
-
-          {/* the chosen (or current) bar stands in a glowing column */}
-          {(() => {
-            const hi = selected ?? emphasis;
-            if (hi === undefined || hi === null || dual) return null;
-            const w = Math.max(barW + 14, Math.min(slot * 1.5, 40));
-            const x = slot * hi + slot / 2 - w / 2;
-            const top = Math.max(PAD_TOP - 6, y(data[hi]?.value ?? 0) - 26);
-            return (
-              <g style={{ transition: "opacity 160ms" }}>
-                <rect x={x} y={top} width={w} height={y(0) - top} rx={w / 2} fill="var(--accent)" opacity={0.45} filter={`url(#glow-${gid})`} />
-                <rect x={x} y={top} width={w} height={y(0) - top} rx={Math.min(w / 2, 14)} fill={`url(#hi-${gid})`} />
-              </g>
-            );
-          })()}
 
           {/* bars */}
           <g key={animKey}>
@@ -160,7 +139,7 @@ export function BarChart({
                   ]
                 : [{ v: d.value, x: cx - barW / 2, c: i === (selected ?? emphasis) ? `url(#hibar-${gid})` : `url(#bar0-${gid})` }];
               return (
-                <g key={i} style={{ opacity: dim ? 0.32 : emphasis !== undefined && selected === null && i !== emphasis && !dual ? 0.72 : 1, transition: "opacity 160ms" }}>
+                <g key={i} style={{ opacity: dim ? 0.32 : emphasis !== undefined && selected === null && i !== emphasis && !dual ? 0.72 : 1, transition: animated ? "opacity 160ms" : undefined }}>
                   {bars.map((b, j) => {
                     const h = Math.max(b.v > 0 ? 2 : 0, (b.v / max) * plotH);
                     return (
@@ -168,9 +147,9 @@ export function BarChart({
                         key={j}
                         d={barPath(b.x, y(0) - h, barW, h)}
                         fill={b.c}
-                        initial={{ scaleY: 0 }}
+                        initial={animated ? { scaleY: 0 } : false}
                         animate={{ scaleY: 1 }}
-                        transition={{ type: "spring", stiffness: 180, damping: 24, delay: Math.min(0.4, i * (0.36 / Math.max(1, n))) }}
+                        transition={{ duration: animated ? 0.46 : 0, ease: [0.22, 1, 0.36, 1], delay: animated ? (i / n) * 0.16 : 0 }}
                         style={{ transformOrigin: `${b.x + barW / 2}px ${y(0)}px` }}
                       />
                     );

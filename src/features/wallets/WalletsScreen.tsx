@@ -1,3 +1,4 @@
+import { LogoMark } from "../../ui/Brand";
 import { FinanceKicker } from "../../ui/FinanceOptics";
 import { useMemo, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
@@ -80,7 +81,7 @@ function TotalBlock() {
   const delta = (shown?.value ?? nw.total) - startOfWindow;
 
   return (
-    <section className="fin-rim fin-chart-grid mx-4 mt-3 px-4 pb-2 pt-4">
+    <section className="signature-panel fin-rim fin-chart-grid mx-4 mt-3 px-4 pb-2 pt-4">
       <FinanceKicker icon="accounts">{shown ? formatDate(shown.day, { year: "auto" }) : tr("Чистый капитал")}</FinanceKicker>
       <div className="mt-0.5 text-[clamp(31px,10vw,44px)] leading-[1.05]">
         {shown ? <Money value={shown.value} currency={base} variant="hero" privacy className="!whitespace-normal [overflow-wrap:anywhere]" /> : <AnimatedMoney value={nw.total} currency={base} variant="hero" privacy className="!whitespace-normal [overflow-wrap:anywhere]" />}
@@ -133,7 +134,7 @@ function CardPager({ wallets, base, hidden }: { wallets: Wallet[]; base: string;
                 className="absolute inset-x-0 rounded-[22px]"
                 initial={false}
                 animate={{ y: 0, scale: 1 - (k + 1) * 0.06, opacity: 1 - (k + 1) * 0.25 }}
-                transition={spring.smooth}
+                transition={animations ? spring.smooth : { duration: 0 }}
                 style={{ top: 0, height: cardH, background: materialFor(b).background, transformOrigin: "50% 0%", zIndex: 2 - k, boxShadow: "0 -1px 0 rgba(255,255,255,0.18) inset" }}
               />
             ))
@@ -147,10 +148,10 @@ function CardPager({ wallets, base, hidden }: { wallets: Wallet[]; base: string;
               data-fin-motion={animations && touched}
               className="absolute inset-x-0 block text-left"
               style={{ top: behind.length * 14, zIndex: 5 }}
-              initial={animations ? { opacity: 0.5, y: -8, scale: 0.99 } : false}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
+              initial={animations ? { opacity: 0.45, y: -12, scale: 0.96, rotate: -1.5 } : false}
+              animate={{ opacity: 1, y: 0, scale: 1, rotate: 0 }}
               exit={animations ? { opacity: 0, x: -15 } : { opacity: 1 }}
-              transition={spring.smooth}
+              transition={animations ? spring.smooth : { duration: 0 }}
               drag={wallets.length > 1 ? "x" : false}
               dragConstraints={{ left: 0, right: 0 }}
               dragElastic={animations ? 0.28 : 0}
@@ -158,7 +159,7 @@ function CardPager({ wallets, base, hidden }: { wallets: Wallet[]; base: string;
                 if (info.offset.x < -50 || info.velocity.x < -400) go(at + 1);
                 else if (info.offset.x > 50 || info.velocity.x > 400) go(at - 1);
               }}
-              whileTap={{ scale: 0.985 }}
+              whileTap={animations ? { scale: 0.985 } : undefined}
               onClick={(e) => {
                 haptic();
                 const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
@@ -199,7 +200,6 @@ function CardPager({ wallets, base, hidden }: { wallets: Wallet[]; base: string;
           <motion.button
             key={a.label}
             type="button"
-            whileTap={{ scale: 0.92 }}
             onClick={() => {
               haptic();
               a.run();
@@ -229,7 +229,11 @@ function Overview() {
         {live.map((w) => (
           <Row
             key={w.id}
-            leading={<span className="h-[26px] w-[40px] shrink-0 rounded-[6px]" style={{ background: materialFor(w).background }} />}
+            leading={
+              <span className="flex h-[27px] w-[42px] shrink-0 items-center justify-end rounded-[6px] pr-1.5" style={{ background: materialFor(w).background }}>
+                <LogoMark size={15} color={materialFor(w).ink} />
+              </span>
+            }
             title={w.name}
             subtitle={`${walletKindInfo(w.kind).label}${w.ident ? ` ·· ${w.ident}` : ""}`}
             value={<Money value={balances[w.id] ?? 0} currency={w.currency} privacy className="font-semibold text-ink" />}

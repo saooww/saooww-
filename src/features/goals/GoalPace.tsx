@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { useOpticalMotion } from "../../ui/useOpticalMotion";
 import { motion } from "framer-motion";
 import { addDays, diffDays, formatDate } from "../../lib/dates";
 import type { GoalInfo } from "../../lib/finance";
@@ -17,6 +18,7 @@ const H = 132;
  * current pace leads along. Where they part is the gap to close.
  */
 export function GoalPaceChart({ goal, info }: { goal: Goal; info: GoalInfo }) {
+  const animated = useOpticalMotion();
   const data = useAppData();
   const balances = useBalances();
   const today = useToday();
@@ -47,7 +49,7 @@ export function GoalPaceChart({ goal, info }: { goal: Goal; info: GoalInfo }) {
             <path d={`M${nowX} ${nowY} L${W - 14} ${y(paceEnd)}`} fill="none" stroke="var(--warning)" strokeWidth="1.8" strokeDasharray="4 5" vectorEffect="non-scaling-stroke" />
           </>
         )}
-        <motion.path d={actual} fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" vectorEffect="non-scaling-stroke" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.9 }} />
+        <motion.path d={actual} fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" vectorEffect="non-scaling-stroke" initial={animated ? { pathLength: 0 } : false} animate={{ pathLength: 1 }} transition={{ duration: animated ? 0.58 : 0, ease: [0.22, 1, 0.36, 1] }} />
         <circle cx={nowX} cy={nowY} r="4.5" fill="currentColor" />
         <circle cx={W - 14} cy={y(goal.target)} r="4.5" fill="currentColor" />
       </svg>

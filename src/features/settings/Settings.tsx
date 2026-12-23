@@ -16,7 +16,8 @@ import { undoable } from "../../store/undo";
 import { LifeScreen as Screen } from "../planner/LifeScreen";
 import { NamedIcon } from "../../ui/icons";
 import { Avatar, FormRow, Group, IconChip, Row, Segmented, SwitchRow, Toggle, inputCls } from "../../ui/primitives";
-import { FullLogo, LogoMark } from "../../ui/Brand";
+import { Insignia, Engraving } from "../../ui/Signature";
+import { FullLogo } from "../../ui/Brand";
 import { OpticalGlyph, type OpticalGlyphName } from "../../ui/OpticalGlyph";
 import { Sheet, SheetAction, useSheet } from "../../ui/Sheet";
 import { NUMBER_FONTS, type NumberFont } from "../../ui/numFont";
@@ -37,13 +38,14 @@ export function SettingsScreen() {
     <Screen title={tr("Настройки")} large>
       <div className="flex flex-col gap-5">
         <Group>
-          <div className="af-life-account-row flex items-center gap-3 px-4 py-3">
+          <div className="af-life-account-row signature-settings flex items-center gap-3 px-4 py-5">
+            <Engraving />
             <Avatar name={s.name || tr("Я")} size={48} />
             <div className="min-w-0 flex-1">
               <div className="text-caption text-ink-2">{tr("Как к вам обращаться")}</div>
               <input aria-label={tr("Как к вам обращаться")} value={s.name} onChange={(e) => update({ name: e.target.value })} placeholder={tr("Ваше имя")} maxLength={30} className={cn(inputCls, "text-headline font-semibold")} />
             </div>
-            <LogoMark className="af-life-account-mark" size={28} color="currentColor" />
+            <Insignia />
           </div>
         </Group>
 
