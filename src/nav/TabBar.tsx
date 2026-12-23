@@ -13,17 +13,16 @@ import { tr } from "../i18n/i18n";
 
 type Item = { id: "home" | "money" | "planner" | "more"; label: string; optical: "home" | "wallet" | "tasks" | "profile"; slot: number };
 
-// Five slots: four sections and the create button in the middle.
 const ITEMS: Item[] = [
   { id: "home", label: tr("Главная"), optical: "home", slot: 0 },
   { id: "money", label: tr("Деньги"), optical: "wallet", slot: 1 },
-  { id: "planner", label: tr("Дела"), optical: "tasks", slot: 3 },
-  { id: "more", label: tr("Профиль"), optical: "profile", slot: 4 }
+  { id: "planner", label: tr("Дела"), optical: "tasks", slot: 2 },
+  { id: "more", label: tr("Профиль"), optical: "profile", slot: 3 }
 ];
 
 const itemOf = (tab: Tab): Item["id"] => (MONEY_TABS.includes(tab) ? "money" : (tab as Item["id"]));
 
-/** A floating glass capsule: four sections on a moving indicator, and «+» in the middle. */
+/** A floating glass capsule: four sections on a moving indicator, and «+» at the trailing edge. */
 export function TabBar() {
   const tab = useUI((s) => s.tab);
   const setTab = useUI((s) => s.setTab);
@@ -65,19 +64,19 @@ export function TabBar() {
     </aside>
     <nav aria-label={tr("Разделы")} className="desk-hide pointer-events-none fixed inset-x-0 z-40 px-3 max-[389px]:px-2" style={{ bottom: "var(--tabbar-bottom)" }}>
       <motion.div
-        role="tablist"
-        className="horizon-dock glass pointer-events-auto relative mx-auto grid max-w-[480px] grid-cols-5 rounded-[26px] p-[5px]"
+        className="nf-nav pointer-events-auto relative mx-auto flex max-w-[480px] gap-2"
         style={{ height: "var(--tabbar-h)" }}
         initial={intro ? { y: 16, opacity: 0 } : false}
         animate={{ y: 0, opacity: 1 }}
         transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1], delay: 0.85 + INTRO_SHIFT }}
       >
+        <div role="tablist" className="horizon-dock glass relative grid min-w-0 flex-1 grid-cols-4 p-[5px]">
         {/* One indicator that slides by transform: a shared-layout animation here would
             make the motion library re-measure every animated element in the app. */}
         <motion.span
           aria-hidden="true"
           className="horizon-glider pointer-events-none absolute left-[5px] top-0"
-          style={{ width: "calc((100% - 10px) / 5)" }}
+          style={{ width: "calc((100% - 10px) / 4)" }}
           initial={false}
           animate={{ x: `${slot * 100}%` }}
           transition={animate ? spring.snappy : { duration: 0 }}
@@ -106,7 +105,7 @@ export function TabBar() {
             </motion.button>
           );
         })}
-        <div className="relative grid place-items-center" style={{ gridColumn: 3, gridRow: 1 }}>
+        </div>
           <motion.button
             type="button"
             aria-label={tr("Создать")}
@@ -120,7 +119,6 @@ export function TabBar() {
           >
             <OpticalGlyph name="plus" size={25} active />
           </motion.button>
-        </div>
       </motion.div>
     </nav>
     </>

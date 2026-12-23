@@ -24,6 +24,21 @@ jobs:
         run: npm run build
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
+      - name: Check out the previous app for the offline upgrade test
+        if: github.event_name == 'pull_request'
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+          path: .ci-previous
+      - name: Check PWA update and offline data on a temporary origin
+        if: github.event_name == 'pull_request'
+        timeout-minutes: 4
+        run: |
+          (cd .ci-previous && npm ci && npm run build)
+          if ! cmp -s .ci-previous/dist/sw.js dist/sw.js; then
+            node tests/pwa-upgrade.mjs .ci-previous/dist
+          fi
       - name: End-to-end tests
         run: npm run e2e
       - name: Keep traces of failed e2e tests
