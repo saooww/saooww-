@@ -129,23 +129,6 @@ body .home-bento-blocks h2.section-label { font-size: calc(19px * var(--text-sca
   .horizon-orbit { height:46px; width:46px; }
   .horizon-summary { margin-top:9px; }
 }
-.horizon-goal, .fin-view .fin-rim.horizon-goal, .fin-detail .fin-rim.horizon-goal {
-  --goal-sky: var(--hz-sky);
-  color: white; overflow:hidden;
-  background: linear-gradient(90deg,#07080ae0,transparent 90%), linear-gradient(#07080a88,transparent 42%,#07080ad9 78%), var(--goal-sky) center/cover, var(--hz-night);
-  box-shadow:inset 0 0 0 1px #ffffff24;
-}
-.horizon-goal[data-travel="true"], body .fin-rim.horizon-goal[data-travel="true"] { --goal-sky: url("../assets/flight.webp"); }
-body .fin-rim.horizon-goal { background:linear-gradient(#07080a44,transparent 35%,#07080ae6 68%),var(--goal-sky) center / cover, var(--hz-night); }
-body .fin-rim.horizon-goal::before { display:none; }
-.horizon-goal .horizon-goal-progress { margin-top:clamp(104px,33vw,156px); }
-.horizon-goal .tile, .horizon-deposit { color:#fff; background:#ffffff19; box-shadow:inset 0 0 0 1px #ffffff21; }
-.horizon-goal .text-ink-2 { color:#eeeaf0; }
-.horizon-goal .fin-meter { box-shadow:none; }
-.horizon-card-light {
-  background:var(--hz-sky) center 46% / 100% auto no-repeat;
-  mix-blend-mode:screen; opacity:.72;
-}
 .horizon-splash { background:var(--hz-sky) center/cover; }
 
 /* Navigation. The marker travels with the active tab, even on a deep stack. */
@@ -222,9 +205,7 @@ body .horizon-segment > button { min-height: 38px; border-radius: 22px; }
 @media (max-width: 1023px) {
   body .horizon-tools .tile { background: #28282d; color: #fff; box-shadow: var(--hz-edge); }
 }
-body .horizon-goal .horizon-target-bar { margin-top: 32px; }
-body .horizon-goal .text-ink-2 { text-shadow: 0 1px 3px #000; }
-body .horizon-goal .horizon-deposit { background: #ffffff19; backdrop-filter: blur(14px); }
+
 body .af-life .af-life-calendar.panel {
   background: linear-gradient(#0b09116e,#07050991), var(--hz-sky) center 58% / cover;
   --ink: #fff;
@@ -260,13 +241,86 @@ body[data-motion="off"] *, body[data-motion="off"] *::before, body[data-motion="
   animation-iteration-count: 1 !important;
   scroll-behavior: auto !important;
 }
-body .fin-rim.horizon-goal.horizon-pace {
-  background: linear-gradient(#07080a99, #07080a77 32%, var(--hz-night) 72%),
-    var(--goal-sky) center top / auto 72% no-repeat, var(--hz-night);
-}
+
 body .horizon-pace .fin-kicker { color: #eeeaf0; }
 body .horizon-pace svg circle:first-child { stroke: #ffffff40; }
 @media (forced-colors: active) {
   .horizon-orbit, .horizon-create, .horizon-dock, .horizon-goal, .horizon-summary { outline: 1px solid CanvasText; }
   [role="tab"][aria-selected="true"] { outline: 2px solid Highlight; outline-offset: -2px; }
+}
+
+/* Follow the same engraved curves from the physical card into its summaries. */
+.ardessa-engraving, .ardessa-insignia { display: block; pointer-events: none; }
+.ardessa-engraving { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ardessa-insignia { width: auto; height: 48px; flex: none; filter: drop-shadow(0 5px 6px #0003); }
+.signature-card {
+  position: absolute; inset: 0; overflow: hidden; pointer-events: none;
+  background: radial-gradient(ellipse at 87% 45%,#ffffff18,transparent 52%), linear-gradient(115deg,#ffffff0f,transparent 32%,#0002 70%,transparent);
+}
+.signature-card .ardessa-engraving { opacity: .38; }
+.signature-card:is([data-material=obsidian],[data-material=graphite]) {
+  background: radial-gradient(ellipse at 100% 85%,#84001969,transparent 46%),linear-gradient(112deg,#ffffff0c,transparent 32%,#ffffff08 47%,#0002 67%);
+}
+.signature-card:is([data-material=obsidian],[data-material=graphite]) .ardessa-engraving { color: #ff5966; opacity: .72; }
+.signature-card[data-material=ardessa] { background: linear-gradient(112deg,#33000850,transparent 42%,#5200179e 75%,#230209ab); }
+.signature-card[data-light=true] .ardessa-engraving { opacity: .23; }
+.signature-card .ardessa-insignia { position: absolute; top: 28%; height: 59%; right: 6%; }
+.signature-card[data-compact=true] .ardessa-insignia { opacity: .24; }
+.hero-light .ardessa-engraving { color: #ffb1b8; opacity: .54; }
+body .horizon-goal, body .fin-rim.horizon-goal {
+  position: relative; overflow: hidden; isolation: isolate; color: white;
+  background: radial-gradient(ellipse 75% 82% at 95% 0%, #77061f82,transparent),
+    linear-gradient(123deg,#292a33 0%,#111218 44%,#171319 85%,#21171e);
+  box-shadow: inset 0 1px 0 #ffffff1f, inset 0 0 0 1px #ffffff0d;
+}
+.horizon-goal > .ardessa-engraving { z-index: -1; color: #ff8794; opacity: .32; }
+body .horizon-goal .tile, body .horizon-goal .horizon-deposit {
+  color: #fff; background: #ffffff14; box-shadow: inset 0 0 0 1px #ffffff17;
+}
+body .horizon-goal .text-ink-2 { color: #dbdbe3; }
+body .horizon-goal .fin-meter { box-shadow: none; }
+.target-percent { display: flex; flex-direction: column; align-items: center; gap: 5px; }
+.target-percent .ardessa-insignia { height: 31px; }
+.home-target .horizon-target-bar { margin-top: 16px; }
+.detail-target .ardessa-insignia { height: 90px; margin: 18px auto 16px; }
+.detail-target > .ardessa-engraving { top: -5%; height: 82%; opacity: .56; }
+.horizon-pace .ardessa-insignia { height: 40px; margin: 0 auto 6px; }
+.horizon-pace > .ardessa-engraving { height: 73%; }
+.signature-settings, body .signature-income {
+  position: relative; isolation: isolate; overflow: hidden;
+  background: radial-gradient(ellipse 90% 125% at 110% 0%, color-mix(in srgb,var(--brand) 13%,transparent),transparent),var(--hz-surface);
+}
+.signature-settings .ardessa-engraving, .signature-income .ardessa-engraving { z-index: -1; opacity: .2; color: var(--brand); }
+.signature-settings .ardessa-insignia { margin-left: auto; }
+body .signature-income {
+  background: radial-gradient(ellipse at 95% 0%,color-mix(in srgb,var(--positive) 13%,transparent),transparent 68%),var(--hz-surface);
+  box-shadow: var(--hz-edge);
+}
+.signature-income .ardessa-engraving { color: var(--positive); opacity: .15; }
+.signature-stamp { display: none; }
+:is(.signature-panel,.fin-studio) .fin-kicker .signature-stamp { display: block; margin-inline-start: auto; }
+body :is(.fin-view,.fin-detail) .fin-rim.signature-panel:not(.horizon-goal) {
+  background: radial-gradient(ellipse 80% 75% at 100% 0%, color-mix(in srgb,var(--accent) 12%,transparent),transparent),var(--hz-surface);
+}
+body .fin-mini-actions .fin-control { background: var(--hz-surface); border-radius: 17px; box-shadow: var(--hz-edge); }
+body .signature-budget .fin-meter { box-shadow: none; }
+body .signature-budget .fin-meter > div:first-child { box-shadow: none; }
+body .fin-donut { padding-block: 9px; }
+.fin-donut > div::before {
+  content: ""; pointer-events: none; position: absolute; inset: -8px; border-radius: 50%;
+  background: repeating-conic-gradient(var(--ink-3) 0deg .45deg, transparent .45deg 6deg);
+  opacity: .48; mask-image: radial-gradient(closest-side, transparent 96%, black 97%);
+}
+@keyframes foil-arrive {
+  from { opacity: .3; translate: 0 5px; scale: .94; }
+  to { opacity: 1; translate: 0; scale: 1; }
+}
+@media (prefers-reduced-motion:no-preference) {
+  body[data-motion=on] :is(.signature-card:not([data-compact=true]),.detail-target,.horizon-pace,.signature-settings) .ardessa-insignia {
+    animation: foil-arrive .55s .06s var(--hz-curve) backwards;
+  }
+  body[data-motion=on] :is(.fin-control,.horizon-deposit,.signature-income button,.optics-tag-material) {
+    transition: scale .24s var(--hz-curve), background-color .18s, color .18s;
+  }
+  body[data-motion=on] :is(.fin-control,.horizon-deposit,.signature-income button,.optics-tag-material):active { scale: .975; }
 }

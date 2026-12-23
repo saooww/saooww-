@@ -17,9 +17,12 @@ import { nav } from "../../store/ui";
 import { Screen } from "../../nav/Screen";
 import { Money } from "../../ui/Money";
 import { Button, EmptyState, IconButton } from "../../ui/primitives";
+import { useOpticalMotion } from "../../ui/useOpticalMotion";
+import { Engraving, Insignia } from "../../ui/Signature";
 import { tr } from "../../i18n/i18n";
 
 export function GoalsScreen() {
+  const animated = useOpticalMotion();
   const goals = useData((s) => s.goals);
   const data = useAppData();
   const balances = useBalances();
@@ -68,14 +71,14 @@ export function GoalsScreen() {
             className="relative touch-pan-y"
             drag={items.length > 1 ? "x" : false}
             dragConstraints={{ left: 0, right: 0 }}
-            dragElastic={0.3}
+            dragElastic={animated ? 0.28 : 0}
             onDragEnd={(_, info) => {
               if (info.offset.x < -50 || info.velocity.x < -400) go(at + 1);
               else if (info.offset.x > 50 || info.velocity.x > 400) go(at - 1);
             }}
           >
             <AnimatePresence mode="popLayout" initial={false}>
-              <motion.div key={cur.g.id} initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.96 }} transition={{ duration: 0.3 }}>
+              <motion.div key={cur.g.id} initial={animated ? { opacity: 0, scale: 0.96 } : false} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.96 }} transition={{ duration: animated ? 0.3 : 0 }}>
                 <GoalPage g={cur.g} info={cur.info} status={cur.status} />
               </motion.div>
             </AnimatePresence>
@@ -85,7 +88,7 @@ export function GoalsScreen() {
             <div className="scroll-x relative mt-2 flex gap-1 px-4 [justify-content:safe_center]" role="tablist" aria-label={tr("Цели")}>
               {items.map((x, k) => (
                 <button key={x.g.id} type="button" role="tab" aria-selected={k === at} aria-label={x.g.name} onClick={() => go(k)} className="grid min-h-11 w-11 shrink-0 place-items-center">
-                  <motion.span className={cn("block h-[6px] rounded-full", k === at ? "bg-ink" : "bg-line-strong")} animate={{ width: k === at ? 20 : 6 }} />
+                  <motion.span className={cn("block h-[6px] rounded-full", k === at ? "bg-ink" : "bg-line-strong")} animate={{ width: k === at ? 20 : 6 }} transition={{ duration: animated ? 0.2 : 0 }} />
                 </button>
               ))}
             </div>
@@ -129,12 +132,14 @@ export function GoalsScreen() {
 /** One goal: its name, a progress ring with the share saved, and what is left. */
 function GoalPage({ g, info, status }: { g: Goal; info: GoalInfo; status: GoalStatus }) {
   const st = goalStatusText(status, g.currency);
+  const animated = useOpticalMotion();
   const R = 116;
   const C = 2 * Math.PI * R;
   const p = info.progress;
   const color = info.done ? "var(--positive)" : g.color ?? "var(--saving)";
   return (
-    <div className="fin-rim horizon-goal horizon-pace on-dark mx-4 px-4 pb-4 pt-4 text-center" data-travel={g.icon === "Plane"}>
+    <div className="fin-rim horizon-goal horizon-pace on-dark mx-4 px-4 pb-4 pt-4 text-center">
+      <Engraving />
       <FinanceKicker icon="target" className="justify-center">{tr("Цели")}</FinanceKicker>
       <div className="flex items-center justify-center gap-1.5 text-title-3 font-semibold">
         <span className="truncate">{g.name}</span>
@@ -146,11 +151,12 @@ function GoalPage({ g, info, status }: { g: Goal; info: GoalInfo; status: GoalSt
       <button type="button" onClick={() => nav.push("goal", { id: g.id })} aria-label={tr("Открыть цель «{0}»", g.name)} className="relative mx-auto mt-4 block aspect-square w-full max-w-[195px] active:opacity-90">
         <svg viewBox="0 0 264 264" className="absolute inset-0 h-full w-full -rotate-90" aria-hidden="true">
           <circle cx="132" cy="132" r={R} fill="none" stroke="var(--line-strong)" strokeWidth="12" />
-          {p > 0 && <motion.circle cx="132" cy="132" r={R} fill="none" stroke={color} strokeWidth="12" strokeLinecap="round" strokeDasharray={C} initial={{ strokeDashoffset: C }} animate={{ strokeDashoffset: C * (1 - p) }} transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }} />}
+          {p > 0 && <motion.circle cx="132" cy="132" r={R} fill="none" stroke={color} strokeWidth="12" strokeLinecap="round" strokeDasharray={C} initial={animated ? { strokeDashoffset: C } : false} animate={{ strokeDashoffset: C * (1 - p) }} transition={{ duration: animated ? 0.65 : 0, ease: [0.22, 1, 0.36, 1] }} />}
         </svg>
         <span className="absolute inset-0 grid place-items-center">
           <span>
-            <span className="num-display block text-[48px] leading-none">{info.done ? "✓" : `${Math.floor(info.progress * 100)}%`}</span>
+            <Insignia />
+            <span className="num-display block text-[44px] leading-none">{info.done ? "✓" : `${Math.floor(info.progress * 100)}%`}</span>
             <Money value={info.saved} currency={g.currency} privacy className="mt-2 block text-callout font-semibold" />
             <span className="block text-caption text-ink-2">
               {tr("из")} <Money value={g.target} currency={g.currency} />
@@ -167,6 +173,7 @@ function GoalPage({ g, info, status }: { g: Goal; info: GoalInfo; status: GoalSt
 
 /** What is left and the monthly amount, «Пополнить», and the next task of the goal's list. */
 function GoalActions({ g, info }: { g: Goal; info: GoalInfo }) {
+  const animated = useOpticalMotion();
   const tasks = useData((s) => s.tasks);
   const open = g.projectId ? tasks.filter((t) => t.projectId === g.projectId && !t.done) : [];
   return (
@@ -184,7 +191,7 @@ function GoalActions({ g, info }: { g: Goal; info: GoalInfo }) {
       {!info.done && (
         <motion.button
           type="button"
-          whileTap={{ scale: 0.98 }}
+          whileTap={animated ? { scale: 0.98 } : undefined}
           onClick={() => {
             haptic();
             nav.sheet("goalMoney", { goalId: g.id, direction: "deposit" });

@@ -18,6 +18,7 @@ import { HomeHero } from "./HomeHero";
 import { IncomeCard } from "./Incomes";
 import { HomeFeed } from "./HomeCards";
 import { HomeToday } from "../planner/HomeToday";
+import { Engraving, Insignia } from "../../ui/Signature";
 import { tr } from "../../i18n/i18n";
 
 export function HomeScreen() {
@@ -137,11 +138,12 @@ function PrimaryGoal() {
   return (
     <div className="mt-8">
       <SectionHeader title={tr("Цель")} action={{ label: tr("Все цели"), onClick: () => nav.push("goals") }} />
-      <div className="horizon-goal on-dark mx-4 rounded-[22px]" data-travel={goal.icon === "Plane"}>
+      <div className="horizon-goal home-target on-dark mx-4 rounded-[22px]">
+        <Engraving />
         <button
           type="button"
           onClick={() => nav.push("goal", { id: goal.id })}
-          className="block w-full px-4 py-4 text-left active:opacity-80"
+          className="relative block w-full px-4 py-4 text-left active:opacity-80"
         >
           <div className="flex items-center gap-3">
             <IconChip name={goal.icon} tone="accent" size={40} />
@@ -152,7 +154,8 @@ function PrimaryGoal() {
                 {info.monthly && !info.done ? tr(" · {0} в месяц", formatMoney(info.monthly, { currency: goal.currency })) : ""}
               </div>
             </div>
-            <div className="text-right">
+            <div className="target-percent text-right">
+              <Insignia />
               <div className="text-title-3 font-semibold tracking-[-0.03em] tnum">
                 {Math.floor(info.progress * 100)}
                 <span className="text-footnote font-medium text-ink-2">%</span>
@@ -169,7 +172,7 @@ function PrimaryGoal() {
           <button
             type="button"
             onClick={() => nav.sheet("goalMoney", { goalId: goal.id, direction: "deposit" })}
-            className="horizon-deposit flex min-h-11 w-full items-center justify-center rounded-[14px] px-3 text-subhead font-semibold text-white"
+            className="horizon-deposit relative flex min-h-11 w-full items-center justify-center rounded-[14px] px-3 text-subhead font-semibold text-white"
           >
             {tr("Отложить")}
           </button>

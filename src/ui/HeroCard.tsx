@@ -2,12 +2,13 @@ import { useRef, type CSSProperties, type ReactNode } from "react";
 import { motion, useMotionTemplate, useMotionValue, useSpring, useTransform } from "framer-motion";
 import { cn } from "../lib/cn";
 import type { CardMaterial } from "../store/catalog";
-import { Sail } from "./WalletCard";
+import { Engraving } from "./Signature";
+import { useOpticalMotion } from "./useOpticalMotion";
 
 /**
  * The large card that opens each section — cast in the same materials as
  * the wallet cards (Ardessa red, obsidian, graphite, titanium…), with the
- * sail watermark. It leans towards the finger and a light follows it, so it
+ * engraved lines. It leans towards the finger and a light follows it, so it
  * feels like a real card in the hand.
  */
 export function HeroCard({
@@ -28,6 +29,7 @@ export function HeroCard({
   /** Lean towards the finger (off where the card holds its own gestures, like a chart) */
   tilt?: boolean;
 }) {
+  const animated = useOpticalMotion();
   const ref = useRef<HTMLDivElement>(null);
   const px = useMotionValue(0.5);
   const py = useMotionValue(0.5);
@@ -40,7 +42,7 @@ export function HeroCard({
   const light = useMotionTemplate`radial-gradient(60% 70% at ${lx} ${ly}, rgba(255,255,255,${material.light ? 0.35 : 0.16}), transparent 70%)`;
 
   const follow = (e: React.PointerEvent) => {
-    if (!tilt) return;
+    if (!tilt || !animated) return;
     const r = ref.current?.getBoundingClientRect();
     if (!r) return;
     px.set(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)));
@@ -64,7 +66,7 @@ export function HeroCard({
         onPointerUp={rest}
         onPointerLeave={rest}
         onPointerCancel={rest}
-        whileTap={onClick ? { scale: 0.985 } : undefined}
+        whileTap={animated && onClick ? { scale: 0.985 } : undefined}
         className={cn("relative block w-full overflow-hidden rounded-[26px] text-left", !material.light && "on-dark")}
         style={{
           rotateX,
@@ -76,19 +78,19 @@ export function HeroCard({
           ...style
         }}
       >
-        <span className="pointer-events-none absolute inset-0 overflow-hidden" style={{ opacity: material.light ? 0.5 : 0.85 }}>
-          <Sail color={material.line} />
+        <span className="pointer-events-none absolute inset-0 overflow-hidden" style={{ color: material.ink, opacity: 0.24 }}>
+          <Engraving />
         </span>
         <motion.span aria-hidden="true" className="pointer-events-none absolute inset-0" style={{ background: light }} />
         {/* a light sweeps across once, as the card appears */}
-        <motion.span
+        {animated && <motion.span
           aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 w-1/3"
+          className="pointer-events-none absolute inset-y-0 left-0 w-1/3"
           style={{ background: "linear-gradient(100deg, transparent, rgba(255,255,255,0.22), transparent)", skewX: -18 }}
-          initial={{ left: "-40%" }}
-          animate={{ left: "140%" }}
-          transition={{ duration: 1.1, delay: 0.5, ease: [0.22, 1, 0.36, 1] }}
-        />
+          initial={{ x: "-150%" }}
+          animate={{ x: "360%" }}
+          transition={{ duration: 0.95, delay: 0.12, ease: [0.22, 1, 0.36, 1] }}
+        />}
         <div className="relative">{children}</div>
       </Tag>
     </div>

@@ -316,6 +316,7 @@ export function ProgressBar({
   /** Optional tick (0..1), e.g. "where you should be by today" */
   marker?: number;
 }) {
+  const animated = useOpticalMotion();
   const v = Math.max(0, Math.min(1, value));
   const color = own ?? TONE_COLOR[tone];
   return (
@@ -323,9 +324,9 @@ export function ProgressBar({
       <motion.div
         className="absolute inset-y-0 left-0 w-full origin-left rounded-full"
         style={{ background: color }}
-        initial={{ scaleX: 0 }}
+        initial={animated ? { scaleX: 0 } : false}
         animate={{ scaleX: v }}
-        transition={{ type: "spring", stiffness: 140, damping: 26, mass: 1 }}
+        transition={{ duration: animated ? 0.54 : 0, ease: [0.22, 1, 0.36, 1] }}
       />
       {marker !== undefined && marker > 0 && marker < 1 && (
         <div className="absolute inset-y-0 w-[2px] rounded-full bg-ink opacity-50" style={{ left: `calc(${marker * 100}% - 1px)` }} />
@@ -351,6 +352,7 @@ export function ProgressRing({
   children?: ReactNode;
 }) {
   const r = (size - stroke) / 2;
+  const animated = useOpticalMotion();
   const v = Math.max(0, Math.min(1, value));
   const gid = useId().replace(/:/g, "");
   const [from, to] = color ? [color, color] : tone === "accent" ? ["var(--accent)", "var(--accent)"] : ["var(--positive)", "var(--positive)"];
@@ -372,9 +374,9 @@ export function ProgressRing({
           stroke={`url(#ring-${gid})`}
           strokeWidth={stroke}
           strokeLinecap="round"
-          initial={{ pathLength: 0 }}
+          initial={animated ? { pathLength: 0 } : false}
           animate={{ pathLength: Math.max(v, 0.001) }}
-          transition={{ type: "spring", stiffness: 60, damping: 18, mass: 1 }}
+          transition={{ duration: animated ? 0.64 : 0, ease: [0.22, 1, 0.36, 1] }}
         />
       </svg>
       <div className="absolute inset-0 grid place-items-center">{children}</div>

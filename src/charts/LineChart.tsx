@@ -1,5 +1,6 @@
 import { useId, useMemo, useRef, useState } from "react";
 import { motion } from "framer-motion";
+import { useOpticalMotion } from "../ui/useOpticalMotion";
 import { haptic } from "../lib/haptics";
 import { monotonePath, useWidth } from "./util";
 
@@ -41,6 +42,7 @@ export function LineChart({
   strokeWidth = 2
 }: LineChartProps) {
   const [ref, width] = useWidth<HTMLDivElement>();
+  const animated = useOpticalMotion();
   const gid = useId().replace(/:/g, "");
   const [active, setActive] = useState<number | null>(null);
   const last = useRef<number | null>(null);
@@ -102,7 +104,7 @@ export function LineChart({
         <svg width={width} height={height} className="block overflow-visible">
           <defs>
             <filter id={`glow${gid}`} x="-10%" y="-40%" width="120%" height="180%">
-              <feGaussianBlur stdDeviation="4" />
+              <feGaussianBlur stdDeviation="2.8" />
             </filter>
             <linearGradient id={`g${gid}`} x1="0" x2="0" y1="0" y2="1">
               <stop offset="0%" stopColor={color} stopOpacity={0.22} />
@@ -114,10 +116,10 @@ export function LineChart({
           )}
           <g key={animKey}>
             {fill && (
-              <motion.path d={area} fill={`url(#g${gid})`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.7, delay: 0.25 }} />
+              <motion.path d={area} fill={`url(#g${gid})`} initial={animated ? { opacity: 0 } : false} animate={{ opacity: 1 }} transition={{ duration: animated ? 0.45 : 0, delay: animated ? 0.12 : 0 }} />
             )}
             {/* a soft glow under the line */}
-            <path d={path} fill="none" stroke={color} strokeWidth={strokeWidth * 3} strokeLinecap="round" strokeLinejoin="round" opacity={0.45} filter={`url(#glow${gid})`} />
+            <path d={path} fill="none" stroke={color} strokeWidth={strokeWidth * 3} strokeLinecap="round" strokeLinejoin="round" opacity={0.2} filter={`url(#glow${gid})`} />
             <motion.path
               d={path}
               fill="none"
@@ -125,9 +127,9 @@ export function LineChart({
               strokeWidth={strokeWidth}
               strokeLinecap="round"
               strokeLinejoin="round"
-              initial={{ pathLength: 0 }}
+              initial={animated ? { pathLength: 0 } : false}
               animate={{ pathLength: 1 }}
-              transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
+              transition={{ duration: animated ? 0.64 : 0, ease: [0.22, 1, 0.36, 1] }}
             />
           </g>
 
