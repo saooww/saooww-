@@ -8,51 +8,18 @@ export type OpticalGlyphName = "expense" | "income" | "transfer" | "home" | "wal
   | "calendar" | "notes" | "planner" | "task" | "lock" | "palette" | "settings" | "search" | "backup"
   | "empty" | "close" | "chevron" | "filter" | "card";
 
-type Mark = { key: string; echo?: string; fill: string };
+type Mark = { key: string; echo?: string; fill?: string };
 
 const marks: Record<OpticalGlyphName, Mark> = {
-  // A ticket with a clipped shoulder. Money leaving and entering use opposite
-  // arrowheads, not a zone colour alone.
-  expense: {
-    fill: "M3 9.5h8l-1.6 3H5v5h9v-3.3l3-1.4v5.1A2.1 2.1 0 0 1 15.3 20H4.8A1.8 1.8 0 0 1 3 18.2Z",
-    key: "M9.6 8.7H5a2 2 0 0 0-2 2v7.5a2 2 0 0 0 2 2h10.2a2 2 0 0 0 2-2v-3.1 M9.6 14.5 20.1 4 M14.4 4h5.7v5.7",
-    echo: "M5.9 17.4h4.5"
-  },
-  income: {
-    fill: "m3.3 13 3.2-5h3.8l-1.2 2.5H7.7l-1.9 3.3 2.9.4 1.6 2h4.3l1.5-2 4.3-.5v4.6a1.8 1.8 0 0 1-1.8 1.8H5.1a1.8 1.8 0 0 1-1.8-1.8Z",
-    key: "M9.5 8H7.7a2 2 0 0 0-1.7 1l-2.7 4.4v4.9a1.8 1.8 0 0 0 1.8 1.8h13.8a1.8 1.8 0 0 0 1.8-1.8v-4.9L18 10.1 M3.7 13.6h4.5l1.6 2.3h4.4l1.6-2.3h4.4 M19 3.5l-7.5 7.6 M11.5 6.4v4.7h4.8",
-    echo: "M6.5 17.7h2.1"
-  },
-  transfer: {
-    fill: "M3.3 6.5h9.1l-2.1 3H3.3zm17.4 11h-9.1l2.1-3h7z",
-    key: "M3.2 7.1h16.4l-3.7-3.7 M20.3 16.9H3.9l3.7 3.7 M19.6 7.1 16 10.7 M3.9 16.9l3.5-3.5",
-    echo: "M3.2 10h5.1 M20.3 14h-5.1"
-  },
-  home: {
-    fill: "m3.2 10.8 8.1-7.7a1 1 0 0 1 1.4 0l8.1 7.7V19a1.5 1.5 0 0 1-1.5 1.5h-5v-6.2H9.7v6.2h-5a1.5 1.5 0 0 1-1.5-1.5Z",
-    key: "m3.1 10.7 8.1-7.3a1.2 1.2 0 0 1 1.6 0l8.1 7.3v7.9a1.8 1.8 0 0 1-1.8 1.8h-4.6v-6h-5v6H4.9a1.8 1.8 0 0 1-1.8-1.8Z",
-    echo: "m6 11.6 5-4.4"
-  },
-  wallet: {
-    fill: "m3.3 8.1 12.2-4.4a1.5 1.5 0 0 1 2 .9l.7 2.4H5.8v10.9h12.5v-2.1l2.5-.5v3.2a1.8 1.8 0 0 1-1.8 1.8H5.1a1.8 1.8 0 0 1-1.8-1.8Z",
-    key: "M3.2 9a2 2 0 0 1 1.3-1.9l10.6-3.8a1.8 1.8 0 0 1 2.3 1.1l1 2.8 M18 7.2H5.2a2 2 0 0 0-2 2v9.1a2 2 0 0 0 2 2h13.5a2 2 0 0 0 2-2v-2.5h-4.2a2 2 0 0 1 0-4h4.2V9.2a2 2 0 0 0-2-2Z",
-    echo: "M6.3 17.3h4.2"
-  },
-  plus: {
-    fill: "M10.6 3.7 13 3v7.6H21l-.7 2.5h-7.2v7.2l-2.5.7v-8H3l.7-2.4h6.9Z",
-    key: "M12 3.8v16.4 M3.8 12h16.4",
-    echo: "M14.7 4.2v3.5 M4.2 14.7h3.5"
-  },
-  tasks: {
-    fill: "M5.4 3.4h10.7l3.3 3.4v2h-3.8l-1-2.4H7.5v11.1h11.8v1.2a2 2 0 0 1-2 2h-12a2 2 0 0 1-2-2V5.5a2 2 0 0 1 2.1-2.1Z",
-    key: "M19.5 9.1V7.3l-3.8-3.9H5.9a2 2 0 0 0-2 2v13.2a2 2 0 0 0 2 2h11.6a2 2 0 0 0 2-2V17 M8.1 13.3l3.1 3.1 8.9-9 M8.1 8.1h4.7",
-    echo: "m14.7 16.5 3.4-3.4"
-  },
-  profile: {
-    fill: "M7.6 7.9a4.4 4.4 0 1 1 8.8 0 4.4 4.4 0 0 1-8.8 0ZM3.8 20c.7-4.4 4.3-6.3 8.2-6.3s7.5 1.9 8.2 6.3l-2.3.8H6.1Z",
-    key: "M7.7 7.5a4.3 4.3 0 1 1 8.6 0 4.3 4.3 0 1 1-8.6 0ZM3.6 20c.6-3.7 3.9-6.3 8.4-6.3s7.8 2.6 8.4 6.3 M7 20.5h10",
-    echo: "M7.2 17.7a7.3 7.3 0 0 1 3.2-1.5"
-  },
+  // Clean silhouettes for the dock and the same three gestures everywhere.
+  expense: { key: "M5 19 19 5M6 5h13v13" },
+  income: { key: "M19 5 5 19M18 19H5V6" },
+  transfer: { key: "M3 8h17l-4-4M21 16H4l4 4" },
+  home: { key: "M3 10.4 10.5 4q1.5-1.3 3 0L21 10.4V19a2 2 0 0 1-2 2h-4v-6a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v6H5a2 2 0 0 1-2-2Z" },
+  wallet: { key: "M21 11V8a2 2 0 0 0-2-2H5a2.5 2.5 0 0 0-2.5 2.5v10A2.5 2.5 0 0 0 5 21h14a2 2 0 0 0 2-2v-3M4 6l12-3.5Q18 2 18 4v2M22 11h-5a2.5 2.5 0 0 0 0 5h5ZM17.6 13.5h.2" },
+  plus: { key: "M4 12h16M12 4v16" },
+  tasks: { key: "M20 12v6a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3h9M8 11l4 4 9-11" },
+  profile: { key: "M16.5 7.5a4.5 4.5 0 1 1-9 0 4.5 4.5 0 0 1 9 0M3.5 21a8.5 7 0 0 1 17 0" },
   // Account pillars and a balance line, distinct from the dock wallet silhouette.
   accounts: {
     fill: "M5 8.5 12 4l7 4.5ZM5 15.8h14l1.5 3.2h-17Z",
@@ -172,10 +139,10 @@ export function OpticalGlyph({ name, size = 24, active = false, className }: {
   const shape = marks[name];
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="none"
     aria-hidden="true" focusable="false" className={["af-optical-glyph", className].filter(Boolean).join(" ")}>
-    <path className="af-glyph-fill" d={shape.fill} fill="currentColor" opacity={active ? 0.3 : 0.15} />
+    {shape.fill && <path className="af-glyph-fill" d={shape.fill} fill="currentColor" opacity={active ? 0.18 : 0.09} />}
     <path className="af-glyph-key" d={shape.key} fill="none" stroke="currentColor"
       strokeWidth={active ? 1.95 : 1.75} strokeLinecap="round" strokeLinejoin="round" />
     {shape.echo && <path className="af-glyph-echo" d={shape.echo} fill="none" stroke="currentColor"
-      opacity={active ? 0.78 : 0.62} strokeWidth={1.2} strokeLinecap="round" strokeLinejoin="round" />}
+      opacity={active ? 0.46 : 0.28} strokeWidth={1.2} strokeLinecap="round" strokeLinejoin="round" />}
   </svg>;
 }

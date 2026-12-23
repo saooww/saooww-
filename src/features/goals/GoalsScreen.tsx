@@ -134,7 +134,7 @@ function GoalPage({ g, info, status }: { g: Goal; info: GoalInfo; status: GoalSt
   const p = info.progress;
   const color = info.done ? "var(--positive)" : g.color ?? "var(--saving)";
   return (
-    <div className="fin-rim mx-4 px-4 pb-4 pt-4 text-center">
+    <div className="fin-rim horizon-goal horizon-pace on-dark mx-4 px-4 pb-4 pt-4 text-center" data-travel={g.icon === "Plane"}>
       <FinanceKicker icon="target" className="justify-center">{tr("Цели")}</FinanceKicker>
       <div className="flex items-center justify-center gap-1.5 text-title-3 font-semibold">
         <span className="truncate">{g.name}</span>

@@ -2,6 +2,7 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import { registerSW } from "virtual:pwa-register";
 import "./styles/index.css";
+import "./styles/horizon.css";
 import { prefetchScreens } from "./app/register";
 import { App } from "./App";
 import { ErrorBoundary } from "./app/ErrorBoundary";

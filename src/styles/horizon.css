@@ -1,0 +1,272 @@
+/* Horizon. Respect palette overrides (custom palettes set inline variables).
+   Keep photographic surfaces isolated from theme and semantic colours. */
+[data-theme="dark"] {
+  --bg: #07080a;
+  --surface: #15161a;
+  --surface-2: #202127;
+  --ink: #f7f7fa;
+  --ink-2: #b2b2be;
+  --ink-3: #9696a3;
+  --sheet-bg: #101114;
+  --tabbar-bg: #101114eb;
+}
+[data-theme="light"] {
+  --bg: #f4f4f7;
+  --ink: #15151b;
+  --ink-2: #5d5d69;
+  --ink-3: #676773;
+  --sheet-bg: #fafafc;
+}
+body {
+  --hz-edge: inset 0 1px 0 color-mix(in srgb, var(--ink) 7%, transparent);
+  --hz-surface: linear-gradient(155deg, color-mix(in srgb, var(--surface-2) 32%, var(--surface)), var(--surface) 72%);
+  --hz-sky: url("../assets/horizon.svg");
+  --hz-night: #07080a;
+  --hz-curve: cubic-bezier(.22, 1, .36, 1);
+  --tabbar-h: 70px;
+  --tabbar-bottom: max(8px, calc(var(--safe-bottom) - 9px));
+  --tabbar-space: calc(var(--tabbar-h) + var(--tabbar-bottom));
+  --panel-bg: var(--hz-surface);
+  --panel-edge: var(--line);
+  --optic-aura: 6%;
+  --optic-edge: 10%;
+}
+body .optics-group-material, .optics-sheet .panel.optics-group-material,
+.optics-view .panel.optics-group-material, .af-life .panel.optics-group-material {
+  background: var(--hz-surface);
+  box-shadow: var(--hz-edge);
+  border-radius: 22px;
+}
+body .tile, body .panel { --glyph-fill: currentColor; --glyph-fill-o: .13; }
+body .optics-chip-material, body .optics-badge.optics-badge {
+  border-radius: 50%;
+  box-shadow: none;
+}
+body .horizon-dock button { min-height: 44px; }
+body .section-label { color: var(--ink-2); letter-spacing: -.012em; }
+body .home-bento-blocks h2.section-label { font-size: calc(19px * var(--text-scale)); color: var(--ink); letter-spacing: -.035em; }
+
+/* The top bar stays readable as the scroll surface moves underneath. */
+.horizon-hero {
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  margin-top: calc(-1 * var(--safe-top) - 52px);
+  padding-top: calc(var(--safe-top) + 71px);
+  min-height: calc(var(--safe-top) + clamp(301px, 36svh, 339px));
+  background: var(--hz-night);
+}
+.horizon-sky {
+  top: var(--safe-top);
+  background: var(--hz-sky) center top / 100% 124% no-repeat;
+}
+.horizon-sky::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(var(--hz-night), transparent 25%, transparent 76%, var(--hz-night) 100%);
+}
+.horizon-sun {
+  position: absolute;
+  width: 43%; height: 24%; top: 68%; left: 50%; translate: -50% 0;
+  background: radial-gradient(ellipse, #fff5ecad, #ff3b2040 20%, transparent 69%);
+}
+.horizon-swipe { padding-bottom: 90px; }
+.horizon-greeting { max-width: 100%; overflow-wrap: anywhere; }
+.horizon-dots { bottom: 23px; flex-wrap: wrap; padding-inline: 16px; }
+.horizon-balance { font-size: clamp(36px,12.25vw,59px); }
+.horizon-actions {
+  background: var(--hz-night); padding: 0 5% 11px;
+  margin-top: -1px;
+}
+[data-theme="light"] .horizon-actions { border-radius: 0 0 26px 26px; }
+.horizon-orbit {
+  width: 53px; height: 53px;
+  background: linear-gradient(155deg,#ffffff1a,#ffffff05), #121216;
+  box-shadow: inset 0 1px 0 #ffffff46, inset 0 0 0 1px #ffffff18;
+}
+.horizon-action[data-action-tone="expense"] { color: #ff7580; }
+.horizon-action[data-action-tone="income"] { color: #70ebba; }
+.horizon-action[data-action-tone="transfer"] { color: #abcaff; }
+.horizon-action:active .horizon-orbit { background-color: color-mix(in srgb,currentColor 20%,var(--hz-night)); }
+.horizon-summary {
+  margin: 14px 16px 0;
+  background: var(--hz-surface); border-radius: 22px; box-shadow: var(--hz-edge);
+  display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); padding: 14px 0;
+}
+.horizon-metric { padding: 0 clamp(12px,4vw,20px); text-align: left; min-width: 0; align-self: stretch; }
+.horizon-metric + .horizon-metric { border-inline-start: 1px solid var(--line); }
+.horizon-caption {
+  font-size: clamp(12px,calc(13px * var(--text-scale)),16px);
+  display: block; color: var(--ink-2); line-height: 1.26; text-wrap: balance;
+}
+.horizon-value {
+  display:block; font-size:clamp(16px,5.1vw,22px); margin-block: 6px;
+  line-height:1.15; white-space: normal; overflow-wrap: anywhere;
+}
+.horizon-allowance { display:flex; align-items:center; gap:7px; }
+.horizon-allowance > span:first-child { min-width: 14%; }
+.horizon-allowance > span:last-child { white-space: normal; overflow-wrap: anywhere; }
+@media (max-width: 767px) {
+  .home-bento-blocks > .mt-8 { margin-top: 21px; }
+}
+@media (max-width: 1023px) {
+  .desk-col:has(.horizon-tools) { --ink: #fff; --ink-2: #e6e5ea; --surface: #242328; }
+  .blur-bar:has(+ .desk-col .horizon-tools) { background: var(--hz-night) !important; }
+}
+@media (min-width:1024px) {
+  body { --tabbar-space: 0px; }
+  .horizon-hero { margin: 0 20px; border-radius: 27px 27px 0 0; min-height:275px; padding-top:20px; }
+  .horizon-sky { top:0; }
+  .horizon-actions { margin-inline:20px; border-radius:0 0 27px 27px; padding-inline:20%; }
+  .horizon-summary { margin-inline:20px; }
+  .horizon-metric svg:not(.glyph) { max-width:170px; }
+}
+@media (max-height:740px) {
+  .horizon-hero { min-height:calc(var(--safe-top) + 270px); padding-top:calc(var(--safe-top) + 55px); }
+  .horizon-orbit { height:46px; width:46px; }
+  .horizon-summary { margin-top:9px; }
+}
+.horizon-goal, .fin-view .fin-rim.horizon-goal, .fin-detail .fin-rim.horizon-goal {
+  --goal-sky: var(--hz-sky);
+  color: white; overflow:hidden;
+  background: linear-gradient(90deg,#07080ae0,transparent 90%), linear-gradient(#07080a88,transparent 42%,#07080ad9 78%), var(--goal-sky) center/cover, var(--hz-night);
+  box-shadow:inset 0 0 0 1px #ffffff24;
+}
+.horizon-goal[data-travel="true"], body .fin-rim.horizon-goal[data-travel="true"] { --goal-sky: url("../assets/flight.webp"); }
+body .fin-rim.horizon-goal { background:linear-gradient(#07080a44,transparent 35%,#07080ae6 68%),var(--goal-sky) center / cover, var(--hz-night); }
+body .fin-rim.horizon-goal::before { display:none; }
+.horizon-goal .horizon-goal-progress { margin-top:clamp(104px,33vw,156px); }
+.horizon-goal .tile, .horizon-deposit { color:#fff; background:#ffffff19; box-shadow:inset 0 0 0 1px #ffffff21; }
+.horizon-goal .text-ink-2 { color:#eeeaf0; }
+.horizon-goal .fin-meter { box-shadow:none; }
+.horizon-card-light {
+  background:var(--hz-sky) center 46% / 100% auto no-repeat;
+  mix-blend-mode:screen; opacity:.72;
+}
+.horizon-splash { background:var(--hz-sky) center/cover; }
+
+/* Navigation. The marker travels with the active tab, even on a deep stack. */
+body .horizon-dock.glass {
+  border-radius: 32px;
+  background: color-mix(in srgb, var(--surface) 89%, transparent);
+  box-shadow: var(--hz-edge), inset 0 0 0 1px var(--line), 0 8px 26px #0002;
+}
+.horizon-glider::after {
+  content: "";
+  display: block;
+  width: 23px;
+  height: 2px;
+  margin: auto;
+  border-radius: 4px;
+  background: var(--accent-ink);
+  box-shadow: 0 2px 12px var(--accent);
+}
+body .horizon-create {
+  background: linear-gradient(160deg, #ffffff30, transparent 53%), var(--accent);
+  box-shadow: inset 0 1px 1px #ffffff66, 0 4px 15px color-mix(in srgb,var(--accent) 23%,transparent);
+}
+body .fin-money-tabs { background: transparent; padding: 0; box-shadow: none; }
+body .fin-money-tabs button[aria-selected="true"] { color: var(--ink); }
+body .fin-money-tabs .fin-pill {
+  inset: auto 17% 0;
+  height: 2px;
+  background: var(--accent-ink);
+  border-radius: 2px;
+  box-shadow: none;
+}
+body :is(.fin-view,.fin-detail) .fin-rim:not(.horizon-goal),
+body .af-life .af-life-module, body .af-life .panel:not(.af-life-pass,.af-life-calendar), body .af-life .af-life-folio {
+  background: var(--hz-surface);
+  box-shadow: var(--hz-edge);
+}
+body .fin-rim::before, body .af-life h1.font-display::after,
+body .af-life-module::after, body .af-life .af-life-foil { display: none; }
+body .fin-kicker-mark, body .af-life-module .af-life-module-icon,
+body :is(.aux-welcome-icon,.aux-mark-lens,.aux-search-lens,.aux-lock-mark) {
+  border-radius: 50%;
+  box-shadow: none;
+  background: color-mix(in srgb, currentColor 11%, transparent);
+}
+body .af-life .af-life-pass {
+  background: linear-gradient(90deg, #07080ada, transparent), var(--hz-sky) center 60% / cover, var(--hz-night);
+  box-shadow: inset 0 0 0 1px #ffffff1f;
+}
+body :is(.aux-welcome-hero,.aux-assist-intro,.aux-sleep-hero) {
+  background: linear-gradient(105deg, var(--surface) 21%, color-mix(in srgb,var(--surface) 66%,transparent)),
+    var(--hz-sky) center 60% / cover;
+  box-shadow: var(--hz-edge);
+}
+body .aux-welcome-hero::before, body .aux-welcome-hero::after { display: none; }
+
+/* All modal routes share the same quiet frame and a single primary action. */
+body .sheet-surface.optics-sheet {
+  background: var(--sheet-bg);
+  box-shadow: var(--hz-edge), var(--shadow-sheet);
+}
+body .optics-grabber { background: var(--ink-3); opacity: .58; box-shadow: none; }
+body .horizon-choices .optics-panel {
+  background: var(--hz-surface);
+  box-shadow: var(--hz-edge);
+  border-radius: 19px;
+}
+body .horizon-choices .optics-badge { background: color-mix(in srgb,var(--k) 12%,transparent); }
+body .optics-composer .optics-composer-well {
+  background: radial-gradient(ellipse 75% 42% at 50% 110%,color-mix(in srgb,var(--optic) 17%,transparent),transparent);
+  box-shadow: none;
+}
+.horizon-segment { background: color-mix(in srgb,var(--ink) 6%,transparent); }
+body .horizon-segment > button { min-height: 38px; border-radius: 22px; }
+@media (max-width: 1023px) {
+  body .horizon-tools .tile { background: #28282d; color: #fff; box-shadow: var(--hz-edge); }
+}
+body .horizon-goal .horizon-target-bar { margin-top: 32px; }
+body .horizon-goal .text-ink-2 { text-shadow: 0 1px 3px #000; }
+body .horizon-goal .horizon-deposit { background: #ffffff19; backdrop-filter: blur(14px); }
+body .af-life .af-life-calendar.panel {
+  background: linear-gradient(#0b09116e,#07050991), var(--hz-sky) center 58% / cover;
+  --ink: #fff;
+  --ink-2: #f3f3f9;
+  --ink-3: #dddde4;
+  color: white;
+  box-shadow: inset 0 0 0 1px #ffffff18;
+}
+.af-life-calendar button { min-height: 44px; }
+.af-life-calendar button.h-8 { width: 44px; }
+body .optics-composer-switch { background: var(--surface); box-shadow: var(--hz-edge); }
+body .horizon-pad button { min-height: 44px; border-radius: 18px; }
+body .horizon-pad button.text-ink { background-color: var(--surface); }
+body .horizon-pad button:active { background-color: var(--key-press); }
+body .optics-composer .optics-save { border-radius: 26px; }
+@keyframes horizon-rise {
+  from { opacity: 0; translate: 0 9px; }
+  to { opacity: 1; translate: 0 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  body[data-motion="on"] .app-canvas > [aria-hidden="false"] :is(.horizon-actions,.horizon-summary,.fin-rim,.af-life-pass,.af-life-folio,.af-life-module),
+  body[data-motion="on"] .optics-composer .horizon-pad {
+    animation: horizon-rise .38s var(--hz-curve) backwards;
+  }
+  body[data-motion="on"] .app-canvas > [aria-hidden="false"] :is(.horizon-summary,.af-life-module) { animation-delay: .07s; }
+  body[data-motion="on"] .horizon-orbit { transition: background-color .18s, translate .3s var(--hz-curve); }
+  body[data-motion="on"] .horizon-action:active .horizon-orbit { translate: 0 2px; }
+}
+body[data-motion="off"] *, body[data-motion="off"] *::before, body[data-motion="off"] *::after {
+  transition-duration: 0s !important;
+  animation-duration: .001ms !important;
+  animation-delay: 0s !important;
+  animation-iteration-count: 1 !important;
+  scroll-behavior: auto !important;
+}
+body .fin-rim.horizon-goal.horizon-pace {
+  background: linear-gradient(#07080a99, #07080a77 32%, var(--hz-night) 72%),
+    var(--goal-sky) center top / auto 72% no-repeat, var(--hz-night);
+}
+body .horizon-pace .fin-kicker { color: #eeeaf0; }
+body .horizon-pace svg circle:first-child { stroke: #ffffff40; }
+@media (forced-colors: active) {
+  .horizon-orbit, .horizon-create, .horizon-dock, .horizon-goal, .horizon-summary { outline: 1px solid CanvasText; }
+  [role="tab"][aria-selected="true"] { outline: 2px solid Highlight; outline-offset: -2px; }
+}

@@ -18,6 +18,7 @@ import { Money } from "../../ui/Money";
 import { spring } from "../../ui/motion";
 import { Button, Chip, EmptyState, FormRow, Group, IconButton, Row, Segmented, Toggle, inputCls } from "../../ui/primitives";
 import { Sheet, SheetAction, useSheet } from "../../ui/Sheet";
+import { useOpticalMotion } from "../../ui/useOpticalMotion";
 import { tr } from "../../i18n/i18n";
 
 const GREEN = "#2e9d72";
@@ -154,6 +155,7 @@ export function DebtsScreen() {
 }
 
 function PersonRow({ p, delay = 0 }: { p: DebtPerson; delay?: number }) {
+  const animate = useOpticalMotion();
   const due = dueLabel(p);
   const mine = p.net >= 0;
   const c = personColor(p);
@@ -161,10 +163,10 @@ function PersonRow({ p, delay = 0 }: { p: DebtPerson; delay?: number }) {
     <motion.button
       type="button"
       aria-label={`${p.name}: ${p.closed ? tr("долг закрыт") : `${mine ? "+" : "−"}${formatMoney(Math.abs(p.net), { currency: p.currency })}`}`}
-      initial={{ opacity: 0, y: 10 }}
+      initial={animate ? { opacity: 0, y: 10 } : false}
       animate={{ opacity: 1, y: 0 }}
       transition={{ ...spring.smooth, delay }}
-      whileTap={{ scale: 0.985 }}
+      whileTap={animate ? { scale: 0.985 } : undefined}
       onClick={() => nav.push("debt", { id: p.debts[p.debts.length - 1].debt.id })}
       className="fin-group p-3.5 text-left"
     >

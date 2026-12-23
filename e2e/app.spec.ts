@@ -23,6 +23,10 @@ test("приватность: карта дня не раскрывает нор
   await page.getByRole("button", { name: "Скрыть баланс" }).click();
   await expect(card).toHaveAccessibleName(/Сумма скрыта$/);
   await expect(card).not.toContainText(/\d/);
+  const forecast = page.getByRole("button", { name: "Прогноз на конец месяца" });
+  await expect(forecast).toBeVisible();
+  await expect(forecast.locator(".horizon-value")).not.toContainText(/\d/);
+  await expect(forecast.locator("polyline")).toHaveCount(0);
   await page.getByRole("button", { name: "Показать баланс" }).click();
   await expect(card).toHaveAttribute("aria-label", original!);
 });

@@ -279,6 +279,9 @@ export const WalletCard = memo(function WalletCard({
       }}
     >
       {(material.pattern ?? "sail") === "sail" && <Sail color={material.line} />}
+      {!material.light && (material.pattern ?? "sail") === "sail" && (
+        <div className="horizon-card-light pointer-events-none absolute inset-0" aria-hidden="true" />
+      )}
       {material.pattern === "waves" && <Waves color={material.line} />}
       {material.pattern === "dots" && <Dots color={material.line} />}
 

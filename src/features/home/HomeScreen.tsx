@@ -24,16 +24,15 @@ export function HomeScreen() {
   const name = useData((s) => s.settings.name);
   const [intro] = useState(introActive);
 
-
   return (
     <Screen
       header={
         <Reveal intro={intro} delay={0.55} y={-6} className="flex w-full items-center justify-between">
-          <Wordmark markColor="#ffffff" wordColor="#ffffff" className="lg:invisible" />
-          <div className="flex items-center gap-2">
-            <IconButton icon={Sparkles} label={tr("Спросить Ardessa")} size={36} iconSize={18} onClick={() => nav.push("assistant", {})} />
-            <IconButton icon={Search} label={tr("Поиск")} size={36} iconSize={18} onClick={() => nav.sheet("search")} />
-            <button type="button" aria-label={tr("Настройки и профиль")} onClick={() => nav.push("settings")} className="rounded-full active:opacity-70">
+          <Wordmark className="lg:invisible" />
+          <div className="horizon-tools flex items-center">
+            <IconButton icon={Sparkles} label={tr("Спросить Ardessa")} variant="plain" size={44} iconSize={20} onClick={() => nav.push("assistant", {})} />
+            <IconButton icon={Search} label={tr("Поиск")} variant="plain" size={44} iconSize={20} onClick={() => nav.sheet("search")} />
+            <button type="button" aria-label={tr("Настройки и профиль")} onClick={() => nav.push("settings")} className="grid h-11 w-11 place-items-center rounded-full active:opacity-70">
               <Avatar name={name || tr("Я")} size={36} />
             </button>
           </div>
@@ -57,10 +56,10 @@ function HomeBlocks() {
   const shown = (b: HomeBlock) => !hidden?.includes(b);
   return (
     <div className="home-bento-blocks">
+      {shown("goal") && <PrimaryGoal />}
       {shown("today") && <HomeToday />}
       {shown("feed") && <HomeFeed />}
       {shown("recent") && <RecentOperations />}
-      {shown("goal") && <PrimaryGoal />}
       <IncomeCard />
       <div className="home-bento-foot mt-8 flex justify-center">
         <button type="button" onClick={() => nav.sheet("homeLayout")} className="flex h-10 items-center gap-2 rounded-full px-4 text-footnote font-medium text-ink-2 active:bg-surface-press">
@@ -138,7 +137,7 @@ function PrimaryGoal() {
   return (
     <div className="mt-8">
       <SectionHeader title={tr("Цель")} action={{ label: tr("Все цели"), onClick: () => nav.push("goals") }} />
-      <div className="panel atmo-amber mx-4 rounded-[22px]">
+      <div className="horizon-goal on-dark mx-4 rounded-[22px]" data-travel={goal.icon === "Plane"}>
         <button
           type="button"
           onClick={() => nav.push("goal", { id: goal.id })}
@@ -160,8 +159,8 @@ function PrimaryGoal() {
               </div>
             </div>
           </div>
-          <ProgressBar value={info.progress} className="mt-3.5" tone={info.done ? "positive" : "ink"} color={info.done ? undefined : goal.color} />
-          <div className="mt-2 flex justify-between text-footnote text-ink-2">
+          <ProgressBar value={info.progress} className="horizon-target-bar mt-3.5" tone={info.done ? "positive" : "ink"} color={info.done ? undefined : goal.color} />
+          <div className="mt-2 flex flex-wrap justify-between gap-x-2 text-footnote text-ink-2">
             <Money value={info.saved} currency={goal.currency} privacy />
             <Money value={goal.target} currency={goal.currency} />
           </div>
@@ -170,7 +169,7 @@ function PrimaryGoal() {
           <button
             type="button"
             onClick={() => nav.sheet("goalMoney", { goalId: goal.id, direction: "deposit" })}
-            className="tile flex min-h-11 w-full items-center justify-center rounded-[14px] px-3 text-subhead font-semibold text-[var(--saving)]"
+            className="horizon-deposit flex min-h-11 w-full items-center justify-center rounded-[14px] px-3 text-subhead font-semibold text-white"
           >
             {tr("Отложить")}
           </button>
