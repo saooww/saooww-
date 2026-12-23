@@ -96,7 +96,7 @@ export function mountRenderer(host: HTMLElement, motion: boolean, start: (draw: 
   const canvas = document.createElement("canvas");
   let disposed = false;
   let alternate = false;
-  const gl = motion ? canvas.getContext("webgl2", { alpha: false, antialias: true, powerPreference: "low-power" }) : null;
+  const gl = motion ? canvas.getContext("webgl2", { alpha: false, antialias: true, failIfMajorPerformanceCaveat: true, powerPreference: "low-power" }) : null;
   function fallback() {
     if (disposed || alternate) return;
     alternate = true;

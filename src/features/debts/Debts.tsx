@@ -5,7 +5,7 @@ import { ArrowDownLeft, ArrowUpRight, CalendarCheck, ChevronDown, CircleCheck, H
 import { cn } from "../../lib/cn";
 import { formatDate, nowISO, pluralN, todayKey } from "../../lib/dates";
 import { activeWallets } from "../../lib/finance";
-import { debtHistory, debtPeople, personKey, splitRepayment, type DebtPerson } from "../../lib/debts";
+import { debtHistory, debtPeople, openBreakdown, personKey, splitRepayment, type DebtPerson } from "../../lib/debts";
 import { haptic } from "../../lib/haptics";
 import { amountToInput, formatMoney, parseAmount } from "../../lib/money";
 import { useToday } from "../../store/hooks";
@@ -75,8 +75,8 @@ export function DebtsScreen() {
   const inBase = open.filter((p) => p.currency === base);
   const owedToMe = inBase.reduce((s, p) => s + p.toMe, 0);
   const iOwe = inBase.reduce((s, p) => s + p.fromMe, 0);
-  const toMeCount = open.filter((p) => p.net > 0).length;
-  const fromMeCount = open.filter((p) => p.net < 0).length;
+  const toMeCount = inBase.filter((p) => p.toMe > 0).length;
+  const fromMeCount = inBase.filter((p) => p.fromMe > 0).length;
 
   return (
     <Screen title={tr("Долги")} className="optics-view fin-view" large actions={<IconButton icon={Plus} label={tr("Новый долг")} onClick={() => nav.sheet("debt")} />}>
@@ -154,15 +154,32 @@ export function DebtsScreen() {
   );
 }
 
+function RepaymentBars({ p }: { p: DebtPerson }) {
+  const hidden = useData(s => s.settings.hideAmounts);
+  const parts = openBreakdown(p);
+  return <>{parts.map(({ direction, total, paid, remaining }) => {
+    const incoming = direction === "owed_to_me";
+    return <div key={direction} className="mt-3 w-full text-left text-caption text-ink-2">
+      {parts.length > 1 && <div className="mb-1.5 flex justify-between text-footnote">
+        {incoming ? tr("Вам должны") : tr("Вы должны")}
+        <Money value={remaining} currency={p.currency} privacy />
+      </div>}
+      <div className="mb-1.5 h-[4px] overflow-hidden rounded-full bg-[var(--line)]" aria-hidden>
+        <div className={cn("h-full rounded-full", incoming ? "bg-positive" : "bg-negative")} style={{ width: String(total ? 100 * paid / total : 0) + "%" }} />
+      </div>
+      {!hidden && tr(incoming ? "Вернули {0} из {1}" : "Вы вернули {0} из {1}", formatMoney(paid, {currency:p.currency}), formatMoney(total, {currency:p.currency}))}
+    </div>;
+  })}</>;
+}
+
 function PersonRow({ p, delay = 0 }: { p: DebtPerson; delay?: number }) {
   const animate = useOpticalMotion();
   const due = dueLabel(p);
   const mine = p.net >= 0;
-  const c = personColor(p);
   return (
     <motion.button
       type="button"
-      aria-label={`${p.name}: ${p.closed ? tr("долг закрыт") : `${mine ? "+" : "−"}${formatMoney(Math.abs(p.net), { currency: p.currency })}`}`}
+      aria-label={p.name}
       initial={animate ? { opacity: 0, y: 10 } : false}
       animate={{ opacity: 1, y: 0 }}
       transition={{ ...spring.smooth, delay }}
@@ -175,29 +192,22 @@ function PersonRow({ p, delay = 0 }: { p: DebtPerson; delay?: number }) {
         <div className="min-w-0 flex-1">
           <div className="truncate text-headline font-semibold">{p.name}</div>
           <div className="truncate text-footnote text-ink-2">
-            {p.closed ? tr("закрыт") : pluralN(p.debts.length, ["долг", "долга", "долгов"])} {due && <span className={due.tone}>· {due.text}</span>}
+            {p.closed ? tr("закрыт") : pluralN(p.debts.filter(x => x.info.status !== "closed").length, ["долг", "долга", "долгов"])} {due && <span className={due.tone}>· {due.text}</span>}
           </div>
         </div>
         <div className="text-right">
           <Money value={p.closed ? 0 : p.net} currency={p.currency} sign={p.closed ? "never" : "always"} privacy className={cn("text-callout font-bold", p.closed ? "text-ink-3" : mine ? "text-positive" : "text-negative")} />
-          <div className="text-caption text-ink-3">{tr("осталось")}</div>
+          <div className="text-caption text-ink-3">{p.closed ? "" : p.toMe && p.fromMe ? tr("Итог") : tr("осталось")}</div>
         </div>
       </div>
-      <div className="mt-3 h-[4px] overflow-hidden rounded-full bg-[var(--line)]">
-        <div className="h-full rounded-full" style={{ width: `${Math.max(p.progress > 0 ? 3 : 0, p.progress * 100)}%`, background: c }} />
-      </div>
-      <div className="mt-1.5 flex justify-between text-caption text-ink-3">
-        <span>
-          {p.closed ? tr("Вернули всё {0}", formatMoney(p.total, { currency: p.currency })) : tr("Вернули {0} из {1}", formatMoney(p.paid, { currency: p.currency }), formatMoney(p.total, { currency: p.currency }))}
-        </span>
-      </div>
+      <RepaymentBars p={p} />
     </motion.button>
   );
 }
 
 /** One person in full: what is left, the loans behind it, and every part returned — when, and through which account. */
 export function DebtDetail({ id }: { id: ID }) {
-  const animated = useOpticalMotion();
+  const hidden = useData(s => s.settings.hideAmounts);
   const debts = useData((s) => s.debts);
   const transactions = useData((s) => s.transactions);
   const wallets = useData((s) => s.wallets);
@@ -220,7 +230,6 @@ export function DebtDetail({ id }: { id: ID }) {
   const dir: Debt["direction"] = p.fromMe > p.toMe ? "i_owe" : "owed_to_me";
   const remaining = dir === "owed_to_me" ? p.toMe : p.fromMe;
   const history = debtHistory(p, transactions, wallets);
-  const c = personColor(p);
   const mine = p.net >= 0;
   const openLoans = p.debts.filter((x) => x.info.status !== "closed");
   const nextLoan = openLoans.find((x) => x.debt.direction === dir) ?? openLoans[0];
@@ -230,19 +239,11 @@ export function DebtDetail({ id }: { id: ID }) {
     <Screen title={p.name} className="optics-view fin-view" actions={<button type="button" className="h-9 px-1 text-body text-accent-ink" onClick={() => nav.sheet("debt", { direction: dir, counterparty: p.name })}>{tr("Ещё займ")}</button>}>
       <div className="signature-panel signature-person fin-rim mx-4 flex flex-col items-center px-5 py-4 text-center">
         <PersonAvatar p={p} size={84} />
-        <div className="mt-3 text-callout text-ink-2">{p.closed ? tr("Всё возвращено") : mine ? tr("Вам должны") : tr("Вы должны")}</div>
-        <Money value={p.closed ? 0 : Math.abs(p.net)} currency={p.currency} privacy variant="hero" className={cn("mt-1 text-[42px] leading-none", p.closed ? "text-ink-3" : mine ? "text-positive" : "text-negative")} />
-        <div className="mt-1.5 text-footnote text-ink-2">
-          {tr("вернули {0} из {1}", formatMoney(p.paid, { currency: p.currency }), formatMoney(p.total, { currency: p.currency }))}
-          {due && <span className={due.tone}> · {due.text}</span>}
-        </div>
+        <div className="mt-3 text-callout text-ink-2">{p.closed ? tr("закрыт") : p.fromMe && p.toMe ? tr("Итог") : mine ? tr("Вам должны") : tr("Вы должны")}</div>
+        <Money value={p.closed ? 0 : p.net} sign={p.fromMe && p.toMe ? "always" : "never"} currency={p.currency} privacy variant="hero" className={cn("mt-1 text-[42px] leading-none", p.closed ? "text-ink-3" : mine ? "text-positive" : "text-negative")} />
+        {due && <span className={due.tone}>{due.text}</span>}
+        <RepaymentBars p={p} />
       </div>
-      <div className="mt-4 px-5">
-        <div className="fin-meter h-[10px] overflow-hidden rounded-full bg-[var(--line)]">
-          <motion.div className="h-full origin-left rounded-full" style={{ background: c }} initial={animated ? { scaleX: 0 } : false} animate={{ scaleX: Math.max(p.progress > 0 ? 0.03 : 0, p.progress) }} transition={{ duration: animated ? 0.56 : 0, ease: [0.22, 1, 0.36, 1] }} />
-        </div>
-      </div>
-
       {!p.closed && (
         <div className="mt-4 grid grid-cols-2 gap-2 px-4">
           <Button icon={HandCoins} onClick={() => nav.sheet("debtPay", { personKey: p.key, direction: dir })}>
@@ -256,6 +257,9 @@ export function DebtDetail({ id }: { id: ID }) {
 
       <section className="mt-7">
         <h2 className="px-5 pb-2.5 text-title-3 font-semibold">{tr("История")}</h2>
+        {!hidden && p.paid > 0 && <p className="px-5 pb-4 text-footnote text-ink-2">
+          {tr("За всё время")} · {tr("вернули {0} из {1}", formatMoney(p.paid, {currency:p.currency}), formatMoney(p.total, {currency:p.currency}))}
+        </p>}
         <div className="relative mx-4 pl-7">
           <div className="absolute bottom-3 left-[7px] top-3 w-px bg-[var(--line-strong)]" />
           {history.map((e) => {
@@ -288,14 +292,14 @@ export function DebtDetail({ id }: { id: ID }) {
       </section>
 
       <section className="mt-6">
-        <h2 className="px-5 pb-2.5 text-title-3 font-semibold">{pluralN(p.debts.length, ["Займ", "Займа", "Займов"])}</h2>
+        <h2 className="px-5 pb-2.5 text-title-3 font-semibold">{pluralN(p.debts.filter(x => x.info.status !== "closed").length, ["Займ", "Займа", "Займов"])}</h2>
         <Group>
           {p.debts.map(({ debt: d, info }) => (
             <Row
               key={d.id}
-              title={`${d.direction === "owed_to_me" ? tr("Дал") : tr("Взял")} ${formatMoney(d.amount, { currency: d.currency })}${d.note ? ` · ${d.note}` : ""}`}
+              title={`${d.direction === "owed_to_me" ? tr("Дал") : tr("Взял")} ${hidden ? "••••" : formatMoney(d.amount, { currency: d.currency })}${d.note ? ` · ${d.note}` : ""}`}
               subtitle={`${formatDate(d.date, { year: "auto" })}${d.dueDate ? ` · ${tr("до {0}", formatDate(d.dueDate, { year: "auto" }))}` : ""}`}
-              value={info.status === "closed" ? <span className="text-ink-3">{tr("закрыт")}</span> : <Money value={info.remaining} currency={d.currency} className="font-semibold text-ink" />}
+              value={info.status === "closed" ? <span className="text-ink-3">{tr("закрыт")}</span> : <Money value={info.remaining} privacy currency={d.currency} className="font-semibold text-ink" />}
               chevron
               onClick={() => nav.sheet("debt", { editId: d.id })}
             />

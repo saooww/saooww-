@@ -14,7 +14,6 @@ import type { AppData, Settings } from "../../store/types";
 import { nav, useUI } from "../../store/ui";
 import { undoable } from "../../store/undo";
 import { LifeScreen as Screen } from "../planner/LifeScreen";
-import { NamedIcon } from "../../ui/icons";
 import { Avatar, FormRow, Group, IconChip, Row, Segmented, SwitchRow, Toggle, inputCls } from "../../ui/primitives";
 import { Insignia, Engraving } from "../../ui/Signature";
 import { FullLogo } from "../../ui/Brand";
@@ -26,7 +25,7 @@ import { SecuritySettings } from "../lock/SecuritySettings";
 import { LANGS, getLang, langInfo, languageName, switchLanguage, tr, type Lang } from "../../i18n/i18n";
 
 function SettingHeading({ icon, text }: { icon: OpticalGlyphName; text: string }) {
-  return <span className="af-life-setting-heading"><OpticalGlyph name={icon} size={16} />{text}</span>;
+  return <span data-setting={icon} className="af-life-setting-heading"><OpticalGlyph name={icon} size={16} />{text}</span>;
 }
 
 export function SettingsScreen() {
@@ -49,6 +48,20 @@ export function SettingsScreen() {
           </div>
         </Group>
 
+        <nav className="nf-settings-links" aria-label={tr("Разделы настроек")}>
+          {([["wallet", tr("Финансы")], ["palette", tr("Внешний вид")], ["lock", tr("Доступ")], ["backup", tr("Копии")]] as const).map(([key, label]) => (
+            <button type="button" key={key} onClick={e => {
+              const root = e.currentTarget.closest(".scroll-y");
+              const heading = root?.querySelector<HTMLElement>('[data-setting="' + key + '"]');
+              if (!heading || !root) return;
+              const inset = parseFloat(getComputedStyle(root).paddingTop);
+              const top = root.scrollTop + heading.getBoundingClientRect().top - root.getBoundingClientRect().top - inset - 12;
+              root.scrollTo({ top, behavior: s.animations && !matchMedia("(prefers-reduced-motion: reduce)").matches ? "smooth" : "auto" });
+            }}>
+              <OpticalGlyph name={key} size={19} />{label}
+            </button>
+          ))}
+        </nav>
         <Group>
           <Row icon={Globe} title={tr("Язык")} value={langInfo().name} chevron onClick={pickLanguage} />
         </Group>
@@ -87,6 +100,7 @@ export function SettingsScreen() {
             <SwitchRow
               icon={Moon}
               label={tr("Режим")}
+              width="lg"
               value={s.theme}
               onChange={(theme) => update({ theme })}
               options={[
@@ -134,7 +148,7 @@ export function SettingsScreen() {
         <Group header={<SettingHeading icon="categories" text={tr("Форматы")} />} footer={tr("Пример: {0} {1} · {2}", s.numberFormat === "ru" ? "1 234 567,89" : "1,234,567.89", currencySymbol(s.baseCurrency), s.dateStyle === "short" ? "21 окт" : "21.10.2026")}>
           <SwitchRow icon={Calendar} label={tr("Дата")} width="sm" value={s.dateStyle} onChange={(dateStyle) => update({ dateStyle })} options={[{ value: "short", label: tr("21 окт") }, { value: "numeric", label: "21.10.26" }]} />
           <SwitchRow icon={Hash} label={tr("Числа")} width="sm" value={s.numberFormat} onChange={(numberFormat) => update({ numberFormat })} options={[{ value: "ru", label: "1 234,5" }, { value: "en", label: "1,234.5" }]} />
-          <SwitchRow icon={Palette} label={tr("Копейки")} width="sm" value={s.kopecks} onChange={(kopecks) => update({ kopecks })} options={[{ value: "auto", label: tr("Авто") }, { value: "always", label: tr("Всегда") }, { value: "never", label: tr("Нет") }]} />
+          <SwitchRow icon={Palette} label={tr("Копейки")} width="lg" value={s.kopecks} onChange={(kopecks) => update({ kopecks })} options={[{ value: "auto", label: tr("Авто") }, { value: "always", label: tr("Всегда") }, { value: "never", label: tr("Нет") }]} />
         </Group>
 
         <Group header={<SettingHeading icon="lock" text={tr("Приватность")} />} footer={tr("Скрытые суммы заменяются точками на картах, в капитале и целях. Коснитесь «глаза» на карте, чтобы переключить.")}>
@@ -264,30 +278,31 @@ export function CategoriesScreen() {
   const transactions = useData((s) => s.transactions);
   const [kind, setKind] = useState<"expense" | "income">("expense");
   const [showArchived, setShowArchived] = useState(false);
+  const [query, setQuery] = useState("");
+  const q = query.trim().toLocaleLowerCase();
+  const matches = (c: { name: string }) => c.name.toLocaleLowerCase().includes(q);
   const counts = new Map<string, number>();
   for (const t of transactions) if (t.categoryId) counts.set(t.categoryId, (counts.get(t.categoryId) ?? 0) + 1);
-  const list = categories.filter((c) => c.kind === kind && !c.archived);
-  const archived = categories.filter((c) => c.kind === kind && c.archived);
+  const list = categories.filter((c) => c.kind === kind && !c.archived && matches(c));
+  const archived = categories.filter((c) => c.kind === kind && c.archived && matches(c));
 
   return (
     <Screen title={tr("Категории")} large actions={<button type="button" className="h-9 px-1 text-body font-semibold text-accent-ink" onClick={() => nav.sheet("category", { kind })}>{tr("Добавить")}</button>}>
       <div className="px-4 pb-4">
-        <Segmented value={kind} onChange={setKind} options={[{ value: "expense", label: tr("Расходы") }, { value: "income", label: tr("Доходы") }]} />
+        <Segmented value={kind} onChange={v => { setKind(v); setQuery(""); }} options={[{ value: "expense", label: tr("Расходы") }, { value: "income", label: tr("Доходы") }]} />
       </div>
+      <div className="px-4 pb-3">
+        <input type="search" aria-label={tr("Поиск категорий")} placeholder={tr("Поиск категорий")} className="nf-search"
+          value={query} onChange={e => setQuery(e.target.value)} />
+      </div>
+      {q && !list.length && !archived.length && <p className="px-5 py-3 text-subhead text-ink-2">{tr("Ничего не найдено")}</p>}
       <Group>
         {list.map((c) => (
           <Row
             key={c.id}
-            leading={
-              <span className="relative">
-                <span className="grid h-[30px] w-[30px] place-items-center rounded-full tile">
-                  <NamedIcon name={c.icon} size={15} strokeWidth={1.9} />
-                </span>
-                <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-surface" style={{ background: c.color }} />
-              </span>
-            }
-            title={c.name}
-            value={counts.get(c.id) ? pluralN(counts.get(c.id)!, ["операция", "операции", "операций"]) : ""}
+            leading={<IconChip name={c.icon} color={c.color} size={34} />}
+            title={<span className="block whitespace-normal [overflow-wrap:anywhere]">{c.name}</span>}
+            subtitle={counts.get(c.id) ? pluralN(counts.get(c.id)!, ["операция", "операции", "операций"]) : ""}
             chevron
             onClick={() => nav.sheet("category", { editId: c.id })}
           />
@@ -683,13 +698,14 @@ function ThemeGallery({ value, onChange }: { value: PaletteId; onChange: (v: Pal
                 className="relative block h-[118px] w-[78px] overflow-hidden rounded-[16px] transition-[outline-color] duration-200"
                 style={{ background: bg, outline: `2px solid ${on ? "var(--ink)" : "transparent"}`, outlineOffset: 2, boxShadow: "inset 0 0 0 0.5px var(--line-strong)" }}
               >
-                {p.id === "ardessa" && <span className="absolute inset-y-0 right-0 w-1/2" style={{ background: "#f3f1ec" }} />}
-                <span className="absolute left-1/2 top-3 h-9 w-9 -translate-x-1/2 overflow-hidden rounded-full" style={{ background: card }}>
-                  <span className="absolute inset-x-0 bottom-0 h-[60%]" style={{ background: accent }} />
+                <span className="nf-preview" style={{ backgroundColor: bg }} />
+                <span className="absolute left-2 top-6 h-[5px] w-7 rounded-full bg-white/90" />
+                <span className="absolute inset-x-2 bottom-6 h-[22px] rounded-md" style={{ background: card }}>
+                  <span className="absolute left-1.5 top-1.5 h-[3px] w-6 rounded-full" style={{ background: ink, opacity: .8 }} />
+                  <span className="absolute bottom-1.5 left-1.5 h-[3px] w-9 rounded-full" style={{ background: accent }} />
                 </span>
-                <span className="absolute inset-x-2 top-[58px] h-[18px] rounded-[6px]" style={{ background: card }} />
-                <span className="absolute left-2 top-[82px] h-[5px] w-8 rounded-full" style={{ background: ink, opacity: 0.7 }} />
-                <span className="absolute bottom-2 left-1/2 h-[14px] w-[14px] -translate-x-1/2 rounded-[5px]" style={{ background: accent }} />
+                <span className="absolute bottom-2 left-2 h-2.5 w-10 rounded-full" style={{ background: ink, opacity: .22 }} />
+                <span className="absolute bottom-2 right-2 h-2.5 w-2.5 rounded-full" style={{ background: accent }} />
               </span>
               <span className={cn("text-[11px] font-medium", on ? "text-ink" : "text-ink-2")}>{p.name}</span>
             </button>

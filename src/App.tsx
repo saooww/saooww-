@@ -1,12 +1,12 @@
 import { memo, useEffect, useRef, useState } from "react";
-import { useOpticalMotion } from "./ui/useOpticalMotion";
-import { MotionConfig, motion } from "framer-motion";
+import { MotionConfig } from "framer-motion";
 import { setDateStyle, todayKey } from "./lib/dates";
 import { setHapticsEnabled } from "./lib/haptics";
 import { setMoneyFormat } from "./lib/money";
 import { pluralN } from "./lib/dates";
 import { autoBackup, useData } from "./store/store";
-import { nav, useUI, type Tab } from "./store/ui";
+import { MONEY_TABS, nav, useUI, type Tab } from "./store/ui";
+import { Skyline } from "./features/home/nightfall/City";
 import { StackView } from "./nav/StackView";
 import { TabBar } from "./nav/TabBar";
 import { SheetHost } from "./sheets/SheetHost";
@@ -19,7 +19,7 @@ import { refreshRatesIfStale } from "./lib/rates";
 import { MonthStoryLayer } from "./features/story/MonthStory";
 import { tr } from "./i18n/i18n";
 
-const TABS: Tab[] = ["home", "planner", "wallets", "transactions", "analytics", "more"];
+const TABS: Tab[] = ["home", "wallets", "transactions", "analytics", "planner", "more"];
 
 function resolveTheme(t: "dark" | "light" | "system"): "dark" | "light" {
   if (t !== "system") return t;
@@ -89,6 +89,15 @@ function Main({ formatKey }: { formatKey: string }) {
   const tab = useUI((s) => s.tab);
   const today = useUI((s) => s.today);
   const locked = useUI((s) => s.locked);
+  const previousTab = useRef(tab);
+  const direction = useRef(1);
+  const moneyShift = useRef(0);
+  if (previousTab.current !== tab) {
+    direction.current = TABS.indexOf(tab) > TABS.indexOf(previousTab.current) ? 1 : -1;
+    moneyShift.current = MONEY_TABS.includes(previousTab.current) && MONEY_TABS.includes(tab)
+      ? MONEY_TABS.indexOf(previousTab.current) - MONEY_TABS.indexOf(tab) : 0;
+    previousTab.current = tab;
+  }
   const [visited, setVisited] = useState<Set<Tab>>(() => new Set<Tab>(["home"]));
 
   useEffect(() => {
@@ -186,8 +195,12 @@ function Main({ formatKey }: { formatKey: string }) {
     <>
       {!locked && (
         <>
-          <div className="app-canvas app-main fixed inset-0 overflow-hidden" key={formatKey}>
-            {TABS.map((t) => (visited.has(t) ? <TabLayer key={t} tab={t} active={t === tab} /> : null))}
+          <div className="app-canvas app-main fixed inset-0 overflow-hidden" key={formatKey}
+            data-switch-money={moneyShift.current !== 0 || undefined}
+            style={{ ["--travel" as string]: direction.current * 24 + "px", ["--money-shift" as string]: moneyShift.current * 100 + "%" }}>
+            <Skyline>
+              {TABS.map((t) => (visited.has(t) || tab === t ? <TabLayer key={t} tab={t} active={t === tab} /> : null))}
+            </Skyline>
           </div>
           <TabBar />
           <SheetHost />
@@ -202,7 +215,6 @@ function Main({ formatKey }: { formatKey: string }) {
 
 /** Memoised: switching tabs touches only the two tabs involved, not every tab kept alive. */
 const TabLayer = memo(function TabLayer({ tab, active }: { tab: Tab; active: boolean }) {
-  const animated = useOpticalMotion();
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = ref.current;
@@ -211,16 +223,15 @@ const TabLayer = memo(function TabLayer({ tab, active }: { tab: Tab; active: boo
     else el.setAttribute("inert", "");
   }, [active]);
   return (
-    <motion.div
+    <div
       ref={ref}
       className="absolute inset-0"
+      data-root-tab={tab}
       aria-hidden={!active}
-      initial={animated ? { opacity: 0 } : false}
-      animate={active ? { opacity: 1, y: 0, visibility: "visible" } : { opacity: 0, y: 0, transitionEnd: { visibility: "hidden" } }}
-      transition={{ duration: animated ? (active ? 0.24 : 0.12) : 0, ease: [0.22, 1, 0.36, 1] }}
+      data-money-layer={MONEY_TABS.includes(tab) || undefined}
       style={{ zIndex: active ? 2 : 1, pointerEvents: active ? "auto" : "none" }}
     >
       <StackView tab={tab} active={active} />
-    </motion.div>
+    </div>
   );
 });

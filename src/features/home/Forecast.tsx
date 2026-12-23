@@ -63,7 +63,7 @@ export function ForecastStrip() {
           <polyline vectorEffect="non-scaling-stroke" points={points} fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
         </svg>
       )}
-      {f.shortfall && (
+      {!data.settings.hideAmounts && f.shortfall && (
         <span className="mt-1 flex items-center gap-1.5 text-caption font-medium text-warning">
           <TriangleAlert size={13} className="shrink-0" />
           {tr("Через {0} может не хватить денег", pluralN(f.shortfall.inDays, ["день", "дня", "дней"]))}
@@ -160,7 +160,7 @@ export function ForecastSheet() {
         </div>
       </div>
 
-      {f.shortfall && (
+      {!data.settings.hideAmounts && f.shortfall && (
         <button
           type="button"
           onClick={() => setPick(diffDays(f.shortfall!.day, from))}

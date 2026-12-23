@@ -33,10 +33,25 @@ function statusOf(b: BudgetState, monthShare: number, daysLeft: number, currency
   return { text: tr("≈ {0} в день до конца месяца", formatMoney(Math.floor(b.remaining / daysLeft / 100) * 100, { currency })), cls: "text-ink-2" };
 }
 
+function BudgetMeter({ state, monthShare, overall }: { state: BudgetState; monthShare: number; overall?: boolean }) {
+  const tone = toneOf(state, monthShare);
+  if (state.progress <= 1) return (
+    <ProgressBar value={state.progress} tone={overall && tone === "ink" ? "positive" : tone}
+      height={overall ? 10 : 6} className="fin-meter mt-3" marker={monthShare} />
+  );
+  // In overflow, 100% of the width represents actual spending. The hatch is only the excess.
+  const limit = 100 / state.progress;
+  return <div className="nf-over" aria-hidden="true">
+    <span style={{ width: limit + "%" }} />
+    <i style={{ left: limit * monthShare + "%" }} />
+  </div>;
+}
+
 export function BudgetsScreen() {
   const animated = useOpticalMotion();
   const data = useAppData();
   const base = data.settings.baseCurrency;
+  const hidden = data.settings.hideAmounts;
   const { entries } = useLedger();
   const today = useToday();
   const cats = useCategoryMap();
@@ -70,7 +85,7 @@ export function BudgetsScreen() {
       ) : (
         <div className="flex flex-col gap-3 px-4">
           {overall && (
-            <HeroCard material={materialOf("obsidian")} className="!mx-0 fin-studio" tilt={false} onClick={() => nav.sheet("budget", { editId: overall.id })} style={{ ["--ink" as string]: "#f5f3f0", ["--ink-2" as string]: "rgba(245,243,240,0.7)", ["--line" as string]: "rgba(255,255,255,0.12)" }}>
+            <HeroCard material={materialOf("obsidian")} className="!mx-0 nf-studio" tilt={false} onClick={() => nav.sheet("budget", { editId: overall.id })} style={{ ["--ink" as string]: "#f5f3f0", ["--ink-2" as string]: "rgba(245,243,240,0.7)", ["--line" as string]: "rgba(255,255,255,0.12)" }}>
               <div className="px-5 pb-4 pt-4">
                 <div className="flex items-center justify-between">
                   <FinanceKicker icon="analytics">{tr("Все расходы за месяц")}</FinanceKicker>
@@ -79,18 +94,18 @@ export function BudgetsScreen() {
                   </span>
                 </div>
                 <div className="mt-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-                  <Money value={overall.spent} currency={base} variant="hero" className="fin-money-display text-[clamp(29px,9.5vw,40px)] leading-none text-white" />
-                  <span className="text-footnote text-white/70">{tr("из")} <Money value={overall.limit} currency={base} /></span>
+                  <Money privacy value={overall.spent} currency={base} variant="hero" className="fin-money-display text-[clamp(29px,9.5vw,40px)] leading-none text-white" />
+                  <span className="text-footnote text-white/70">{tr("из")} <Money privacy value={overall.limit} currency={base} /></span>
                 </div>
-                <ProgressBar value={overall.progress} tone={overall.level === "over" ? "negative" : toneOf(overall, monthShare) === "warning" ? "warning" : "positive"} height={10} className="fin-meter mt-4" marker={monthShare} />
+                <BudgetMeter state={overall} monthShare={monthShare} overall />
                 <div className="mt-2.5 text-footnote text-white/75">
-                  {overall.remaining >= 0 ? (
+                  {hidden ? null : overall.remaining >= 0 ? (
                     <>{tr("Осталось")}{" "}<span className="font-semibold text-white">{formatMoney(overall.remaining, { currency: base })}</span>{" "}{tr("· примерно")}{" "}{formatMoney(Math.floor(overall.remaining / daysLeft / 100) * 100, { currency: base })}{" "}{tr("в день")}</>
                   ) : (
                     <span className="text-negative">{tr("Превышен на")}{" "}{formatMoney(-overall.remaining, { currency: base })}</span>
                   )}
                 </div>
-                {overall.level === "ok" && overall.projected > overall.limit && (
+                {!hidden && overall.level === "ok" && overall.projected > overall.limit && (
                   <div className="mt-1 text-footnote text-warning">{tr("При текущем темпе к концу месяца выйдет около")}{" "}{formatMoney(Math.round(overall.projected / 10_000) * 10_000, { currency: base })}</div>
                 )}
               </div>
@@ -113,15 +128,15 @@ export function BudgetsScreen() {
                 <div className="flex items-center gap-3">
                   <IconChip name={c?.icon} color={c?.color} size={34} />
                   <div className="min-w-0 flex-1">
-                    <div className="truncate text-body font-medium">{c?.name ?? tr("Категория")}</div>
+                    <div className="text-body font-medium [overflow-wrap:anywhere]">{c?.name ?? tr("Категория")}</div>
                     <div className="text-footnote text-ink-2">
-                      <Money value={b.spent} currency={base} className="text-ink" />{" "}{tr("из")}{" "}<Money value={b.limit} currency={base} />
+                      <Money privacy value={b.spent} currency={base} className="text-ink" />{" "}{tr("из")}{" "}<Money privacy value={b.limit} currency={base} />
                     </div>
                   </div>
                   <span className={cn("text-callout font-semibold tnum", b.level === "over" ? "text-negative" : toneOf(b, monthShare) === "warning" ? "text-warning" : "text-ink-2")}>{Math.round(b.progress * 100)}%</span>
                 </div>
-                <ProgressBar value={b.progress} tone={toneOf(b, monthShare)} height={6} className="fin-meter mt-3" marker={monthShare} />
-                <div className={cn("mt-2 text-footnote", st.cls)}>{st.text}</div>
+                <BudgetMeter state={b} monthShare={monthShare} />
+                <div className={cn("mt-2 text-footnote", st.cls)}>{hidden ? null : st.text}</div>
               </motion.button>
             );
           })}
@@ -136,7 +151,7 @@ export function BudgetsScreen() {
                       <IconChip name={c?.icon} color={c?.color} size={30} />
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-body text-ink">{c?.name ?? tr("Категория")}</span>
-                        <span className="block text-footnote text-ink-2">{tr("потрачено")}{" "}{formatMoney(spent, { currency: base })}</span>
+                        <span className="block text-footnote text-ink-2">{tr("потрачено")}{" "}<Money privacy value={spent} currency={base} /></span>
                       </span>
                       <span className="tile flex h-8 shrink-0 items-center gap-1 rounded-full px-3 text-footnote font-semibold text-ink">
                         <Plus size={14} strokeWidth={2.4} />{tr("Лимит")}</span>
@@ -146,7 +161,7 @@ export function BudgetsScreen() {
               </Group>
             </div>
           )}
-          <p className="px-1 pt-1 text-caption text-ink-3">{tr("Вертикальная метка — сколько месяца уже прошло. Если полоса правее метки, вы тратите быстрее плана.")}</p>
+          <p className="px-1 pt-1 text-caption text-ink-3">{tr("Метка показывает, сколько месяца прошло. Штриховка показывает траты сверх лимита.")}</p>
         </div>
       )}
     </Screen>

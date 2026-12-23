@@ -13,13 +13,16 @@ import { nav } from "../../store/ui";
 import { LifeScreen as Screen } from "../planner/LifeScreen";
 import { Avatar, Button, Group, IconButton, Row } from "../../ui/primitives";
 import { getLang, locale, tr } from "../../i18n/i18n";
+import { usePhone } from "../home/nightfall/City";
 import { ProgressPanel } from "./ProgressPanel";
 import { OpticalGlyph, type OpticalGlyphName } from "../../ui/OpticalGlyph";
 import { FoilMark } from "../planner/LifeScreen";
+import { Money } from "../../ui/Money";
 import { LogoWord } from "../../ui/Brand";
 
 
 export function MoreScreen() {
+  const mobile = usePhone();
   const data = useAppData();
   const { entries } = useLedger();
   const balances = useBalances();
@@ -51,6 +54,9 @@ export function MoreScreen() {
     return { goals: goals.length, goalProgress, budgets: budgets.length, over, near, monthly, subs: subs.length, owedToMe, iOwe, debtCount: debts.length, plans };
   }, [data, entries, balances, env, today]);
 
+  const focus = data.goals.find(g => !g.archived && g.primary) ?? data.goals.find(g => !g.archived);
+  const focusInfo = focus && goalInfo(focus, goalSaved(focus, env, balances), today);
+
   const sleepSub = useMemo(() => {
     const week = entriesBetween(sleep, addDays(today, -6), today);
     if (!week.length) return tr("Режим и самочувствие");
@@ -60,7 +66,13 @@ export function MoreScreen() {
 
   return (
     <Screen title={tr("Профиль")} large actions={<IconButton icon={Search} label={tr("Поиск")} onClick={() => nav.sheet("search")} />}>
-      {/* who you are, and the way into the app's look and settings */}
+      {mobile ? (
+        <button type="button" className="nf-banner block w-full text-left" aria-label={tr("Настройки и профиль")} onClick={() => nav.push("settings")}>
+          <div className="text-footnote">{tr("Профиль")}</div>
+          <div className="nf-title mt-2 font-display">{name || tr("Ваш профиль")}</div>
+          <div className="mt-3 flex items-center gap-2 text-footnote"><Settings size={16} />{since ? tr("В Ardessa с {0}", since) : tr("Имя, оформление, данные")}</div>
+        </button>
+      ) : (
       <button type="button" className="af-life-pass" onClick={() => nav.push("settings")} aria-label={tr("Настройки и профиль")}>
         <FoilMark />
         <div className="relative flex min-h-[180px] flex-col p-5">
@@ -78,17 +90,8 @@ export function MoreScreen() {
         </div>
       </button>
 
-      <ProgressPanel />
-
-      {demo && (
-        <div className="mx-4 mt-5 rounded-lg border border-line-strong px-4 py-3.5">
-          <div className="flex items-center gap-2 text-subhead font-semibold">
-            <FlaskConical size={16} className="text-accent-ink" />{tr("Демонстрационные данные")}</div>
-          <p className="mt-1 text-footnote text-ink-2">{tr("Всё уже работает — попробуйте. Когда будете готовы, начните с чистого листа.")}</p>
-          <Button size="sm" variant="secondary" className="mt-3" onClick={() => nav.push("data")}>{tr("Начать со своих данных")}</Button>
-        </div>
       )}
-
+      <div className="nf-content">
       <div className="mt-5 flex flex-col gap-5">
         <div className="af-life-deck grid grid-cols-2 gap-2.5 px-4">
           {[
@@ -96,7 +99,7 @@ export function MoreScreen() {
             {
               glyph: "debt", hue: "amber",
               title: tr("Долги"),
-              sub: s.debtCount ? [s.owedToMe ? tr("вам {0}", formatMoney(s.owedToMe, { currency: data.settings.baseCurrency })) : "", s.iOwe ? tr("вы {0}", formatMoney(s.iOwe, { currency: data.settings.baseCurrency })) : ""].filter(Boolean).join(" · ") : tr("Кто кому и сколько"),
+              sub: s.debtCount ? data.settings.hideAmounts ? "••••" : [s.owedToMe ? tr("вам {0}", formatMoney(s.owedToMe, { currency: data.settings.baseCurrency })) : "", s.iOwe ? tr("вы {0}", formatMoney(s.iOwe, { currency: data.settings.baseCurrency })) : ""].filter(Boolean).join(" · ") : tr("Кто кому и сколько"),
               tone: "",
               go: () => nav.push("debts")
             },
@@ -108,7 +111,7 @@ export function MoreScreen() {
               go: () => nav.push("budgets")
             },
             { glyph: null, hue: "violet", title: tr("Сон"), sub: sleepSub, tone: "", go: () => nav.push("sleep") },
-            { glyph: "recurring", hue: "violet", title: tr("Подписки"), sub: s.subs ? tr("{0} в месяц", formatMoney(s.monthly, { currency: data.settings.baseCurrency })) : tr("Регулярные списания"), tone: "", go: () => nav.push("subscriptions") },
+            { glyph: "recurring", hue: "violet", title: tr("Подписки"), sub: s.subs ? data.settings.hideAmounts ? "••••" : tr("{0} в месяц", formatMoney(s.monthly, { currency: data.settings.baseCurrency })) : tr("Регулярные списания"), tone: "", go: () => nav.push("subscriptions") },
             { glyph: "forecast", hue: "indigo", title: tr("Планы"), sub: s.plans ? pluralN(s.plans, ["операция", "операции", "операций"]) : tr("Покупки и прогноз"), tone: "", go: () => nav.push("plans") },
             { glyph: "categories", hue: "amber", title: tr("Категории"), sub: tr("{0} штук", data.categories.filter((c) => !c.archived).length), tone: "", go: () => nav.push("categories") }
           ].map((t) => (
@@ -116,10 +119,20 @@ export function MoreScreen() {
               <span className="af-life-module-icon grid h-10 w-10 place-items-center rounded-[14px] text-ink">
                 {t.glyph ? <OpticalGlyph name={t.glyph as OpticalGlyphName} size={23} /> : <Moon size={21} />}
               </span>
-              <span>
+              {mobile && t.glyph === "target" && focus && focusInfo ? (
+                <span className="block min-w-0">
+                  <span className="block text-caption text-ink-2">{t.title}</span>
+                  <span className="mt-1 block text-headline font-semibold [overflow-wrap:anywhere]">{focus.name}</span>
+                  <span className="mt-2 flex flex-wrap items-center justify-between gap-1 text-footnote">
+                    <span><Money value={focusInfo.saved} currency={focus.currency} privacy /> {tr("из")} <Money value={focus.target} currency={focus.currency} privacy /></span>
+                    <b>{Math.floor(100 * focusInfo.progress)}%</b>
+                  </span>
+                  <span className="mt-2 block h-1 overflow-hidden rounded-full bg-white/20"><span className="block h-full rounded-full bg-accent" style={{width: Math.min(100, focusInfo.progress * 100) + "%"}} /></span>
+                </span>
+              ) : <span>
                 <span className="block text-callout font-bold">{t.title}</span>
                 <span className={`block break-words text-caption ${t.tone || "text-ink-2"}`}>{t.sub}</span>
-              </span>
+              </span>}
             </button>
           ))}
         </div>
@@ -128,6 +141,18 @@ export function MoreScreen() {
           <Row icon={Palette} title={tr("Оформление")} subtitle={tr("Темы, свой цвет, шрифт цифр")} chevron onClick={() => nav.push("settings")} />
           <Row icon={Settings} title={tr("Настройки")} chevron onClick={() => nav.push("settings")} />
         </Group>
+      </div>
+      <ProgressPanel />
+
+      {demo && (
+        <div className="mx-4 mt-5 rounded-lg border border-line-strong px-4 py-3.5">
+          <div className="flex items-center gap-2 text-subhead font-semibold">
+            <FlaskConical size={16} className="text-accent-ink" />{tr("Демонстрационные данные")}</div>
+          <p className="mt-1 text-footnote text-ink-2">{tr("Всё уже работает — попробуйте. Когда будете готовы, начните с чистого листа.")}</p>
+          <Button size="sm" variant="secondary" className="mt-3" onClick={() => nav.push("data")}>{tr("Начать со своих данных")}</Button>
+        </div>
+      )}
+
       </div>
     </Screen>
   );

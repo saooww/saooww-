@@ -4,14 +4,15 @@ import { ArrowRight, ChevronDown, ChevronRight, LayoutGrid, Plus, Split, Star, X
 import { applyCalcKey, evaluate, formatExpression, hasOperator, type CalcKey } from "../../lib/calc";
 import { cn } from "../../lib/cn";
 import { dayOf, formatDate, formatDayHeading, nowISO, timeOf, todayKey, addDays } from "../../lib/dates";
-import { activeWallets } from "../../lib/finance";
+import { safeToSpend } from "../../lib/safeToSpend";
+import { activeWallets, totalWallets, toBase } from "../../lib/finance";
 import { haptic } from "../../lib/haptics";
 import { planLeft } from "../../lib/plans";
 import { amountToInput, formatMoney, parseAmount, type Minor } from "../../lib/money";
 import { anchorOf, freqLabel, nextAfter } from "../../lib/recurrence";
 import { uid } from "../../lib/id";
 import { walletKindInfo } from "../../store/catalog";
-import { useBalances, useCategoryUsage } from "../../store/hooks";
+import { useAppData, useLedger, useToday, useBalances, useCategoryUsage } from "../../store/hooks";
 import { useData } from "../../store/store";
 import type { Category, Favorite, Frequency, ID, Transaction } from "../../store/types";
 import { photosSupported } from "../../store/photos";
@@ -107,6 +108,17 @@ export function ComposerSheet(props: ComposerProps) {
   const currency = from?.currency ?? settings.baseCurrency;
   const cross = kind === "transfer" && !!to && !!from && to.currency !== from.currency;
   const amount = Math.max(0, evaluate(buf) ?? 0);
+  const today = useToday();
+  const data = useAppData();
+  const { entries } = useLedger();
+  const limit = useMemo(() =>
+    !editing && kind === "expense" && dayOf(date) === today && !settings.hideAmounts
+      ? safeToSpend(data, balances, entries, today) : null,
+    [data, balances, entries, today, settings.hideAmounts, date, editing, kind]);
+  const cost = from && amount > 0 ? toBase(amount, from.currency, settings) : null;
+  const after = limit && cost !== null && from && (limit.basis === "budget" ||
+    (from.kind !== "savings" && from.kind !== "investment" && totalWallets(wallets).some(w => w.id === from.id)))
+    ? limit.today - cost : null;
   const negative = (evaluate(buf) ?? 0) < 0;
   const usage = useCategoryUsage(kind === "income" ? "income" : "expense");
   const catMap = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories]);
@@ -338,7 +350,7 @@ export function ComposerSheet(props: ComposerProps) {
         {view === "main" && (
           <motion.div
             key="main"
-            className="flex min-h-full flex-1 flex-col"
+            className="nf-entry flex min-h-full flex-1 flex-col"
             initial={animated ? { opacity: 0, x: -14 } : false}
             animate={{ opacity: 1, x: 0 }}
             exit={animated ? { opacity: 0, x: -14 } : { opacity: 0 }}
@@ -351,7 +363,7 @@ export function ComposerSheet(props: ComposerProps) {
               ) : (
                 <KindSwitch value={kind} onChange={setKind} animated={animated} />
               )}
-              <span className="w-11 shrink-0 max-[389px]:hidden" />
+              <span className="hidden" />
             </div>
 
             {/* amount */}
@@ -375,13 +387,13 @@ export function ComposerSheet(props: ComposerProps) {
                   <AmountDisplay buffer={shown(buf)} currency={currency} sign={kind === "income" ? "+" : undefined} />
                 </>
               )}
-              <div className="mt-1 h-5 text-footnote">
+              <div className="relative mt-1 min-h-5 max-w-full break-words text-center text-footnote">
                 <AnimatePresence mode="wait">
                   {hint ? (
                     <motion.span key="hint" className="font-medium text-negative" initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
                       {hint}
                     </motion.span>
-                  ) : from && amount > 0 ? (
+                  ) : from && amount > 0 && !settings.hideAmounts ? (
                     <motion.span key="after" className="text-ink-3" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
                       {kind === "income" ? tr("Станет") : tr("Останется")} <Money value={balanceAfter} currency={from.currency} className="text-ink-2" />{" "}{tr("на «")}{from.name}»
                     </motion.span>
@@ -392,6 +404,11 @@ export function ComposerSheet(props: ComposerProps) {
                   ) : null}
                 </AnimatePresence>
               </div>
+              {after !== null && !hint && (
+                <div className={cn("relative mt-1 text-center text-footnote", after < 0 ? "text-warning" : "text-ink-2")} aria-live="polite">
+                  {after < 0 ? tr("Сегодня сверх нормы") : tr("На сегодня")} · <Money value={Math.abs(after)} currency={settings.baseCurrency} privacy className="font-semibold" />
+                </div>
+              )}
             </motion.div>
 
             {/* where the money goes: from → to */}
@@ -417,7 +434,7 @@ export function ComposerSheet(props: ComposerProps) {
 
             {/* one row of quick picks: templates (until you type), then the usual categories */}
             {kind !== "transfer" && !lockedKind && (
-              <div className="scroll-x mt-3 flex shrink-0 gap-1.5 px-4">
+              <div className="nf-favorites scroll-x mt-3 flex shrink-0 gap-1.5 px-4">
                 <AnimatePresence initial={false}>
                   {!editing &&
                     !buf &&
@@ -811,7 +828,7 @@ function WalletTile({ caption, name, icon, onClick }: { caption: string; name?: 
       <IconChip name={icon} size={34} />
       <span className="min-w-0 flex-1">
         <span className="block text-caption text-ink-3">{caption}</span>
-        <span className={cn("block truncate text-subhead font-semibold", name ? "text-ink" : "text-ink-3")}>{name ?? tr("Кошелёк")}</span>
+        <span className={cn("block text-[13px] leading-tight [overflow-wrap:anywhere] font-semibold", name ? "text-ink" : "text-ink-3")}>{name ?? tr("Кошелёк")}</span>
       </span>
     </motion.button>
   );
@@ -830,7 +847,7 @@ function CategoryTile({ caption, category, onClick, ctl }: { caption: string; ca
       {category ? <IconChip name={category.icon} color={category.color} size={34} /> : <span className="grid h-[34px] w-[34px] shrink-0 place-items-center rounded-[12px] border border-dashed border-ink-4 text-ink-3"><LayoutGrid size={16} /></span>}
       <span className="min-w-0 flex-1">
         <span className="block text-caption text-ink-3">{caption}</span>
-        <span className={cn("block truncate text-subhead font-semibold", category ? "text-ink" : "text-ink-3")}>{category?.name ?? tr("Категория")}</span>
+        <span className={cn("block text-[13px] leading-tight [overflow-wrap:anywhere] font-semibold", category ? "text-ink" : "text-ink-3")}>{category?.name ?? tr("Категория")}</span>
       </span>
     </motion.button>
   );

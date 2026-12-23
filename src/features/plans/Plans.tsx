@@ -7,7 +7,7 @@ import { scheduledBetween, freeCash } from "../../lib/analytics";
 import { addDays, addMonths, capitalize, diffDays, endOfMonth, formatDate, formatDayHeading, formatRelative, monthTitle, parseDay, startOfMonth, startOfWeek, todayKey, type DayKey } from "../../lib/dates";
 import { activeWallets, debtInfo } from "../../lib/finance";
 import { haptic } from "../../lib/haptics";
-import { amountToInput, formatMoney, parseAmount } from "../../lib/money";
+import { amountToInput, currencySymbol, formatMoney, parseAmount } from "../../lib/money";
 import { occurrencesInRange } from "../../lib/recurrence";
 import { useAppData, useBalances, useLedger, useToday } from "../../store/hooks";
 import { useData } from "../../store/store";
@@ -110,6 +110,9 @@ export function PlansScreen() {
   }, [events]);
 
   const cash = useMemo(() => freeCash(data, balances, entries, today), [data, balances, entries, today]);
+  const [includeDaily, setIncludeDaily] = useState(true);
+  const afterPlans = cash.available + cash.income - cash.obligations;
+  const estimate = includeDaily ? cash.free : afterPlans;
   const monthPlan = useMemo(() => scheduledBetween(data, today, endOfMonth(today)), [data, today]);
   const overdue = events.filter((e) => e.overdue && e.kind === "plan");
   const upcoming = events.filter((e) => e.date > today && e.date <= addDays(today, 30) && !e.done).slice(0, 8);
@@ -128,20 +131,27 @@ export function PlansScreen() {
     <Screen title={tr("Планы")} className="optics-view fin-view" large actions={<IconButton icon={Plus} label={tr("Запланировать")} onClick={() => nav.sheet("plan", { date: selected >= today ? selected : today })} />}>
       {/* Free cash forecast */}
       <section>
-        <HeroCard material={materialOf("obsidian")} className="fin-studio fin-tone-transfer" tilt={false} style={{ ["--ink" as string]: "#f5f3f0", ["--ink-2" as string]: "rgba(245,243,240,0.72)", ["--ink-3" as string]: "rgba(245,243,240,0.55)", ["--line" as string]: "rgba(255,255,255,0.12)" }}>
+        <HeroCard material={materialOf("obsidian")} className="nf-studio" tilt={false} style={{ ["--ink" as string]: "#f5f3f0", ["--ink-2" as string]: "rgba(245,243,240,0.72)", ["--ink-3" as string]: "rgba(245,243,240,0.55)", ["--line" as string]: "rgba(255,255,255,0.12)" }}>
           <div className="px-5 pb-4 pt-[18px]">
           <div className="flex items-center justify-between gap-2">
             <FinanceKicker icon="forecast">{tr("Свободно к")}{" "}{formatDate(cash.until)}</FinanceKicker>
-            <span className={cn("rounded-full px-2.5 py-0.5 text-caption font-semibold", cash.free < 0 ? "bg-[var(--negative-soft)] text-negative" : "bg-[var(--positive-soft)] text-positive")}>{cash.free < 0 ? tr("Не хватит") : tr("Хватает")}</span>
+            {!data.settings.hideAmounts && <span className={cn("rounded-full px-2.5 py-0.5 text-caption font-semibold", estimate < 0 ? "bg-[var(--negative-soft)] text-negative" : "bg-[var(--positive-soft)] text-positive")}>{estimate < 0 ? tr("Не хватит") : tr("Хватает")}</span>}
           </div>
-          <Money value={cash.free} currency={base} variant="hero" privacy tone={cash.free < 0 ? "negative" : "default"} className="fin-money-display mt-2 block text-[clamp(30px,10vw,40px)] leading-none" />
+          <Money value={estimate} currency={base} variant="hero" privacy tone={estimate < 0 ? "negative" : "default"} className="fin-money-display mt-2 block text-[clamp(30px,10vw,40px)] leading-none" />
+          <div className="nf-scenario">
+            <button type="button" aria-pressed={includeDaily} onClick={() => setIncludeDaily(true)}>{tr("Обычный темп")}</button>
+            <button type="button" aria-pressed={!includeDaily} onClick={() => setIncludeDaily(false)}>{tr("Только планы")}</button>
+          </div>
           <div className="mt-3 flex flex-col gap-1.5 text-subhead">
             <Line label={tr("Сейчас на счетах для трат")} value={cash.available} currency={base} />
             <Line label={tr("Ожидаемые поступления")} value={cash.income} currency={base} sign="+" />
             <Line label={tr("Платежи и планы")} value={-cash.obligations} currency={base} />
-            <Line label={tr("Обычные траты до конца месяца")} value={-cash.everyday} currency={base} />
+            {includeDaily && <>
+              <div className="border-t border-white/15 pt-2 font-semibold"><Line label={tr("После планов")} value={afterPlans} currency={base} /></div>
+              <Line label={tr("Обычные траты до конца месяца")} value={-cash.everyday} currency={base} />
+            </>}
           </div>
-          <p className="mt-3 text-caption text-ink-3">{tr("Без накопительных и инвестиционных счетов. Обычные траты — ваш средний темп за 60 дней.")}</p>
+          <p className="mt-3 text-caption text-ink-3">{includeDaily ? tr("Без накопительных и инвестиционных счетов. Обычные траты — ваш средний темп за 60 дней.") : tr("Без повседневных трат, накопительных и инвестиционных счетов. Доходы учтены, если придут в срок.")}</p>
           </div>
         </HeroCard>
       </section>
@@ -262,7 +272,7 @@ function Line({ label, value, currency, sign }: { label: string; value: number; 
   return (
     <div className="flex justify-between gap-3">
       <span className="text-ink-2">{label}</span>
-      <Money value={value} currency={currency} sign={sign ? "always" : "auto"} className="text-ink" />
+      <Money privacy value={value} currency={currency} sign={sign ? "always" : "auto"} className="text-ink" />
     </div>
   );
 }
@@ -304,10 +314,13 @@ export function PlanSheet({ editId, date: d0, kind: k0 }: { editId?: ID; date?: 
   const [parts, setParts] = useState<Array<{ id: string; date: DayKey; buf: string; label: string }>>(existing?.parts?.map((p) => ({ id: p.id, date: p.date, buf: amountToInput(p.amount).replace(",", "."), label: p.label ?? "" })) ?? []);
   const [estimate, setEstimate] = useState(existing?.estimate ?? false);
   const [monthly, setMonthly] = useState(existing?.repeat === "month");
-  const split = parts.length > 0;
+  // Only income has instalments. Keep a draft intact while changing type, but
+  // never use its hidden dates, sum or validation rules for an expense.
+  const split = kind === "income" && parts.length > 0;
+  const currency = wallets.find(w => w.id === walletId)?.currency ?? base;
   const partsTotal = parts.reduce((s, p) => s + parseAmount(p.buf), 0);
   const value = split ? partsTotal : parseAmount(amount);
-  const valid = title.trim().length > 0 && value > 0 && !!date && parts.every((p) => !!p.date && parseAmount(p.buf) > 0);
+  const valid = title.trim().length > 0 && value > 0 && !!date && (!split || parts.every((p) => !!p.date && parseAmount(p.buf) > 0));
   const setPart = (id: string, patch: Partial<{ date: DayKey; buf: string; label: string }>) => setParts((l) => l.map((p) => (p.id === id ? { ...p, ...patch } : p)));
   const startSplit = () => setParts([{ id: uid("pp-"), date, buf: amount, label: "" }, { id: uid("pp-"), date: addDays(date, 8), buf: "", label: tr("Аванс") }]);
   const addPart = () => setParts((l) => [...l, { id: uid("pp-"), date: addDays([...l].map((p) => p.date).sort().pop() ?? date, 8), buf: "", label: "" }]);
@@ -341,21 +354,26 @@ export function PlanSheet({ editId, date: d0, kind: k0 }: { editId?: ID; date?: 
   };
 
   return (
-    <Sheet title={existing ? tr("План") : tr("Запланировать")} left={<SheetAction onClick={close}>{tr("Отмена")}</SheetAction>} right={<SheetAction strong disabled={!valid} onClick={save}>{tr("Готово")}</SheetAction>}>
+    <Sheet className="nf-plan" tone={kind === "income" ? "mint" : "ruby"} title={existing ? tr("План") : tr("Запланировать")} left={<SheetAction onClick={close}>{tr("Отмена")}</SheetAction>} right={<SheetAction strong disabled={!valid} onClick={save}>{tr("Готово")}</SheetAction>}>
       <div className="flex flex-col gap-5 pt-1">
-        <div className="px-4">
+        <div className="nf-plan-title">
           <Segmented value={kind} onChange={(v) => { setKind(v); setCategoryId(""); }} options={[{ value: "expense", label: tr("Расход") }, { value: "income", label: tr("Поступление") }]} />
+          <label className="nf-plan-amount">
+            <span className="text-footnote text-ink-2">{split ? tr("Всего") : tr("Сумма")}</span>
+            {split ? (
+              <span className="tnum">{formatMoney(partsTotal, {currency})}</span>
+            ) : (
+              <span className="flex items-baseline gap-2">
+                <input aria-label={tr("Сумма")} inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^\d.,]/g, ""))} placeholder="0" className="tnum min-w-0 flex-1 bg-transparent outline-none" />
+                <span className="text-title-2 text-ink-2">{currencySymbol(currency)}</span>
+              </span>
+            )}
+          </label>
+          <p className="text-footnote text-ink-2">{kind === "income" ? tr("Ожидаемый доход не меняет балансы: деньги появятся на счёте, когда вы отметите, что они пришли.") : tr("План не меняет балансы, пока вы его не проведёте. Нужен повтор каждый месяц? Добавьте регулярный платёж в «Подписках и платежах».")}</p>
         </div>
         <Group>
           <FormRow label={tr("Название")}>
             <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={kind === "expense" ? tr("Например, ремонт") : tr("Например, премия")} maxLength={60} className={cn(inputCls, "text-right")} />
-          </FormRow>
-          <FormRow label={split ? tr("Всего") : tr("Сумма")}>
-            {split ? (
-              <span className="tnum text-right text-body font-semibold">{partsTotal ? formatMoney(partsTotal, { currency: wallets.find((w) => w.id === walletId)?.currency ?? base }) : "—"}</span>
-            ) : (
-              <input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^\d.,]/g, ""))} placeholder="0" className={cn(inputCls, "text-right tnum")} />
-            )}
           </FormRow>
           {!split && (
             <FormRow label={tr("Дата")}>
@@ -429,7 +447,7 @@ export function PlanSheet({ editId, date: d0, kind: k0 }: { editId?: ID; date?: 
             <Row icon={Trash2} iconTone="negative" destructive title={kind === "income" ? tr("Удалить ожидаемый доход") : tr("Удалить план")} onClick={() => askRemovePlan(existing, close)} />
           </Group>
         )}
-        <p className="px-8 text-footnote text-ink-3">{kind === "income" ? tr("Ожидаемый доход не меняет балансы: деньги появятся на счёте, когда вы отметите, что они пришли.") : tr("План не меняет балансы, пока вы его не проведёте. Нужен повтор каждый месяц? Добавьте регулярный платёж в «Подписках и платежах».")}</p>
+
       </div>
     </Sheet>
   );

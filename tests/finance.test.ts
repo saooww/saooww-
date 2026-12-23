@@ -16,7 +16,7 @@ import type { AppData, Plan, Recurring, Wallet } from "../src/store/types";
 import { buildLedger, computeBalances, debtInfo, netWorth, periodRange, periodStats, sumWallets, toBase, totalWallets } from "../src/lib/finance";
 import { capitalChange, capitalCurve, capitalForecast, topShares, treemap, walletAllocation, freeCash, monthForecast, scheduledBetween } from "../src/lib/analytics";
 import { nextMonthPlan, nextSlot, planItems, planLeft, planReceived, planSchedule, planSurplus } from "../src/lib/plans";
-import { debtPeople, splitRepayment } from "../src/lib/debts";
+import { debtPeople, openBreakdown, splitRepayment } from "../src/lib/debts";
 import { budgetStates } from "../src/lib/insights";
 import { goalInfo, goalSaved, goalEnvelopes } from "../src/lib/finance";
 import { goalHistory, goalPace, goalWhatIf, whatIfSteps } from "../src/lib/goals";
@@ -397,6 +397,14 @@ test("долги по людям и распределение возврата 
   assert.equal(after.toMe, 4_000_00);
   assert.equal(after.toMe, st().debts.reduce((s, d) => s + debtInfo(d, st().transactions, T0).remaining, 0));
   assert.equal(nw().receivables, after.toMe);
+  st().addDebt({ direction: "i_owe", counterparty: "Андрей", amount: 4_000_00, currency: "RUB", date: T0 }, "card");
+  const mixed = debtPeople(st().debts, st().transactions, T0)[0];
+  assert.equal(mixed.net, 0);
+  assert.deepEqual(openBreakdown(mixed), [
+    { direction: "owed_to_me", count: 1, total: 6_000_00, paid: 2_000_00, remaining: 4_000_00 },
+    { direction: "i_owe", count: 1, total: 4_000_00, paid: 0, remaining: 4_000_00 },
+  ]);
+  assert.equal(mixed.paid, 27_000_00, "история включает закрытый займ");
 });
 
 test("слишком большой возврат в хранилище ограничивается остатком займа, лишнее не попадает на карту", () => {

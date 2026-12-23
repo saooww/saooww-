@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useRef } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { capitalChange } from "../../lib/analytics";
 import { formatMoney, formatPercent } from "../../lib/money";
@@ -12,7 +12,7 @@ import { nav, useUI } from "../../store/ui";
 import { spring } from "../../ui/motion";
 import { Money } from "../../ui/Money";
 import { useCardModels, type CardModel } from "./WalletCarousel";
-import { City } from "./nightfall/City";
+import { City, TourButton, usePhone } from "./nightfall/City";
 import { tr } from "../../i18n/i18n";
 
 function greeting(hour: number): string {
@@ -39,14 +39,13 @@ export function BalanceHero({ actions, children }: { actions: (id?: string) => R
   const today = useToday();
   const change = useMemo(() => capitalChange(data, balances, today), [data, balances, today]);
 
-  const [direction, setDirection] = useState(0);
+  const mobile = usePhone();
   const swiped = useRef(false);
   const go = (n: number) => {
     if (cards.length < 2) return;
     const next = (n + cards.length) % cards.length;
     if (next === i) return;
     haptic();
-    setDirection(Math.sign(n - i));
     setIndex(next);
   };
   const open = (c: CardModel) => c.walletId ? nav.push("wallet", { id: c.walletId }) : nav.tab("wallets");
@@ -56,7 +55,8 @@ export function BalanceHero({ actions, children }: { actions: (id?: string) => R
   return (
     <div role="region" aria-roledescription={tr("карусель")} aria-label={tr("Кошельки")}>
       <div className="nf-head">
-        <City index={i} count={cards.length} direction={direction} />
+        {!mobile && <City />}
+        <TourButton />
         <motion.div
           className="nf-swipe touch-pan-y"
           onKeyDown={(e) => {

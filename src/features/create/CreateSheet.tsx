@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 import { motion } from "framer-motion";
-import { ArrowDownLeft, CircleCheckBig, HandCoins, NotebookPen, Target, type LucideIcon } from "../../ui/glyphs";
+import { X, ArrowDownLeft, CircleCheckBig, HandCoins, NotebookPen, Target, type LucideIcon } from "../../ui/glyphs";
 import { haptic } from "../../lib/haptics";
 import { useData } from "../../store/store";
 import { nav } from "../../store/ui";
@@ -24,21 +24,20 @@ const BIG: Big[] = [
   { label: tr("Расход"), icon: "expense", tone: "ruby", color: "var(--accent)", run: () => nav.sheet("composer", { kind: "expense" }) },
   { label: tr("Доход"), icon: "income", tone: "mint", color: "var(--positive)", run: () => nav.sheet("composer", { kind: "income" }) },
   { label: tr("Перевод"), icon: "transfer", tone: "indigo", color: "var(--transfer)", run: () => nav.sheet("composer", { kind: "transfer" }) },
+];
+
+
+const MORE: Array<{ label: string; icon: LucideIcon; run: () => void }> = [
   {
     label: tr("Отложить в цель"),
-    icon: "target",
-    tone: "amber",
-    color: "var(--saving)",
+    icon: Target,
     run: () => {
       const goals = useData.getState().goals.filter((g) => !g.archived);
       const goal = goals.find((g) => g.primary) ?? goals[0];
       if (goal) nav.sheet("goalMoney", { goalId: goal.id, direction: "deposit" });
       else nav.sheet("goal", {});
     }
-  }
-];
-
-const MORE: Array<{ label: string; icon: LucideIcon; run: () => void }> = [
+  },
   { label: tr("Долг"), icon: HandCoins, run: () => nav.sheet("debt", {}) },
   { label: tr("Дело"), icon: CircleCheckBig, run: () => nav.sheet("quickAdd", {}) },
   { label: tr("Ожидаемый доход"), icon: ArrowDownLeft, run: () => nav.sheet("plan", { kind: "income" }) },
@@ -63,8 +62,8 @@ export function CreateSheet() {
     run();
   };
   return (
-    <Sheet title={tr("Создать")} ariaLabel={tr("Создать")} tone="ruby">
-      <div className="horizon-choices grid grid-cols-2 gap-2.5 px-4">
+    <Sheet title={tr("Создать")} ariaLabel={tr("Создать")} tone="ruby" className="nf-create" right={<button type="button" className="grid h-11 w-11 place-items-center text-ink-2" aria-label={tr("Закрыть")} onClick={close}><X size={21} /></button>}>
+      <div className="horizon-choices grid grid-cols-3 gap-2 px-4">
         {BIG.map((a, i) => (
           <motion.button
             key={a.label}
@@ -75,7 +74,7 @@ export function CreateSheet() {
             transition={{ duration: animated ? 0.2 : 0, ease: ease.out, delay: animated ? 0.025 * i : 0 }}
             whileTap={animated ? { scale: 0.97 } : undefined}
             onClick={go(a.run)}
-            className="panel optics-panel relative flex min-h-[64px] items-center gap-2 overflow-hidden rounded-[20px] py-2 pl-3 pr-2 text-left"
+            className="panel optics-panel relative flex min-h-[86px] flex-col items-center justify-center gap-1 overflow-hidden rounded-[18px] px-1 py-2 text-center"
             data-optic={a.tone}
             style={{ "--k": a.color, "--glyph-fill": "currentColor", "--glyph-fill-o": 0.25 } as CSSProperties}
           >

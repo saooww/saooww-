@@ -20,7 +20,7 @@ export function registerRoutes(t: RouteTable) {
   table = t;
 }
 
-const navTransition = { type: "tween" as const, ease: ease.nav, duration: 0.26 };
+const navTransition = { type: "tween" as const, ease: ease.nav, duration: 0.34 };
 
 /** Whether this tab is the one on screen; read only by the screen content, never by the sliding layer. */
 const TabActiveContext = createContext(false);
@@ -61,7 +61,7 @@ const Layer = memo(function Layer({ route, index, depth, tab, coverIsHero }: { r
   const hero = !!route.params?.from;
   const canSwipe = depth === 0 && index > 0 && !hero;
   if (!Comp) return null;
-  const shiftedX = !animated || (coverIsHero && depth === 1) ? 0 : "-22%";
+  const shiftedX = !animated || (coverIsHero && depth === 1) ? 0 : "-4%";
 
   return (
     <motion.div
@@ -72,9 +72,9 @@ const Layer = memo(function Layer({ route, index, depth, tab, coverIsHero }: { r
         boxShadow: index > 0 && !hero ? "-16px 0 40px rgba(0,0,0,0.28)" : undefined
       }}
       transformTemplate={gpu}
-      initial={!animated || hero ? false : { x: "100%" }}
-      animate={{ x: depth === 0 ? 0 : shiftedX, visibility: "visible", transitionEnd: depth > 1 ? { visibility: "hidden" } : undefined }}
-      exit={!animated ? { opacity: 0 } : hero ? { opacity: 0, transition: { duration: 0.06, delay: 0.4 } } : { x: "100%" }}
+      initial={!animated || hero ? false : { x: "12%", opacity: 0 }}
+      animate={{ opacity: 1, x: depth === 0 ? 0 : shiftedX, visibility: "visible", transitionEnd: depth > 1 ? { visibility: "hidden" } : undefined }}
+      exit={!animated ? { opacity: 0 } : hero ? { opacity: 0, transition: { duration: 0.06, delay: 0.4 } } : { x: "14%", opacity: 0, transition: { duration: .22, ease: ease.out } }}
       transition={transition}
       drag={canSwipe ? "x" : false}
       dragControls={controls}

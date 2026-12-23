@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from "react";
-import { useRoute } from "../../../nav/Screen";
-import { useUI } from "../../../store/ui";
+import { createContext, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type MutableRefObject, type ReactNode } from "react";
+import { useCardModels } from "../WalletCarousel";
+import { MONEY_TABS, useUI } from "../../../store/ui";
 import { useOpticalMotion } from "../../../ui/useOpticalMotion";
 import { flight } from "./scene.mjs";
 import { mountRenderer, type Draw } from "./render";
@@ -94,38 +94,99 @@ function camera(host: HTMLElement, motion: boolean, initial: number, done: () =>
   };
 }
 
-export function City({ index, count, direction }: { index: number; count: number; direction: number }) {
-  const host = useRef<HTMLDivElement>(null);
+// A single long-lived canvas, separate from the six independently scrolling stacks.
+const TourContext = createContext({ tour: false, toggle: () => {}, finish: () => {}, control: undefined as MutableRefObject<ReturnType<typeof camera> | undefined> | undefined });
+const phone = matchMedia("(max-width: 1023px)");
+function listen(fn: () => void) {
+  phone.addEventListener("change", fn);
+  return () => phone.removeEventListener("change", fn);
+}
+export function usePhone() {
+  return useSyncExternalStore(listen, () => phone.matches);
+}
+
+export function Skyline({ children }: { children: ReactNode }) {
+  const mobile = usePhone();
   const control = useRef<ReturnType<typeof camera>>();
-  const motion = useOpticalMotion();
-  const { active } = useRoute();
-  const covered = useUI((s) => Boolean(s.sheets.length || s.story));
   const [tour, setTour] = useState(false);
-  const angle = 4 * index / Math.max(1, count);
+  const finish = useMemo(() => () => setTour(false), []);
+  const api = useMemo(() => ({
+    tour, finish, control, toggle() {
+      if (control.current) {
+        control.current.tour();
+        setTour(!tour);
+      }
+    }
+  }), [tour, finish]);
+  return (
+    <TourContext.Provider value={api}>
+      {mobile && <City shared={control} />}
+      {children}
+    </TourContext.Provider>
+  );
+}
+
+export function City({ shared }: { shared?: MutableRefObject<ReturnType<typeof camera> | undefined> }) {
+  const host = useRef<HTMLDivElement>(null);
+  const { finish, control: local } = useContext(TourContext);
+  const control = shared ?? local!;
+  const motion = useOpticalMotion();
+  const tab = useUI(s => s.tab);
+  const depth = useUI(s => s.stacks[s.tab].length);
+  const covered = useUI(s => Boolean(s.sheets.length || s.story));
+  const cards = useCardModels();
+  const index = useUI(s => s.homeCardIndex);
+  const section = !shared || tab === "home" ? "home" : MONEY_TABS.includes(tab) ? "money" : tab;
+  const account = 4 * Math.max(0, Math.min(index, cards.length - 1)) / Math.max(1, cards.length);
+  const angle = section === "home" ? account : section === "money" ? 0.18 : section === "planner" ? -0.32 : 0.45;
   const initial = useRef(angle);
+  const [inFrame, setInFrame] = useState(true);
   useEffect(() => {
-    const scene = camera(host.current!, motion, initial.current, () => setTour(false));
+    const scene = camera(host.current!, motion, initial.current, finish);
     control.current = scene;
-    return () => scene.dispose();
-  }, [motion]);
-  useEffect(() => { control.current?.active(active && !covered); }, [motion, active, covered]);
+    return () => { scene.dispose(); control.current = undefined; };
+  }, [motion, control, finish]);
   useEffect(() => {
+    if (!shared) return;
+    const frame = host.current!.closest<HTMLElement>(".nf-stage")!;
+    // Keep the skyline attached to the scroll of the visible stack, without
+    // sending scroll events through the React tree.
+    const main = frame.parentElement!;
+    function sync() {
+      const current = main.querySelector<HTMLElement>('[aria-hidden="false"][data-root-tab] .nf-root > .scroll-y');
+      const y = Math.max(0, current?.scrollTop ?? 0);
+      const h = frame.clientHeight || 1;
+      frame.style.transform = "translate3d(0," + (-Math.min(h, y) * .44) + "px,0)";
+      frame.style.opacity = String(Math.max(0, 1 - y / (h * .66)));
+      setInFrame(y < h * .66);
+    }
+    sync();
+    main.addEventListener("scroll", sync, true);
+    return () => main.removeEventListener("scroll", sync, true);
+  }, [shared, tab, depth]);
+  useEffect(() => {
+    control.current?.active((shared || tab === "home") && depth === 1 && !covered && inFrame);
+  }, [motion, tab, depth, covered, inFrame, control, shared]);
+  useEffect(() => {
+    const direction = Math.sign(angle - initial.current);
     initial.current = angle;
     control.current?.choose(angle, direction);
-  }, [motion, angle, direction]);
-  return (
-    <>
-      <div className="nf-world" aria-hidden="true"><div className="nf-view" ref={host} /></div>
-      {motion && (
+  }, [motion, angle, control]);
+  const world = <div className="nf-world" aria-hidden="true"><div className="nf-view" ref={host} /></div>;
+  return shared ? <div className="nf-stage" data-scene={section} aria-hidden="true">{world}</div> : world;
+}
+
+export function TourButton() {
+  const motion = useOpticalMotion();
+  const { tour, toggle } = useContext(TourContext);
+  return motion ? (
         <button type="button" className="nf-tour" aria-label="Ardessa Industries · 360°" aria-pressed={tour}
-          onClick={() => { control.current?.tour(); setTour(!tour); }}>
+          onClick={toggle}>
           <span>
             <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
               <path d={tour ? "M4 3h3v10H4zm5 0h3v10H9z" : "M4.6 2.6 Q4 2.3 4 3v10q0 .7.6.4l8.4-5q.7-.4 0-.8z"} />
             </svg>360°
           </span>
         </button>
-      )}
-    </>
-  );
+  ) : null;
 }

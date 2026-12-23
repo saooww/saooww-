@@ -22,7 +22,7 @@ import { htmlToText, photoIdsOf, textToHtml } from "../src/lib/richText";
 import { decodeBackup, encodeBackup, remapBackupPhotos } from "../src/lib/backupArchive";
 import { exportJSON, parseImport } from "../src/store/store";
 import { applyCalcKey, evaluate, formatExpression } from "../src/lib/calc";
-import { SAVE_EVERY, flushPersist } from "../src/store/storage";
+import { SAVE_EVERY, appStorage, persistStorage, rescuePending, flushPersist } from "../src/store/storage";
 import { STORAGE_KEY } from "../src/store/store";
 import { CARD_MATERIALS, materialOf } from "../src/store/catalog";
 import { weekSummary, weekToReview } from "../src/lib/week";
@@ -575,6 +575,37 @@ test("калькулятор суммы: порядок действий, коп
 });
 
 /* ---------------- saving ---------------- */
+
+{
+  // Hold IDB acknowledgements until after pagehide. The first confirmation
+  // must never clear the later rescue, even if both changes were flushed.
+  await flushPersist();
+  const storage = persistStorage<{ checked: number }>();
+  const original = appStorage.setItem;
+  const commits: (() => void)[] = [];
+  appStorage.setItem = () => new Promise<void>(resolve => commits.push(resolve));
+  const key = "test-during-commit";
+  const rescued = () => JSON.parse(localStorage.getItem(key + "-unsaved")!).state.checked;
+  try {
+    storage.setItem(key, { state: {checked: 1} });
+    const first = flushPersist();
+    rescuePending();
+    assert.equal(rescued(), 1);
+    storage.setItem(key, { state: {checked: 2} });
+    rescuePending();
+    const second = flushPersist();
+    commits[0]();
+    await first;
+    assert.equal(rescued(), 2);
+    commits[1]();
+    await second;
+    assert.equal(localStorage.getItem(key + "-unsaved"), null);
+    passed++;
+    console.log("  ✓ Перезапуск во время записи сохраняет последнее изменение");
+  } finally {
+    appStorage.setItem = original;
+  }
+}
 
 {
   // Typing changes the store on every letter; the saved copy is written in bursts, and the last letter is never lost.
