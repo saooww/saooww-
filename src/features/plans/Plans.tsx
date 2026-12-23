@@ -7,7 +7,7 @@ import { scheduledBetween, freeCash } from "../../lib/analytics";
 import { addDays, addMonths, capitalize, diffDays, endOfMonth, formatDate, formatDayHeading, formatRelative, monthTitle, parseDay, startOfMonth, startOfWeek, todayKey, type DayKey } from "../../lib/dates";
 import { activeWallets, debtInfo } from "../../lib/finance";
 import { haptic } from "../../lib/haptics";
-import { amountToInput, formatMoney, parseAmount } from "../../lib/money";
+import { amountToInput, currencySymbol, formatMoney, parseAmount } from "../../lib/money";
 import { occurrencesInRange } from "../../lib/recurrence";
 import { useAppData, useBalances, useLedger, useToday } from "../../store/hooks";
 import { useData } from "../../store/store";
@@ -314,10 +314,13 @@ export function PlanSheet({ editId, date: d0, kind: k0 }: { editId?: ID; date?: 
   const [parts, setParts] = useState<Array<{ id: string; date: DayKey; buf: string; label: string }>>(existing?.parts?.map((p) => ({ id: p.id, date: p.date, buf: amountToInput(p.amount).replace(",", "."), label: p.label ?? "" })) ?? []);
   const [estimate, setEstimate] = useState(existing?.estimate ?? false);
   const [monthly, setMonthly] = useState(existing?.repeat === "month");
-  const split = parts.length > 0;
+  // Only income has instalments. Keep a draft intact while changing type, but
+  // never use its hidden dates, sum or validation rules for an expense.
+  const split = kind === "income" && parts.length > 0;
+  const currency = wallets.find(w => w.id === walletId)?.currency ?? base;
   const partsTotal = parts.reduce((s, p) => s + parseAmount(p.buf), 0);
   const value = split ? partsTotal : parseAmount(amount);
-  const valid = title.trim().length > 0 && value > 0 && !!date && parts.every((p) => !!p.date && parseAmount(p.buf) > 0);
+  const valid = title.trim().length > 0 && value > 0 && !!date && (!split || parts.every((p) => !!p.date && parseAmount(p.buf) > 0));
   const setPart = (id: string, patch: Partial<{ date: DayKey; buf: string; label: string }>) => setParts((l) => l.map((p) => (p.id === id ? { ...p, ...patch } : p)));
   const startSplit = () => setParts([{ id: uid("pp-"), date, buf: amount, label: "" }, { id: uid("pp-"), date: addDays(date, 8), buf: "", label: tr("Аванс") }]);
   const addPart = () => setParts((l) => [...l, { id: uid("pp-"), date: addDays([...l].map((p) => p.date).sort().pop() ?? date, 8), buf: "", label: "" }]);
@@ -351,22 +354,26 @@ export function PlanSheet({ editId, date: d0, kind: k0 }: { editId?: ID; date?: 
   };
 
   return (
-    <Sheet title={existing ? tr("План") : tr("Запланировать")} left={<SheetAction onClick={close}>{tr("Отмена")}</SheetAction>} right={<SheetAction strong disabled={!valid} onClick={save}>{tr("Готово")}</SheetAction>}>
+    <Sheet className="nf-plan" tone={kind === "income" ? "mint" : "ruby"} title={existing ? tr("План") : tr("Запланировать")} left={<SheetAction onClick={close}>{tr("Отмена")}</SheetAction>} right={<SheetAction strong disabled={!valid} onClick={save}>{tr("Готово")}</SheetAction>}>
       <div className="flex flex-col gap-5 pt-1">
-        <div className="px-4">
+        <div className="nf-plan-title">
           <Segmented value={kind} onChange={(v) => { setKind(v); setCategoryId(""); }} options={[{ value: "expense", label: tr("Расход") }, { value: "income", label: tr("Поступление") }]} />
+          <label className="nf-plan-amount">
+            <span className="text-footnote text-ink-2">{split ? tr("Всего") : tr("Сумма")}</span>
+            {split ? (
+              <span className="tnum">{formatMoney(partsTotal, {currency})}</span>
+            ) : (
+              <span className="flex items-baseline gap-2">
+                <input aria-label={tr("Сумма")} inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^\d.,]/g, ""))} placeholder="0" className="tnum min-w-0 flex-1 bg-transparent outline-none" />
+                <span className="text-title-2 text-ink-2">{currencySymbol(currency)}</span>
+              </span>
+            )}
+          </label>
+          <p className="text-footnote text-ink-2">{kind === "income" ? tr("Ожидаемый доход не меняет балансы: деньги появятся на счёте, когда вы отметите, что они пришли.") : tr("План не меняет балансы, пока вы его не проведёте. Нужен повтор каждый месяц? Добавьте регулярный платёж в «Подписках и платежах».")}</p>
         </div>
-        <p className="px-6 text-footnote text-ink-2">{kind === "income" ? tr("Ожидаемый доход не меняет балансы: деньги появятся на счёте, когда вы отметите, что они пришли.") : tr("План не меняет балансы, пока вы его не проведёте. Нужен повтор каждый месяц? Добавьте регулярный платёж в «Подписках и платежах».")}</p>
         <Group>
           <FormRow label={tr("Название")}>
             <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={kind === "expense" ? tr("Например, ремонт") : tr("Например, премия")} maxLength={60} className={cn(inputCls, "text-right")} />
-          </FormRow>
-          <FormRow label={split ? tr("Всего") : tr("Сумма")}>
-            {split ? (
-              <span className="tnum text-right text-body font-semibold">{partsTotal ? formatMoney(partsTotal, { currency: wallets.find((w) => w.id === walletId)?.currency ?? base }) : "—"}</span>
-            ) : (
-              <input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^\d.,]/g, ""))} placeholder="0" className={cn(inputCls, "text-right tnum")} />
-            )}
           </FormRow>
           {!split && (
             <FormRow label={tr("Дата")}>

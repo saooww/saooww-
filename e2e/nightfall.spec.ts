@@ -93,3 +93,25 @@ test("единая сцена, переход от категории к сум�
   await on.getByRole("searchbox").fill("проду");
   await expect(on.getByText("Продукты", {exact:true})).toBeVisible();
 });
+
+test("черновик выплат не скрывает сумму и дату расхода при смене типа плана", async ({page}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.route(/cbr-xml-daily/, r => r.abort());
+  await page.goto("/");
+  await page.getByRole("button", { name: "Посмотреть на примере" }).click();
+  await page.getByRole("button", { name: "Создать", exact: true }).click();
+  await page.getByRole("dialog", { name: "Создать" }).getByRole("button", { name: "Ожидаемый доход" }).click();
+  const sheet = page.getByRole("dialog", { name: "Запланировать" });
+  await sheet.getByPlaceholder("Например, премия").fill("Премия");
+  await sheet.getByPlaceholder("0").first().fill("15000");
+  await sheet.getByRole("button", { name: "Разбить на выплаты по датам" }).click();
+  const save = sheet.getByRole("button", { name: "Готово" });
+  await expect(save).toBeDisabled();
+  await sheet.getByRole("tab", {name: "Расход"}).click();
+  await expect(sheet.getByLabel("Сумма", {exact:true})).toHaveValue("15000");
+  await expect(sheet.getByLabel("Дата", {exact:true})).toHaveCount(1);
+  await expect(save).toBeEnabled();
+  await sheet.getByRole("tab", {name: "Поступление"}).click();
+  await expect(sheet.getByLabel("Сумма выплаты 1")).toHaveValue("15000");
+  await expect(save).toBeDisabled();
+});

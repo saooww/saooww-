@@ -6,7 +6,9 @@ import { mkdir } from "node:fs/promises";
 const dir = "nightfall-review";
 await mkdir(dir, {recursive:true});
 const server = await preview({ preview: { host: "127.0.0.1", port: 4191, strictPort:true } });
-const browser = await chromium.launch();
+// This runner has no hardware GPU. Use the same camera as devices without
+// WebGL. CI also checks normal WebGL startup in the separate orbit test.
+const browser = await chromium.launch({args:["--disable-webgl"]});
 const viewport = {width:402,height:874};
 const context = await browser.newContext({
   viewport, deviceScaleFactor: 1, isMobile:true, hasTouch:true, locale:"ru-RU",
@@ -31,6 +33,8 @@ try {
   await page.getByRole("button", { name: "Посмотреть на примере" }).click();
   await page.locator(".nf-dots button").first().waitFor();
   await page.evaluate(() => document.fonts.ready);
+  await page.locator(".nf-view canvas").waitFor();
+  await page.locator(".horizon-splash").waitFor({state:"detached"});
   console.log("Renderer",await page.locator(".nf-view").getAttribute("data-mode"));
   await hold(1200);
   await shot("01-home");
@@ -66,6 +70,13 @@ try {
   await shot("10-expense");
   await tab("Доход"); await shot("11-income");
   await tab("Перевод"); await shot("12-transfer");
+  await page.keyboard.press("Escape"); await hold(550);
+  await page.getByRole("button",{name:"Создать",exact:true}).click();
+  await dialog.getByRole("button",{name:"Ожидаемый доход",exact:true}).click();
+  const plan = page.getByRole("dialog",{name:"Запланировать"});
+  await plan.getByPlaceholder("Например, премия").fill("Премия");
+  await plan.getByPlaceholder("0").first().fill("15000");
+  await shot("12-expected");
   await page.keyboard.press("Escape"); await hold(550);
   await tab("Профиль"); await hold(750);
   for (const [label,id] of [["Цели","goals"],["Долги","debts"],["Бюджеты","budgets"],["Планы","plans"],["Подписки","recurring"],["Сон","sleep"],["Категории","categories"],["Настройки","settings"]]) {
