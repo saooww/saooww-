@@ -13,12 +13,20 @@ test("облёт сохраняет выбранный счёт, быстрый 
   const selected = hero.locator(".nf-selection button").first();
   await expect(selected).toHaveText(title!);
   const value = await hero.locator(".nf-balance").textContent();
+  const actor = await page.locator(".nf-view canvas").elementHandle();
   const tour = hero.getByRole("button", { name: /360°/ });
   await tour.click();
+  const cinema = page.getByRole("dialog", {name: "Ardessa Industries"});
+  await expect(cinema).toBeVisible();
+  expect(await actor!.evaluate(el => el === document.querySelector(".nf-cinema canvas"))).toBe(true);
   await expect(tour).toHaveAttribute("aria-pressed", "true");
   await expect(selected).toHaveText(title!);
   await expect(hero.locator(".nf-balance")).toHaveText(value!);
   await tour.click();
+  await expect(cinema).toBeHidden();
+  expect(await actor!.evaluate(el => el === document.querySelector(".nf-view canvas"))).toBe(true);
+  await expect(selected).toHaveText(title!);
+  await expect(hero.locator(".nf-balance")).toHaveText(value!);
   await hero.getByRole("button", { name: "Расход", exact: true }).click();
   await expect(page.getByRole("dialog", { name: "Новая операция" })).toContainText(title!);
 });
@@ -154,4 +162,27 @@ test("быстрые касания цифр не оставляют подсв�
     new Set(keys.map(el => getComputedStyle(el).backgroundColor)).size
   )).toBe(1);
   expect(await digits.evaluateAll(keys => keys.every(el => !el.style.backgroundColor))).toBe(true);
+});
+
+test("свободный остаток в аналитике и в планах совпадает, прошлый период не показывает текущий прогноз", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.route(/cbr-xml-daily/, r => r.abort());
+  await page.goto("/");
+  await page.getByRole("button", { name: "Посмотреть на примере" }).click();
+  const on = page.locator('[data-root-tab][aria-hidden=false]');
+  const tab = (name:string) => page.getByRole("tab",{name,exact:true}).click();
+  await tab("Деньги");
+  await tab("Аналитика");
+  const cash = on.locator(".nf-cash-link");
+  await expect(cash).toBeVisible();
+  const normalize = (s:string) => s.replace(/\s/g,"");
+  const value = normalize(await cash.locator(".num").first().innerText());
+  expect(value).toContain("₽");
+  await cash.click();
+  const estimate = on.locator(".nf-studio .fin-money-display").last();
+  await expect(estimate).toBeVisible();
+  expect(normalize(await estimate.innerText())).toBe(value);
+  await on.getByRole("button",{name:"Назад",exact:true}).last().click();
+  await on.getByRole("button",{name:"Предыдущий период",exact:true}).click();
+  await expect(cash).toHaveCount(0);
 });

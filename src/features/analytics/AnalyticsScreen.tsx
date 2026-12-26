@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ChartColumn, ChevronDown, ChevronLeft, ChevronRight, Sparkles } from "../../ui/glyphs";
 import { cn } from "../../lib/cn";
-import { bucketSeries, bucketsFor, capitalCurve, capitalSeries, categoryRows, topShares, treemap, walletAllocation, donutSlices, habits, monthForecast, monthlyTotals, type SeriesKind } from "../../lib/analytics";
+import { bucketSeries, bucketsFor, capitalCurve, capitalSeries, categoryRows, topShares, treemap, walletAllocation, donutSlices, habits, freeCash, monthForecast, monthlyTotals, type SeriesKind } from "../../lib/analytics";
 import { addDays, capitalize, formatDate, pluralN, WEEKDAYS_ACC, WEEKDAYS_SHORT } from "../../lib/dates";
 import { pctChange, periodRange, periodStats, type Period } from "../../lib/finance";
 import { analyticsTips } from "../../lib/insights";
@@ -84,6 +84,10 @@ export function AnalyticsScreen() {
   const expenseShares = useMemo(() => topShares(stats.expenseByCategory, (id) => cats.get(id)?.name ?? tr("Без категории"), 5, tr("Прочее")), [stats, cats]);
   const hab = useMemo(() => habits(entries, range.from, range.to < today ? range.to : today), [entries, range, today]);
   const forecast = useMemo(() => (period === "month" && offset === 0 ? monthForecast(data, entries, today) : null), [data, entries, today, period, offset]);
+  // Use exactly the default "Обычный темп" scenario from Plans. A historic
+  // range or an incomplete currency conversion must not look like live cash.
+  const cash = useMemo(() => period === "month" && offset === 0 && !skipped
+    ? freeCash(data, balances, entries, today) : null, [data, balances, entries, today, period, offset, skipped]);
   const tips = useMemo(() => analyticsTips(data, entries, balances, today), [data, entries, balances, today]);
   const months = useMemo(() => monthlyTotals(entries, today, 6), [entries, today]);
 
@@ -164,6 +168,18 @@ export function AnalyticsScreen() {
         <EmptyState icon={ChartColumn} title={tr("Пока нечего анализировать")} text={tr("Добавьте несколько доходов и расходов — графики построятся автоматически.")} />
       ) : (
         <>
+          {cash && <div className="mx-5 mb-3 mt-2">
+            <button type="button" className="nf-cash-link" onClick={() => nav.push("plans")}>
+              <span className="min-w-0">
+                <span className="block text-subhead font-medium">{tr("Свободно к")} {formatDate(cash.until)}</span>
+                <span className="block text-caption text-ink-2">{tr("Обычный темп")}</span>
+              </span>
+              <Money value={cash.free} currency={base} privacy
+                tone={!data.settings.hideAmounts && cash.free < 0 ? "negative" : "inherit"}
+                className="!whitespace-normal text-right text-title-3 font-semibold" />
+              <ChevronRight className="text-ink-2" size={16} />
+            </button>
+          </div>}
           <section className="nf-analysis mx-5" aria-label={tr("Куда ушло")}>
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <h2 className="text-title-3 font-semibold">{tr("Расходы")}</h2>
@@ -171,10 +187,10 @@ export function AnalyticsScreen() {
             </div>
             {slices.length ? <div className="nf-breakdown">
               <div className="fin-donut">
-                <Donut slices={slices.map(s => ({ id: s.id, value: s.amount, color: s.color }))} selected={selectedSlice?.id ?? null} onSelect={setSlice} animKey={animKey} size={146} thickness={12}>
-                  <div className="max-w-[108px] text-center">
+                <Donut slices={slices.map(s => ({ id: s.id, value: s.amount, color: s.color }))} selected={selectedSlice?.id ?? null} onSelect={setSlice} animKey={animKey} size={180} thickness={13}>
+                  <div className="max-w-[132px] text-center">
                     <div className="text-caption text-ink-2">{selectedSlice ? formatPercent(selectedSlice.share) : tr("Потрачено")}</div>
-                    <Money value={selectedSlice ? selectedSlice.amount : stats.expense} currency={base} privacy className="block !whitespace-normal break-words text-callout font-semibold" />
+                    <Money value={selectedSlice ? selectedSlice.amount : stats.expense} currency={base} privacy className="nf-breakdown-total block !whitespace-normal break-words font-semibold" />
                   </div>
                 </Donut>
               </div>
@@ -182,12 +198,10 @@ export function AnalyticsScreen() {
                 {slices.map(s => (
                   <button type="button" key={s.id} aria-pressed={selectedSlice?.id === s.id} className="nf-legend"
                     onClick={() => setSlice(selectedSlice?.id === s.id ? null : s.id)}>
-                    <span className="mt-1.5 h-2 w-2 rounded-full" style={{ background: s.color }} />
-                    <span className="min-w-0">
-                      <span className="block break-words text-footnote">{s.name}</span>
-                      <Money value={s.amount} currency={base} privacy className="!whitespace-normal break-words text-footnote font-semibold" />
-                    </span>
+                    <span className="h-2.5 w-2.5 rounded-full" style={{ background: s.color }} />
+                    <span className="min-w-0 break-words text-subhead">{s.name}</span>
                     <span className="num text-caption text-ink-2">{formatPercent(s.share)}</span>
+                    <Money value={s.amount} currency={base} privacy className="min-w-0 !whitespace-normal break-words text-right text-subhead font-semibold" />
                   </button>
                 ))}
               </div>
@@ -294,11 +308,11 @@ export function AnalyticsScreen() {
             <section className="mt-4 px-4">
               <div className="fin-rim fin-tone-transfer fin-chart-surface p-4">
                 <div className="flex flex-wrap items-baseline justify-between gap-3">
-                  <div className="text-headline font-semibold">{tr("Прогноз до конца месяца")}</div>
+                  <div className="text-headline font-semibold">{tr("Расходы")} · {tr("Прогноз до конца месяца")}</div>
                   <div className="shrink-0 text-footnote text-ink-3">{pluralN(forecast.daysLeft, ["день", "дня", "дней"])}</div>
                 </div>
                 <div className="mt-3 flex items-baseline gap-2">
-                  <Money value={forecast.projected} currency={base} variant="hero" className="text-title-2 font-semibold" />
+                  <Money value={forecast.projected} currency={base} privacy variant="hero" className="text-title-2 font-semibold" />
                   {forecast.lastMonth > 0 && (
                     <span className={cn("text-footnote font-medium", forecast.projected > forecast.lastMonth ? "text-warning" : "text-positive")}>
                       {forecast.projected > forecast.lastMonth ? tr("больше") : tr("меньше")}{tr(", чем в прошлом месяце")}</span>

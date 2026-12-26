@@ -6,7 +6,7 @@ import { formatDate, pluralN } from "../../lib/dates";
 import type { GoalInfo } from "../../lib/finance";
 import type { GoalStatus } from "../../lib/goals";
 import { goalStatusText } from "../../lib/goals";
-import { goalPercent } from "./presentation";
+import { goalPercent, travelGoal } from "./presentation";
 import { formatMoney } from "../../lib/money";
 import { ProgressBar } from "../../ui/primitives";
 import { haptic } from "../../lib/haptics";
@@ -27,6 +27,8 @@ import { tr } from "../../i18n/i18n";
  */
 export function GoalVisual({ goal, info, status, onOpen, big, delay = 0 }: { goal: Goal; info: GoalInfo; status: GoalStatus; onOpen?: () => void; big?: boolean; delay?: number }) {
   const animate = useOpticalMotion();
+  const travel = travelGoal(goal);
+  const hidden = useData(s => s.settings.hideAmounts);
   const color = info.done ? "var(--positive)" : goal.color ?? "var(--saving)";
   const st = goalStatusText(status, goal.currency);
   const tasks = useData((s) => s.tasks);
@@ -35,6 +37,7 @@ export function GoalVisual({ goal, info, status, onOpen, big, delay = 0 }: { goa
 
   return (
     <motion.div
+      data-travel={travel || undefined}
       role={onOpen ? "button" : undefined}
       tabIndex={onOpen ? 0 : undefined}
       onClick={onOpen}
@@ -45,11 +48,10 @@ export function GoalVisual({ goal, info, status, onOpen, big, delay = 0 }: { goa
       whileTap={animate && onOpen ? { scale: 0.985 } : undefined}
       className={cn("fin-rim fin-tone-gold horizon-goal detail-target on-dark", onOpen && "cursor-pointer", big ? "p-5" : "p-4")}
     >
-      <Engraving />
-      <Insignia />
+      {!travel && <><Engraving /><Insignia /></>}
       <div className="relative flex items-center gap-2">
         <NamedIcon name={goal.icon} size={19} className="shrink-0 text-ink-2" />
-        <span className={cn("min-w-0 flex-1 truncate font-semibold", big ? "text-title-3" : "text-headline")}>{goal.name}</span>
+        <span className={cn("min-w-0 flex-1 break-words font-semibold", big ? "text-title-3" : "text-headline")}>{goal.name}</span>
         {goal.primary && <Star size={14} className="shrink-0 fill-current" />}
         <span className="shrink-0 rounded-full tile px-2.5 py-0.5 text-caption font-semibold">{info.done ? tr("Достигнута") : st.tone === "warning" ? tr("отстаёт") : st.tone === "positive" ? tr("по плану") : tr("в пути")}</span>
       </div>
@@ -58,13 +60,13 @@ export function GoalVisual({ goal, info, status, onOpen, big, delay = 0 }: { goa
           {info.done ? <Check size={big ? 44 : 34} strokeWidth={2.4} /> : goalPercent(info.progress)}
         </span>
         <span className="min-w-0 text-right text-footnote text-ink-2">
-          <Money value={info.saved} currency={goal.currency} privacy className="font-semibold text-ink" /> {tr("из")} <Money value={goal.target} currency={goal.currency} />
+          <Money value={info.saved} currency={goal.currency} privacy className="font-semibold text-ink" /> {tr("из")} <Money value={goal.target} currency={goal.currency} privacy />
         </span>
       </div>
       <ProgressBar value={info.progress} color={color} className="fin-meter mt-3" />
-      <div className="relative mt-2.5 flex items-center justify-between text-caption text-ink-2">
+      <div className="relative mt-2.5 flex flex-wrap items-center justify-between gap-1 text-caption text-ink-2">
         <span>{goal.deadline ? tr("до {0}", formatDate(goal.deadline, { year: "auto" })) : tr("Без срока")}</span>
-        <span className="num">{!info.done && info.monthly ? tr("{0} в месяц", formatMoney(info.monthly, { currency: goal.currency })) : st.text}</span>
+        <span className="num">{hidden ? tr("Суммы скрыты") : !info.done && info.monthly ? tr("{0} в месяц", formatMoney(info.monthly, { currency: goal.currency })) : st.text}</span>
       </div>
       {(open.length > 0 || (onOpen && !info.done)) && (
         <div className="relative mt-3 flex items-center gap-2">
