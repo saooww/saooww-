@@ -11,6 +11,7 @@ function camera(host: HTMLElement, motion: boolean, initial: number, done: () =>
   let at = initial, speed = 0, target = initial;
   let previous = 0, time = 0, start = 0, raf = 0, slow = 0;
   let dragStart: number | undefined;
+  let dragTarget = initial;
   let disposed = false, active = false, visible = false, live = false, touring = false;
   // This is the only container the renderer writes to. Moving it to the
   // dialog retains the GL context, textures, clock and real angular velocity.
@@ -31,12 +32,14 @@ function camera(host: HTMLElement, motion: boolean, initial: number, done: () =>
     repaint();
   }
   function move(to: number, settle = false) {
+    if (!path && !settle) previous = 0;
     start = time;
     const route = flight(at, to, speed, touring);
     // Finish a released pan quickly. Match the starting derivative even if a
     // second gesture interrupts a moving camera.
     if (settle) {
-      const duration = Math.min(route.duration, .24 + Math.abs(to - at) * .5);
+      const gap = Math.abs(to - at);
+      const duration = Math.min(route.duration, .20 + .67 * Math.sqrt(gap) + .73 * gap);
       const scale = route.duration / duration;
       const tail = flight(at, to, speed / scale);
       path = { duration, sample(t) {
@@ -51,14 +54,33 @@ function camera(host: HTMLElement, motion: boolean, initial: number, done: () =>
     if (!draw || !active || !visible || document.hidden) return;
     const elapsed = previous ? t - previous : 0;
     if (previous && !path && dragStart === undefined && live && elapsed < 80) { repaint(); return; }
-    if (path && live && elapsed > 41 && ++slow > 15) {
-      const canvas = film.querySelector("canvas");
-      if (canvas && canvas.width > 480) canvas.width = canvas.height = Math.round(canvas.width * 0.8);
-      slow = 0;
+    if (path && live && previous) {
+      // Isolated hitches from opening a sheet must not permanently degrade
+      // the glass detail. Downscale only under sustained frame pressure.
+      slow = elapsed > 41 ? slow + 1 : Math.max(0, slow - 1);
+      if (slow > 15) {
+        const canvas = film.querySelector("canvas");
+        if (canvas && canvas.width > 480) canvas.width = canvas.height = Math.max(480, Math.round(canvas.width * .8));
+        slow = 0;
+      }
     }
     previous = t;
-    time += Math.min(80, elapsed) / 1000;
-    if (path) {
+    const dt = Math.min(80, elapsed) / 1000;
+    time += dt;
+    if (dragStart !== undefined) {
+      // Closed-form critically damped tracking. A fast flick, including a
+      // wrap to the last wallet, cannot jump several views in one frame.
+      // Release continues at the actual camera speed, not the finger speed.
+      const lag = Math.max(-.062, Math.min(.062, at - dragTarget));
+      const rate = 38, decay = Math.exp(-rate * dt);
+      const slope = speed + rate * lag;
+      at += (lag + slope * dt) * decay - lag;
+      speed = (speed - rate * slope * dt) * decay;
+      if (Math.abs(at - dragTarget) < .00001 && Math.abs(speed) < .001) {
+        at = dragTarget;
+        speed = 0;
+      }
+    } else if (path) {
       [at, speed] = path.sample(time - start);
       if (touring) film.parentElement?.style.setProperty("--orbit", String(Math.min(1, (time - start) / path.duration)));
       if (time - start >= path.duration) {
@@ -68,7 +90,7 @@ function camera(host: HTMLElement, motion: boolean, initial: number, done: () =>
       }
     }
     draw(at, time, speed);
-    if (path || (live && motion)) repaint();
+    if (path || (dragStart !== undefined && at !== dragTarget) || (live && motion)) repaint();
   }
 
   const watch = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; resume(); });
@@ -88,13 +110,15 @@ function camera(host: HTMLElement, motion: boolean, initial: number, done: () =>
       return () => { if (!disposed) { host.append(film); repaint(); } };
     },
     active(value: boolean) { active = value; resume(); },
-    scrub(next: number, fraction: number, velocity: number) {
+    scrub(next: number, fraction: number) {
       if (!motion || touring || !active) return;
-      if (dragStart === undefined) dragStart = at;
+      if (dragStart === undefined) {
+        dragStart = at;
+        if (!path) previous = 0;
+      }
       path = undefined;
       const delta = next - dragStart - 4 * Math.round((next - dragStart) / 4);
-      at = dragStart + delta * fraction;
-      speed = Math.max(-1, Math.min(1, delta * velocity));
+      dragTarget = dragStart + delta * fraction;
       repaint();
     },
     cancelPan() {
@@ -108,7 +132,7 @@ function camera(host: HTMLElement, motion: boolean, initial: number, done: () =>
       done();
       // Retarget from the last displayed position, even on an interrupted swipe.
       const distance = ((next - at) % 4 + 4) % 4;
-      if (!motion || !draw || Math.abs(next - at - Math.round((next - at) / 4) * 4) < .00001) {
+      if (!motion || !draw || (Math.min(distance, 4 - distance) < .00001 && Math.abs(speed) < .001)) {
         at = next;
         path = undefined;
         speed = 0;

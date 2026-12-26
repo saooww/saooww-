@@ -63,7 +63,7 @@ export function BalanceHero({ actions, children }: { actions: (id?: string) => R
             swiped.current = false;
           }}
           onPointerCancel={() => camera?.current?.cancelPan()}
-          onPan={(_, { offset, velocity }) => {
+          onPan={(_, { offset }) => {
             if (cards.length < 2 || !animateCard) return;
             const size = 210;
             const amount = Math.abs(offset.x);
@@ -71,8 +71,7 @@ export function BalanceHero({ actions, children }: { actions: (id?: string) => R
             swiped.current = true;
             const side = offset.x < 0 ? 1 : -1;
             const other = (i + side + cards.length) % cards.length;
-            camera?.current?.scrub(accountView(other, cards.length), Math.min(1, amount / size),
-              amount >= size ? 0 : -side * velocity.x / size);
+            camera?.current?.scrub(accountView(other, cards.length), Math.min(1, amount / size));
           }}
           onPanEnd={(event, { offset, velocity }) => {
             if (event.type === "pointercancel" || Math.abs(offset.x) <= Math.abs(offset.y) || Math.abs(offset.x) < 14 ||

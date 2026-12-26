@@ -18,6 +18,11 @@ test("облёт сохраняет выбранный счёт, быстрый 
   await tour.click();
   const cinema = page.getByRole("dialog", {name: "Ardessa Industries"});
   await expect(cinema).toBeVisible();
+  // The dialog owns the only live canvas, so fading the entire dialog would
+  // also hide the tower during the change from the card to fullscreen.
+  expect(await cinema.evaluate(el => el.getAnimations().some(animation =>
+    animation.effect instanceof KeyframeEffect && animation.effect.getKeyframes().some(k => k.opacity != null)
+  ))).toBe(false);
   expect(await actor!.evaluate(el => el === document.querySelector(".nf-cinema canvas"))).toBe(true);
   await expect(tour).toHaveAttribute("aria-pressed", "true");
   await expect(selected).toHaveText(title!);
@@ -29,6 +34,31 @@ test("облёт сохраняет выбранный счёт, быстрый 
   await expect(hero.locator(".nf-balance")).toHaveText(value!);
   await hero.getByRole("button", { name: "Расход", exact: true }).click();
   await expect(page.getByRole("dialog", { name: "Новая операция" })).toContainText(title!);
+});
+
+test("быстрая смена направления сохраняет сцену и последний выбранный счёт", async ({ page }) => {
+  await page.route(/cbr-xml-daily/, r => r.abort());
+  await page.goto("/");
+  await page.getByRole("button", { name: "Посмотреть на примере" }).click();
+  const hero = page.locator(".nf-head");
+  const scene = page.locator(".nf-view canvas");
+  await expect(scene).toBeVisible();
+  const original = await scene.elementHandle();
+  const buttons = hero.locator(".nf-dots button");
+  const target = await buttons.nth(2).getAttribute("aria-label");
+  expect(target).toBeTruthy();
+  for (const i of [1, 3, 0, 2]) {
+    await buttons.nth(i).click();
+    await page.waitForTimeout(80);
+  }
+  await expect(hero.locator(".nf-selection button").first()).toHaveText(target!);
+  await hero.getByRole("button", { name: /360°/ }).click();
+  const tour = page.getByRole("dialog", { name: "Ardessa Industries" });
+  await expect(tour).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(tour).toBeHidden();
+  await expect(buttons.nth(2)).toHaveAttribute("aria-pressed", "true");
+  expect(await original!.evaluate(el => el === document.querySelector(".nf-view canvas"))).toBe(true);
 });
 
 test("при уменьшении движения обложка статична, счёт переключается без утечки суммы", async ({ page }) => {

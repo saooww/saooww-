@@ -134,7 +134,9 @@ export function mountRenderer(host: HTMLElement, motion: boolean, start: (draw: 
       return img;
     })).then((images) => {
       if (disposed || alternate || gl.isContextLost()) return;
-      canvas.width = canvas.height = Math.min(960, Math.max(560, Math.round(host.clientWidth * devicePixelRatio)));
+      // The film expands beyond the card in the fullscreen shot. Keep enough
+      // detail for the wider projection without resizing the GL buffer mid-take.
+      canvas.width = canvas.height = Math.min(1080, Math.max(720, Math.round(host.clientWidth * devicePixelRatio)));
       const draw = world(gl, images);
       host.replaceChildren(canvas);
       host.dataset.mode = "webgl";

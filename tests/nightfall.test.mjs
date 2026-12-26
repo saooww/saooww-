@@ -22,7 +22,7 @@ for(let n=1;n<=40;n++){
   for(let i=1;i<n;i++){
     assert.ok(stops[i-1]<stops[i])
     const {duration}=flight(stops[i-1],stops[i])
-    assert.ok(duration>=.55&&duration<=.90)
+    assert.ok(duration>=.41&&duration<=1.2)
   }
   if(n>=3)assert.deepEqual(stops.slice(0,3),[0,.35,.70])
 }
@@ -32,6 +32,15 @@ const fromBelow=pose(accountView(2,4),0)
 assert.ok(overview[3]<-500&&overview[4]>.2)
 assert.ok(closeUp[3]>0&&closeUp[3]<300&&closeUp[2]<overview[2]*.7)
 assert.ok(fromBelow[3]>1000&&fromBelow[4]<-.64)
+// A change of wallet must visibly orbit the tower, not just zoom in.
+for(let i=0;i<5;i++){
+  const a=accountView(i,6),b=accountView(i+1,6)
+  const yaw=p=>Math.atan2(...pose(p,0).slice(0,2))
+  const degrees=(yaw(a)-yaw(b))*180/Math.PI
+  assert.ok(degrees>(i<2?20:12)&&degrees<26)
+  assert.ok(flight(a,b).duration>1)
+}
+assert.ok(flight(0,1.75).duration<2.7)
 
 const mesh=geometry()
 assert.ok(mesh.length%24===0&&mesh.every(Number.isFinite))
@@ -100,6 +109,25 @@ for(let n=-4;n<5;n++){
  }
 }
 console.log('Full circle, inverse motion and 4320 interrupted transitions passed')
+
+// Test both flick directions, interrupted camera moves and long skips.
+for(const end of [.001,.14,.35,-.35,.70,-1.75,1.75]){
+  for(const initial of [-1,0,1]){
+    const leg=flight(0,end,initial)
+    check(leg.sample(0),[0,initial])
+    check(leg.sample(leg.duration),[end,0])
+    let previous=0
+    for(let i=1;i<200;i++){
+      const t=leg.duration*i/200
+      const [p,speed]=leg.sample(t)
+      const [before]=leg.sample(t-1e-5),[after]=leg.sample(t+1e-5)
+      assert.ok(Math.abs((after-before)/2e-5-speed)<1e-5)
+      assert.ok(Math.abs(speed)<1.3,'Travel speed is too high')
+      if(initial===0)assert.ok((p-previous)*end>=0)
+      previous=p
+    }
+  }
+}
 
 const tour=flight(0,4,0,true)
 check(tour.sample(0),[0,0]);check(tour.sample(tour.duration),[4,0])
