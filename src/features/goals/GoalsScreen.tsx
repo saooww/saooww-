@@ -134,7 +134,7 @@ function GoalPage({ g, info, status }: { g: Goal; info: GoalInfo; status: GoalSt
   const animated = useOpticalMotion();
   const hidden = useData(s => s.settings.hideAmounts);
   const p = info.progress;
-  const color = info.done ? "var(--positive)" : g.color ?? "var(--saving)";
+  const color = info.done ? "var(--positive)" : travelGoal(g) ? "#ffbf5b" : g.color ?? "var(--saving)";
   return (
     <div className="nf-goal on-dark mx-4 p-5" data-travel={travelGoal(g) || undefined}>
       <button type="button" onClick={() => nav.push("goal", { id: g.id })} aria-label={tr("Открыть цель «{0}»", g.name)} className="relative block w-full text-left active:opacity-90">
@@ -154,7 +154,8 @@ function GoalPage({ g, info, status }: { g: Goal; info: GoalInfo; status: GoalSt
           <motion.span className="block h-full origin-left rounded-full" style={{ background: color }} initial={animated ? { scaleX: 0 } : false} animate={{ scaleX: Math.min(1, Math.max(0, p)) }} transition={{ duration: animated ? 0.62 : 0 }} />
         </span>
       </button>
-      {!hidden && <div className="mt-5 border-t border-white/10 pt-4 text-ink">
+      {!hidden && <div className="nf-pace mt-5 border-t border-white/10 pt-4 text-ink">
+        <h2 className="mb-2 text-headline font-semibold">{tr("Темп накоплений")}</h2>
         <GoalPaceChart goal={g} info={info} />
       </div>}
     </div>

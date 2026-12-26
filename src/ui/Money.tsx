@@ -32,7 +32,7 @@ export function displayGroups(s: string): string {
   return s.replace(/\u202F/g, " ");
 }
 
-export function Money({ value, currency = "RUB", sign = "auto", tone = "inherit", variant = "plain", privacy = false, className, symbolClassName }: MoneyProps) {
+export function Money({ value, currency = "RUB", sign = "auto", tone = "inherit", variant = "plain", privacy = true, className, symbolClassName }: MoneyProps) {
   const hidden = useData((s) => s.settings.hideAmounts) && privacy;
   const p = moneyParts(value, { currency, sign });
   const toneCls =

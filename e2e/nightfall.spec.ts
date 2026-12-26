@@ -187,3 +187,45 @@ test("свободный остаток в аналитике и в планах
   await on.getByRole("button",{name:"Предыдущий период",exact:true}).click();
   await expect(cash).toHaveCount(0);
 });
+
+test("горизонтальный жест меняет счёт, отменённый жест оставляет его на месте", async ({ page }) => {
+  await page.route(/cbr-xml-daily/, r => r.abort());
+  await page.goto("/");
+  await page.getByRole("button", { name: "Посмотреть на примере" }).click();
+  const hero = page.locator(".nf-swipe");
+  const rect = (await hero.boundingBox())!;
+  const selected = hero.locator(".nf-dots [aria-pressed=true]");
+  const second = await hero.locator(".nf-dots button").nth(1).getAttribute("aria-label");
+  expect(second).toBeTruthy();
+  const x = rect.x + rect.width * .88, y = rect.y + rect.height * .64;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x - 151, y, { steps: 6 });
+  await page.mouse.up();
+  await expect(selected).toHaveAttribute("aria-label", second!);
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x - 9, y, { steps: 3 });
+  await page.mouse.up();
+  await expect(selected).toHaveAttribute("aria-label", second!);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
+test("перевод показывает остатки обоих счетов без записи до подтверждения", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2026-11-11T14:00:00+03:00"));
+  await page.route(/cbr-xml-daily/, r => r.abort());
+  await page.goto("/");
+  await page.getByRole("button", { name: "Посмотреть на примере" }).click();
+  const hero = page.locator(".nf-head");
+  const balance = hero.locator(".nf-balance");
+  const initial = await balance.innerText();
+  await hero.getByRole("button", {name:"Перевод", exact:true}).click();
+  const entry = page.getByRole("dialog", { name: "Новая операция" });
+  for (const key of "510") await entry.getByRole("button", {name:key, exact:true}).click();
+  const amounts = entry.locator(".optics-composer-well");
+  await expect(amounts).toContainText(/183\s*840/);
+  await expect(amounts).toContainText(/12\s*910/);
+  await page.keyboard.press("Escape");
+  await expect(entry).toHaveCount(0);
+  await expect(balance).toHaveText(initial);
+});

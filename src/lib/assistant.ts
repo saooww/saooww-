@@ -130,17 +130,20 @@ export function answerSave(cash: FreeCash, goal: { id: ID; name: string } | null
     { icon: "CalendarCheck", title: tr("Платежи и планы"), value: `−${formatMoney(cash.obligations, { currency: base })}` },
     { icon: "ShoppingBag", title: tr("Обычные траты до конца месяца"), value: `−${formatMoney(cash.everyday, { currency: base })}` }
   ];
-  const how = tr("Остаток = деньги на счетах для трат + поступления − платежи − обычные траты (ваш средний темп за 60 дней). Накопительные и инвестиционные счета не входят.");
+  if (cash.transferNet) rows.push({ icon: "Wallet", title: tr("Переводы по плану"), value: formatMoney(cash.transferNet, { currency: base }) });
+  const how = tr("Остаток на расходных счетах учитывает поступления, платежи, запланированные переводы и обычные траты. Накопительные и инвестиционные счета не входят.");
   if (cash.free <= 0) return { intent: "save", text: tr("Если тратить как обычно, к {0} денег не останется (≈ {1}). Сейчас лучше ничего не откладывать.", formatDate(cash.until), formatMoney(cash.free, { currency: base })), rows, how };
   // a margin for the unexpected: a fifth of the expected surplus stays free
-  const amount = Math.floor((cash.free * 0.8) / 100_000) * 100_000 || Math.floor((cash.free * 0.8) / 10_000) * 10_000;
+  const margin = Math.max(0, Math.min(cash.minimum ?? cash.available, cash.free - cash.income));
+  const amount = Math.floor((margin * 0.8) / 100_000) * 100_000 || Math.floor((margin * 0.8) / 10_000) * 10_000;
+  if (!amount) return { intent: "save", text: tr("Прогноз к {0} — {1}. Свободной суммы для взноса сейчас может не хватить.", formatDate(cash.until), formatMoney(cash.free, { currency: base })), rows, how };
   return {
     intent: "save",
     text: goal && amount > 0
-      ? tr("Если тратить как обычно, к {0} останется ≈ {1}. Без риска можно отложить {2} в «{3}».", formatDate(cash.until), formatMoney(cash.free, { currency: base }), formatMoney(amount, { currency: base }), goal.name)
-      : tr("Если тратить как обычно, к {0} останется ≈ {1}. Без риска можно отложить {2}.", formatDate(cash.until), formatMoney(cash.free, { currency: base }), formatMoney(amount, { currency: base })),
+      ? tr("Если тратить как обычно, к {0} останется ≈ {1}. Пример взноса — {2} в «{3}».", formatDate(cash.until), formatMoney(cash.free, { currency: base }), formatMoney(amount, { currency: base }), goal.name)
+      : tr("Если тратить как обычно, к {0} останется ≈ {1}. Пример взноса — {2}.", formatDate(cash.until), formatMoney(cash.free, { currency: base }), formatMoney(amount, { currency: base })),
     rows,
-    how: `${how} ${tr("Пятая часть остатка остаётся в запасе.")}`,
+    how: `${how} ${tr("Взнос рассчитан от меньшей суммы между минимумом по дням и остатком без поступлений. В запасе остаётся не меньше пятой части.")}`,
     action: goal && amount > 0 ? { goalId: goal.id, goalName: goal.name, amount } : undefined
   };
 }

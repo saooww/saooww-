@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { animate, motion, useMotionValue, usePresence } from "framer-motion";
 import { Archive, ArchiveRestore, Pencil, SlidersHorizontal, Star, Trash2 } from "../../ui/glyphs";
 import { addDays, dayOf, formatDate, formatDayHeading, startOfMonth } from "../../lib/dates";
-import { balanceSeries } from "../../lib/finance";
+import { balanceSeries, rateOf, toBase } from "../../lib/finance";
 import { haptic } from "../../lib/haptics";
 import { formatCompact } from "../../lib/money";
 import { materialFor, walletKindInfo } from "../../store/catalog";
@@ -127,6 +127,8 @@ export function WalletDetail({ id, from }: { id: ID; from?: Origin }) {
 
   const kind = walletKindInfo(wallet.kind);
   const balance = balances[wallet.id] ?? 0;
+  const rate = rateOf(wallet.currency,data.settings);
+  const converted = toBase(balance,wallet.currency,data.settings);
   const shown = scrub !== null ? series[scrub] : null;
   const isDefault = defaultWalletId === wallet.id;
 
@@ -141,7 +143,7 @@ export function WalletDetail({ id, from }: { id: ID; from?: Origin }) {
             <WalletCard
               className="fin-wallet-surface"
               title={wallet.name}
-              subtitle={kind.label}
+              subtitle={wallet.kind === "card" ? tr("Карта") : wallet.kind === "bank" ? tr("Счёт") : kind.label}
               icon={iconByName(kind.icon)}
               ident={wallet.ident}
               amount={balance}
@@ -155,6 +157,20 @@ export function WalletDetail({ id, from }: { id: ID; from?: Origin }) {
         </div>
 
         <motion.div style={{ opacity: fade }}>
+          {wallet.currency !== base && <section className="flow-summary">
+            <h2 className="flow-heading">{tr("В пересчёте на {0}", base)}</h2>
+            {converted !== null && <Money value={converted} currency={base} variant="hero" className="flow-value" />}
+            <button type="button" onClick={() => nav.push("currencies")} className="flow-pair w-full">
+              <span>{tr("Курс")} ›</span>
+              <span>{rate === null ? tr("Указать курс") : `1 ${wallet.currency} = ${rate.toLocaleString(undefined,{maximumSignificantDigits:9})} ${base}`}</span>
+            </button>
+            <div className="flow-pair"><span>{tr("Тип счёта")}</span><span>{kind.label}</span></div>
+            <p className="flow-divider text-footnote text-ink-2">{tr("При смене курса баланс в {0} сохраняется. Меняется только оценка в {1}.", wallet.currency, base)}</p>
+            <div className="flow-pair mt-2"><span>{tr("Учитывать в общем балансе")}</span>
+              <Toggle checked={wallet.includeInTotal} onChange={(v) => useData.getState().updateWallet(wallet.id, { includeInTotal: v })} label={tr("Учитывать в общем балансе")} />
+            </div>
+            <p className="text-caption text-ink-2">{wallet.archived || !wallet.includeInTotal || wallet.kind === "savings" || wallet.kind === "investment" || !rate ? tr("Исключён из суммы для трат") : tr("Входит в сумму для трат")}</p>
+          </section>}
           {!wallet.archived && (
             <div className="fin-mini-actions mt-5 px-5">
               <MiniAction kind="income" label={tr("Доход")} onClick={() => open("income")} />
@@ -174,7 +190,7 @@ export function WalletDetail({ id, from }: { id: ID; from?: Origin }) {
             </div>
           </div>
 
-          <section className="fin-rim mx-4 mt-6 px-4 py-4">
+          {!hidden && rate !== null && <section className="fin-rim mx-4 mt-6 px-4 py-4">
             <div className="flex flex-wrap items-end gap-3">
               <div className="min-w-0 grow-[999] basis-[140px]">
                 <div className="text-footnote font-medium text-ink-2">{shown ? formatDate(shown.day, { year: "auto" }) : tr("История баланса")}</div>
@@ -196,7 +212,7 @@ export function WalletDetail({ id, from }: { id: ID; from?: Origin }) {
             <div className="mt-3">
               <LineChart points={series.map((p) => ({ value: p.value }))} height={120} color="var(--accent-ink)" onScrub={setScrub} formatValue={(v) => formatCompact(v)} animKey={range} ariaLabel={tr("История баланса")} />
             </div>
-          </section>
+          </section>}
 
           <section className="mt-7">
             <SectionHeader
@@ -243,9 +259,9 @@ export function WalletDetail({ id, from }: { id: ID; from?: Origin }) {
               <FormRow label={<span className="flex items-center gap-3"><Star size={18} className="text-ink-2" />{tr("Основной кошелёк")}</span>}>
                 <Toggle checked={isDefault} onChange={(v) => useData.getState().updateSettings({ defaultWalletId: v ? wallet.id : undefined })} label={tr("Основной кошелёк")} />
               </FormRow>
-              <FormRow label={tr("Учитывать в общем балансе")}>
+              {wallet.currency === base && <FormRow label={tr("Учитывать в общем балансе")}>
                 <Toggle checked={wallet.includeInTotal} onChange={(v) => useData.getState().updateWallet(wallet.id, { includeInTotal: v })} label={tr("Учитывать в общем балансе")} />
-              </FormRow>
+              </FormRow>}
             </Group>
             <Group>
               <Row

@@ -56,7 +56,9 @@ try {
   await tab("Аналитика"); await shot("04-analytics");
   await on.locator(".nf-legend").first().click(); await hold(760);
   await on.locator(".nf-drill").click(); await shot("05-drill");
-  await tab("Дела"); await page.getByRole("button",{name:"Начать",exact:true}).click();
+  await tab("Дела"); await hold(650);
+  const start = page.getByRole("button",{name:"Начать",exact:true});
+  if (await start.isVisible()) await start.click();
   await shot("06-today");
   for (const [label,id] of [["Неделя","week"],["Списки","lists"],["Заметки","notes"]]) {
     await tab(label);
@@ -90,6 +92,7 @@ try {
   for (const [label,id] of [["Цели","goals"],["Долги","debts"],["Бюджеты","budgets"],["Планы","plans"],["Подписки","recurring"],["Сон","sleep"],["Категории","categories"],["Настройки","settings"]]) {
     await click(label); await shot("13-"+id);
     if (id === "plans") {
+      await on.getByText("Из чего складывается", {exact:true}).click();
       await on.getByRole("button",{name:"Только планы"}).click();
       await shot("14-after-plans");
     }

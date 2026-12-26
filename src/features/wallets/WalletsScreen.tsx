@@ -9,14 +9,14 @@ import { cn } from "../../lib/cn";
 import { addDays, formatDate } from "../../lib/dates";
 import { capitalSeries } from "../../lib/analytics";
 import { monthlyTotals } from "../../lib/analytics";
-import { rateOf } from "../../lib/finance";
+import { toBase } from "../../lib/finance";
 import { haptic } from "../../lib/haptics";
 import { formatCompact, formatMoney } from "../../lib/money";
 import { materialFor, walletKindInfo } from "../../store/catalog";
 import { useAppData, useBalances, useLedger, useNetWorth, useToday } from "../../store/hooks";
 import { useData } from "../../store/store";
 import type { Wallet } from "../../store/types";
-import { nav } from "../../store/ui";
+import { nav, useUI } from "../../store/ui";
 import { Screen } from "../../nav/Screen";
 import { LineChart } from "../../charts/LineChart";
 import { useWidth } from "../../charts/util";
@@ -113,7 +113,8 @@ function TotalBlock() {
 function CardPager({ wallets, base, hidden }: { wallets: Wallet[]; base: string; hidden: boolean }) {
   const balances = useBalances();
   const [ref, width] = useWidth<HTMLDivElement>();
-  const [i, setI] = useState(0);
+  const homeIndex = useUI(s => s.homeCardIndex);
+  const i = Math.max(0,homeIndex-1);
   const mobile = usePhone();
   const [touched, setTouched] = useState(false);
   const reduce = useReducedMotion();
@@ -124,7 +125,7 @@ function CardPager({ wallets, base, hidden }: { wallets: Wallet[]; base: string;
   const go = (n: number) => {
     const next = Math.max(0, Math.min(wallets.length - 1, n));
     if (next !== at) { haptic(); setTouched(true); }
-    setI(next);
+    useUI.getState().setHomeCardIndex(wallets.length > 1 ? next+1 : 0);
   };
   const behind = mobile ? [] : wallets.slice(at + 1, at + 3);
 
@@ -201,7 +202,12 @@ function CardPager({ wallets, base, hidden }: { wallets: Wallet[]; base: string;
         {[
           { label: tr("Пополнить"), icon: "income" as const, tone: "fin-tone-income", run: () => nav.sheet("composer", { kind: "income", walletId: w.id }) },
           { label: tr("Перевод"), icon: "transfer" as const, tone: "fin-tone-transfer", run: () => nav.sheet("composer", { kind: "transfer", walletId: w.id }) },
-          { label: tr("Операции"), icon: "history" as const, tone: "fin-ruby", run: () => nav.push("wallet", { id: w.id }) }
+          { label: tr("Операции"), icon: "history" as const, tone: "fin-ruby", run: () => {
+            const ui=useUI.getState();
+            ui.setTxFilter({walletId:w.id},true);
+            ui.popToRoot("transactions");
+            ui.setTab("transactions");
+          } }
         ].map((a) => (
           <motion.button
             key={a.label}
@@ -228,11 +234,13 @@ function Overview() {
   const base = useData((s) => s.settings.baseCurrency);
   const balances = useBalances();
   const live = wallets.filter((w) => !w.archived);
-  if (live.length < 2) return null;
+  if (!live.length) return null;
   return (
     <div className="mt-7 flex flex-col gap-5">
-      <Group className="fin-account-list" header={tr("Все счета")}>
-        {live.map((w) => (
+      <Group className="fin-account-list flow-accounts" header={<span className="flex flex-wrap items-baseline justify-between gap-2 text-headline font-semibold text-ink">
+        <span>{tr("Все счета")}</span><Money value={nw.wallets} currency={base} />
+      </span>}>
+        {[...live].sort((a,b) => Number(a.kind === "savings" || a.kind === "investment") - Number(b.kind === "savings" || b.kind === "investment")).map((w) => (
           <Row
             key={w.id}
             leading={
@@ -243,7 +251,7 @@ function Overview() {
               </span>
             }
             title={w.name}
-            subtitle={`${walletKindInfo(w.kind).label}${w.ident ? ` ·· ${w.ident}` : ""}`}
+            subtitle={!w.includeInTotal ? tr("Вне общего баланса") : w.ident ? `•••• ${w.ident}` : undefined}
             value={<Money value={balances[w.id] ?? 0} currency={w.currency} privacy className="font-semibold text-ink" />}
             onClick={() => nav.push("wallet", { id: w.id })}
           />
@@ -279,12 +287,13 @@ function Cushion() {
     let reserve = 0;
     for (const w of data.wallets) {
       if (w.archived || !w.includeInTotal || w.kind !== "savings") continue;
-      const r = rateOf(w.currency, data.settings);
-      if (r !== null) reserve += (balances[w.id] ?? 0) * r;
+      const converted = toBase(balances[w.id] ?? 0,w.currency,data.settings);
+      if (converted === null) return null;
+      reserve += converted;
     }
     return { avg, reserve, months: avg ? reserve / avg : 0 };
   }, [data, balances, entries, today]);
-  if (!info) return null;
+  if (!info || data.settings.hideAmounts) return null;
   const m = Math.round(info.months * 10) / 10;
   const tone = m >= 6 ? "positive" : m >= 3 ? undefined : "warning";
   const base = data.settings.baseCurrency;

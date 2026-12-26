@@ -1,13 +1,16 @@
 import { useEffect, useRef, useState } from "react";
-import { ALargeSmall, Archive, Calendar, Zap, ClipboardPaste, Coins, Copy, Database, EyeOff, Globe, Landmark, RefreshCw, Share, ShieldCheck, Hash, HardDriveDownload, Info, Moon, Palette, RotateCcw, Shapes, Sparkles, Trash2, Type, Upload, Vibrate, WalletCards } from "../../ui/glyphs";
+import { useLedger, useToday } from "../../store/hooks";
+import { Money } from "../../ui/Money";
+import { ALargeSmall, ChevronRight, Eye, Archive, Calendar, Zap, ClipboardPaste, Coins, Copy, Database, EyeOff, Globe, Landmark, RefreshCw, Share, ShieldCheck, Hash, HardDriveDownload, Info, Moon, Palette, RotateCcw, Shapes, Sparkles, Trash2, Type, Upload, Vibrate, WalletCards } from "../../ui/glyphs";
 import { cn } from "../../lib/cn";
-import { formatDate, formatDateTime, pluralN } from "../../lib/dates";
+import { startOfMonth, formatDate, formatDateTime, pluralN } from "../../lib/dates";
 import { refreshRatesIfStale } from "../../lib/rates";
 import { haptic } from "../../lib/haptics";
-import { CURRENCIES, currencySymbol } from "../../lib/money";
+import { CURRENCIES, currencySymbol, formatMoney } from "../../lib/money";
 import { useData, exportJSON, parseImport, listBackups, autoBackup, pickData, freshData, wipeDevice, type BackupEntry } from "../../store/store";
 import { flushPersist, storageHealthy, storageStatus, type StorageStatus } from "../../store/storage";
-import { decodeBackup, remapBackupPhotos, type BackupArchive } from "../../lib/backupArchive";
+import type { BackupArchive } from "../../lib/backupArchive";
+import { inspectBackup, prepareRestore } from "./restore";
 import { importBackupPhotos } from "../../store/photos";
 import { isEmbedded, saveBackupFile } from "../../lib/backupFile";
 import type { AppData, Settings } from "../../store/types";
@@ -28,13 +31,38 @@ function SettingHeading({ icon, text }: { icon: OpticalGlyphName; text: string }
   return <span data-setting={icon} className="af-life-setting-heading"><OpticalGlyph name={icon} size={16} />{text}</span>;
 }
 
-export function SettingsScreen() {
+export function SettingsScreen({section}: {section?: string}) {
   const s = useData((st) => st.settings);
   const wallets = useData((st) => st.wallets);
   const update = useData((st) => st.updateSettings);
+  const scroll = useRef<HTMLDivElement>(null);
+  const today = useToday();
+  const amountPreview = formatMoney(1234567, {currency: s.baseCurrency});
+  const links = [
+    {key:"palette", label:tr("Внешний вид"), title:tr("Оформление"), sub: [paletteOf(s.palette).name, NUMBER_FONTS.find(f=>f.id===s.numberFont)?.label].join(" · "), icon:Palette},
+    {key:"home", label:tr("Быстрый запуск"), title:tr("Быстрый запуск"), sub:s.launchAction==="expense"?tr("Новый расход"):tr("Главная"), icon:Zap},
+    {key:"lock", label:tr("Доступ"), title:tr("Приватность и защита"), sub:tr("Скрыть суммы") + " · " + tr("Код-пароль"), icon:ShieldCheck},
+    {key:"backup", label:tr("Копии"), title:tr("Резервные копии"), sub:tr("Сохранить или восстановить"), icon:Database},
+    {key:"wallet", label:tr("Финансы"), title:tr("Счета и валюта"), sub:tr("Кошельки") + " · " + wallets.filter(w=>!w.archived).length + " · " + s.baseCurrency, icon:WalletCards},
+    {key:"categories", label:tr("Форматы"), title:tr("Форматы"), sub:amountPreview + " · " + formatDate(today), icon:Hash}
+  ];
+  function jump(key:string) {
+    if (key === "backup") { nav.push("data"); return; }
+    const root = scroll.current;
+    const target = Array.from(root?.querySelectorAll<HTMLElement>("[data-setting]") ?? []).find(el => el.dataset.setting === key);
+    if (!target || !root) return;
+    const inset = parseFloat(getComputedStyle(root).paddingTop);
+    root.scrollTo({ top: root.scrollTop + target.getBoundingClientRect().top - root.getBoundingClientRect().top - inset - 12,
+      behavior: s.animations && !matchMedia("(prefers-reduced-motion: reduce)").matches ? "smooth" : "auto" });
+  }
+  useEffect(() => {
+    if (section !== "palette") return;
+    const frame = requestAnimationFrame(() => jump(section));
+    return () => cancelAnimationFrame(frame);
+  }, [section]);
 
   return (
-    <Screen title={tr("Настройки")} large>
+    <Screen title={tr("Настройки")} scrollRef={scroll} className="personal-settings">
       <div className="flex flex-col gap-5">
         <Group>
           <div className="af-life-account-row signature-settings flex items-center gap-3 px-4 py-5">
@@ -48,17 +76,15 @@ export function SettingsScreen() {
           </div>
         </Group>
 
-        <nav className="nf-settings-links" aria-label={tr("Разделы настроек")}>
-          {([["wallet", tr("Финансы")], ["palette", tr("Внешний вид")], ["lock", tr("Доступ")], ["backup", tr("Копии")]] as const).map(([key, label]) => (
-            <button type="button" key={key} onClick={e => {
-              const root = e.currentTarget.closest(".scroll-y");
-              const heading = root?.querySelector<HTMLElement>('[data-setting="' + key + '"]');
-              if (!heading || !root) return;
-              const inset = parseFloat(getComputedStyle(root).paddingTop);
-              const top = root.scrollTop + heading.getBoundingClientRect().top - root.getBoundingClientRect().top - inset - 12;
-              root.scrollTo({ top, behavior: s.animations && !matchMedia("(prefers-reduced-motion: reduce)").matches ? "smooth" : "auto" });
-            }}>
-              <OpticalGlyph name={key} size={19} />{label}
+        <nav className="personal-index" aria-label={tr("Разделы настроек")}>
+          {links.map(({key, label, title, sub, icon: Icon}) => (
+            <button type="button" aria-label={label} key={key} onClick={() => jump(key)}>
+              <IconChip icon={Icon} size={34} />
+              <span className="min-w-0 flex-1">
+                <span className="block text-body font-semibold">{title}</span>
+                <span className="mt-1 block text-footnote text-ink-2">{sub}</span>
+              </span>
+              <ChevronRight className="text-ink-3" size={17} />
             </button>
           ))}
         </nav>
@@ -95,6 +121,11 @@ export function SettingsScreen() {
         </Group>
 
         <Group header={<SettingHeading icon="palette" text={tr("Оформление")} />}>
+          <div className="personal-appearance">
+            <FullLogo size={12} layout="row" />
+            <span className="mb-1 mt-9 block text-footnote">{tr("Пример суммы")}</span>
+            <Money className="num-display text-title-1" privacy={false} value={1234567} currency={s.baseCurrency} />
+          </div>
           <ThemeGallery value={paletteOf(s.palette).id} onChange={(palette) => update({ palette, accent: palette === "ardessa" ? "ardessa" : "theme" })} />
           {!paletteOf(s.palette).mode && (
             <SwitchRow
@@ -145,7 +176,12 @@ export function SettingsScreen() {
           />
         </Group>
 
-        <Group header={<SettingHeading icon="categories" text={tr("Форматы")} />} footer={tr("Пример: {0} {1} · {2}", s.numberFormat === "ru" ? "1 234 567,89" : "1,234,567.89", currencySymbol(s.baseCurrency), s.dateStyle === "short" ? "21 окт" : "21.10.2026")}>
+        <Group header={<SettingHeading icon="categories" text={tr("Форматы")} />} >
+          <div className="px-4 py-4">
+            <p className="text-subhead text-ink-2">{tr("Пример")}</p>
+            <div className="num-display my-1 text-title-1">{amountPreview}</div>
+            <p className="text-footnote text-ink-2">{formatDate(today, {year:"always"})}</p>
+          </div>
           <SwitchRow icon={Calendar} label={tr("Дата")} width="sm" value={s.dateStyle} onChange={(dateStyle) => update({ dateStyle })} options={[{ value: "short", label: tr("21 окт") }, { value: "numeric", label: "21.10.26" }]} />
           <SwitchRow icon={Hash} label={tr("Числа")} width="sm" value={s.numberFormat} onChange={(numberFormat) => update({ numberFormat })} options={[{ value: "ru", label: "1 234,5" }, { value: "en", label: "1,234.5" }]} />
           <SwitchRow icon={Palette} label={tr("Копейки")} width="lg" value={s.kopecks} onChange={(kopecks) => update({ kopecks })} options={[{ value: "auto", label: tr("Авто") }, { value: "always", label: tr("Всегда") }, { value: "never", label: tr("Нет") }]} />
@@ -158,6 +194,13 @@ export function SettingsScreen() {
           <FormRow label={tr("Скрывать при каждом запуске")}>
             <Toggle checked={s.hideOnLaunch} onChange={(v) => update({ hideOnLaunch: v })} label={tr("Скрывать при запуске")} />
           </FormRow>
+          <div className="personal-security flex items-center justify-between gap-3 p-4">
+            <div>
+              <div className="text-footnote text-ink-2">{tr("Пример суммы")}</div>
+              <Money value={1234567} currency={s.baseCurrency} className="text-title-2" />
+            </div>
+            {s.hideAmounts ? <EyeOff size={20} /> : <Eye size={20} />}
+          </div>
         </Group>
 
         <SecuritySettings />
@@ -281,13 +324,24 @@ export function CategoriesScreen() {
   const [query, setQuery] = useState("");
   const q = query.trim().toLocaleLowerCase();
   const matches = (c: { name: string }) => c.name.toLocaleLowerCase().includes(q);
+  const today = useToday();
+  const {entries, skipped} = useLedger();
+  const hide = useData(s => s.settings.hideAmounts);
+  const base = useData(s => s.settings.baseCurrency);
+  const totals = new Map<string,number>();
+  const from = startOfMonth(today);
+  for (const e of entries) {
+    const id = e.tx.categoryId;
+    if (id && e.tx.kind === kind && e.day >= from && e.day <= today) totals.set(id, (totals.get(id) ?? 0) + e.base);
+  }
   const counts = new Map<string, number>();
   for (const t of transactions) if (t.categoryId) counts.set(t.categoryId, (counts.get(t.categoryId) ?? 0) + 1);
   const list = categories.filter((c) => c.kind === kind && !c.archived && matches(c));
+  if (!hide && !skipped) list.sort((a,b) => (totals.get(b.id) ?? 0) - (totals.get(a.id) ?? 0));
   const archived = categories.filter((c) => c.kind === kind && c.archived && matches(c));
 
   return (
-    <Screen title={tr("Категории")} large actions={<button type="button" className="h-9 px-1 text-body font-semibold text-accent-ink" onClick={() => nav.sheet("category", { kind })}>{tr("Добавить")}</button>}>
+    <Screen title={tr("Категории")} className="personal-categories" actions={<button type="button" className="h-9 px-1 text-body font-semibold text-accent-ink" onClick={() => nav.sheet("category", { kind })}>{tr("Добавить")}</button>}>
       <div className="px-4 pb-4">
         <Segmented value={kind} onChange={v => { setKind(v); setQuery(""); }} options={[{ value: "expense", label: tr("Расходы") }, { value: "income", label: tr("Доходы") }]} />
       </div>
@@ -296,12 +350,17 @@ export function CategoriesScreen() {
           value={query} onChange={e => setQuery(e.target.value)} />
       </div>
       {q && !list.length && !archived.length && <p className="px-5 py-3 text-subhead text-ink-2">{tr("Ничего не найдено")}</p>}
+      {list.length > 0 && <div className="flex items-center justify-between gap-2 px-5 pb-2 pt-3">
+        <h2 className="font-semibold">{kind==="income"?tr("Источники дохода"):tr("Категории расходов")}</h2>
+        {!hide && !skipped && <span className="text-footnote text-ink-2">{tr("За этот месяц")}</span>}
+      </div>}
       <Group>
         {list.map((c) => (
           <Row
             key={c.id}
             leading={<IconChip name={c.icon} color={c.color} size={34} />}
             title={<span className="block whitespace-normal [overflow-wrap:anywhere]">{c.name}</span>}
+            value={!hide && !skipped && totals.has(c.id) ? <Money value={totals.get(c.id)!} currency={base} className="text-subhead" /> : undefined}
             subtitle={counts.get(c.id) ? pluralN(counts.get(c.id)!, ["операция", "операции", "операций"]) : ""}
             chevron
             onClick={() => nav.sheet("category", { editId: c.id })}
@@ -367,35 +426,30 @@ export function DataScreen() {
   });
 
   const confirmReplace = (data: AppData, from: string, archive?: BackupArchive) => {
+    const existing = useData.getState();
+    const ids = new Set(data.transactions.map(tx=>tx.id));
+    const missingEntries = existing.transactions.filter(tx=>!ids.has(tx.id)).length;
+    const currentIds = new Set(existing.transactions.map(tx=>tx.id));
+    const incoming = data.transactions.filter(tx=>!currentIds.has(tx.id)).length;
+    const comparison = tr("Операций только на устройстве — {0}, только в копии — {1}.", missingEntries, incoming);
     const detail = archive
       ? tr("Дата копии: {0}. Фото в файле: {1}.", formatDateTime(archive.exportedAt), archive.photos.size)
       : tr("Текстовые копии и старые файлы содержат записи без вложений.");
     const missing = archive?.missingPhotos ? tr(" Фото, которых уже не было на устройстве: {0}.", archive.missingPhotos) : "";
     nav.sheet("confirm", {
       title: tr("Заменить данные {0}?", from),
-      message: `${tr("Там {0} и {1}. Текущие данные будут заменены — до этого мы сохраним их резервную копию.", pluralN(data.transactions.length, ["операция", "операции", "операций"]), pluralN(data.wallets.length, ["кошелёк", "кошелька", "кошельков"]))} ${detail}${missing}`,
+      message: `${tr("Там {0} и {1}. Текущие данные будут заменены — до этого мы сохраним их резервную копию.", pluralN(data.transactions.length, ["операция", "операции", "операций"]), pluralN(data.wallets.length, ["кошелёк", "кошелька", "кошельков"]))} ${detail}${missing} ${comparison}`,
       confirmLabel: tr("Заменить"),
       onConfirm: () => void runBackupAction(async () => {
         const before = useData.getState();
-        const staged = archive ? remapBackupPhotos(archive) : { data, photos: new Map<string, Blob>() };
+        const staged = prepareRestore(data,archive,before.settings);
         await autoBackup(true, true);
         await importBackupPhotos(staged.photos);
         if (useData.getState() !== before) {
           nav.toast(tr("Данные изменились во время подготовки. Откройте копию ещё раз."), { tone: "warning" });
           return;
         }
-        const restoredData = {
-          ...staged.data,
-          settings: {
-            ...staged.data.settings,
-            lockEnabled: before.settings.lockEnabled,
-            lockPinHash: before.settings.lockPinHash,
-            lockSalt: before.settings.lockSalt,
-            lockCredentialId: before.settings.lockCredentialId,
-            lockAfter: before.settings.lockAfter
-          }
-        };
-        before.replaceAll(restoredData);
+        before.replaceAll(staged.data);
         await flushPersist();
         if (!storageHealthy()) {
           before.replaceAll(pickData(before));
@@ -416,9 +470,8 @@ export function DataScreen() {
     if (!f || busy.current) return;
     void runBackupAction(async () => {
       try {
-        const text = await f.text();
-        const archive = decodeBackup(JSON.parse(text));
-        confirmReplace(archive?.data ?? parseImport(text), tr("из файла"), archive ?? undefined);
+        const {data,archive} = await inspectBackup(f);
+        confirmReplace(data, tr("из файла"), archive);
       } catch {
         nav.toast(tr("Резервная копия повреждена или имеет неподдерживаемый формат"), { tone: "warning" });
       } finally {
@@ -460,8 +513,13 @@ export function DataScreen() {
   const usedMb = status?.usage != null ? status.usage / (1024 * 1024) : null;
 
   return (
-    <Screen title={tr("Данные")} large>
+    <Screen title={tr("Резервные копии")} className="personal-backup">
       <div className="flex flex-col gap-5">
+        <div className="mx-5 border-b border-line pb-5 pt-4">
+          <IconChip icon={Database} size={42} />
+          <h2 className="mb-1 mt-5 text-title-2 font-semibold">{tr("Данные на этом устройстве")}</h2>
+          <p className="text-subhead text-ink-2">{pluralN(counts.wallets,["кошелёк","кошелька","кошельков"])} · {pluralN(counts.tx,["операция","операции","операций"])}</p>
+        </div>
         {!embedded && (
           <Group
             header={tr("Копия вне телефона")}
@@ -619,7 +677,7 @@ function NumberFontPicker({ value, onChange }: { value: NumberFont; onChange: (v
         <IconChip icon={Type} size={30} />
         <span className="text-body">{tr("Цифры")}</span>
       </div>
-      <div className="mt-3 grid grid-cols-4 gap-2" role="radiogroup" aria-label={tr("Шрифт сумм")}>
+      <div className="personal-fonts mt-3 grid grid-cols-4 gap-2" role="radiogroup" aria-label={tr("Шрифт сумм")}>
         {NUMBER_FONTS.map((f) => {
           const on = f.id === value;
           return (

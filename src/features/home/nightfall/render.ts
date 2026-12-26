@@ -65,7 +65,7 @@ function cached(canvas: HTMLCanvasElement, repaint: () => void): Draw {
   const ctx = canvas.getContext("2d");
   const tiles = new Map<number, HTMLImageElement>();
   let requested = -1, adjacent = -1;
-  canvas.width = canvas.height = 372;
+  canvas.width = canvas.height = 1;
   function strip(index: number) {
     const k = (index + 16) % 16;
     const known = tiles.get(k);
@@ -92,7 +92,9 @@ function cached(canvas: HTMLCanvasElement, repaint: () => void): Draw {
     if (speed) strip(k + Math.sign(speed));
     if (!ctx || !img.complete || !img.naturalWidth) return;
     const show = (frame: HTMLImageElement, index: number) => {
-      ctx.drawImage(frame, (index % 4) * 372, Math.floor((index % 12) / 4) * 372, 372, 372, 0, 0, 372, 372);
+      const size = frame.naturalWidth / 4;
+      if (canvas.width !== size) canvas.width = canvas.height = size;
+      ctx.drawImage(frame, (index % 4) * size, Math.floor((index % 12) / 4) * size, size, size, 0, 0, size, size);
     };
     show(img, i);
     // Blend adjacent frames only while the camera is moving. No ghosted

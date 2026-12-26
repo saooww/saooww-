@@ -1,4 +1,7 @@
 import "../../styles/optics-aux.css";
+import "../../styles/nightfall-personal.css";
+import { confirmDelete } from "../../store/undo";
+import { usePhone } from "../home/nightfall/City";
 import { useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { ChevronLeft, ChevronRight, Moon, Sunrise, Trash2 } from "../../ui/glyphs";
@@ -185,7 +188,26 @@ function MonthHeat({ month, onMonth, entries, goal, onPick }: { month: DayKey; o
 /*  Screen                                                             */
 /* ------------------------------------------------------------------ */
 
+function SleepBars({days,goal,onPick}:{days:ReturnType<typeof lastDays>;goal:number;onPick:(day:DayKey)=>void}) {
+  const values = days.map(({entry})=>entry ? sleepMinutes(entry.bed,entry.wake) : 0);
+  const ceiling = Math.max(goal, ...values);
+  return <div className="personal-sleep-bars">
+    <i aria-hidden style={{bottom:goal / ceiling * 100 + "%"}} />
+    {days.map(({day,entry},i)=>{
+      const minutes = values[i];
+      return <button key={day} type="button" onClick={()=>onPick(day)}
+        aria-label={entry ? formatDate(day) + " · " + dur(minutes) : tr("{0}: нет записи",formatDate(day))}>
+        {entry ? <span data-met={minutes >= goal} style={{height:minutes/ceiling*100+"%"}}>
+          <strong>{Math.floor(minutes/60)}:{String(minutes%60).padStart(2,"0")}</strong>
+        </span> : <span className="personal-missing" style={{height:goal/ceiling*100+"%"}}>+</span>}
+        <small>{dayName(day)}</small>
+      </button>;
+    })}
+  </div>;
+}
+
 export function SleepScreen() {
+  const mobile = usePhone();
   const all = useData((s) => s.sleep);
   const goal = useGoal();
   const today = useToday();
@@ -196,18 +218,22 @@ export function SleepScreen() {
   const st = useMemo(() => sleepStats(inRange, goal), [inRange, goal]);
   const last = useMemo(() => [...all].sort((a, b) => (a.day < b.day ? 1 : -1))[0], [all]);
   const streak = sleepStreak(all, today);
-  const insights = useMemo(() => sleepInsights(entriesBetween(all, addDays(today, -29), today), goal), [all, today, goal]);
+  const insights = useMemo(() => sleepInsights(inRange, goal), [inRange, goal]);
   const open = (day: DayKey) => nav.sheet("sleep", { day });
   const hasToday = all.some((e) => e.day === today);
 
   return (
-    <Screen className="aux-sleep" title={tr("Сон")} large actions={<IconButton icon={Moon} label={tr("Записать ночь")} onClick={() => open(today)} />}>
+    <Screen className="aux-sleep personal-sleep" title={tr("Сон")} large={!mobile} actions={<IconButton icon={Moon} label={tr("Записать ночь")} onClick={() => open(today)} />}>
       {all.length === 0 ? (
         <EmptyState icon={Moon} title={tr("Как вы спите?")} text={tr("Записывайте, когда легли и встали и как себя чувствуете: приложение покажет режим, недосып и то, как сон влияет на настроение.")} action={<Button size="md" icon={Moon} onClick={() => open(today)}>{tr("Записать первую ночь")}</Button>} />
       ) : (
         <div className="flex flex-col gap-4 pb-6">
-          {/* last night */}
-          <section className="aux-sleep-hero panel relative mx-4 overflow-hidden rounded-[22px] p-4">
+          {mobile && <section className="personal-sleep-sky">
+            <div className="text-subhead">{tr("В среднем")} · {formatDate(days[0].day)} – {formatDate(today)}</div>
+            <h2 className="num-display my-2 text-[36px] leading-tight">{st.nights ? dur(st.avgMin) : tr("Нет записей")}</h2>
+            <div className="text-footnote">{pluralN(st.nights,["ночь", "ночи", "ночей"])} {tr("из")} {days.length} · {tr("цель {0}",dur(goal))}</div>
+          </section>}
+          <section className="aux-sleep-hero personal-last-night panel relative mx-4 overflow-hidden rounded-[22px] p-4">
             <span aria-hidden className="pointer-events-none absolute inset-0" style={{ background: "radial-gradient(80% 120% at 100% 0%, color-mix(in srgb, var(--sleep) 20%, transparent), transparent 65%)" }} />
             <div className="relative flex items-center gap-4">
               <div className="min-w-0 flex-1">
@@ -223,10 +249,14 @@ export function SleepScreen() {
             )}
           </section>
 
-          <div className="px-4">
+          <div className="personal-sleep-range px-4">
             <Segmented value={range} onChange={setRange} options={[{ value: "week", label: tr("Неделя") }, { value: "month", label: tr("Месяц") }, { value: "quarter", label: tr("3 месяца") }]} />
           </div>
 
+          {mobile && range === "week" && <div className="personal-duration mx-5 border-b border-line">
+            <SleepBars days={days} goal={goal} onPick={open}/>
+            {!hasToday && <div className="mb-5 text-footnote text-ink-2">{tr("Пропущенные ночи не влияют на среднее")}</div>}
+          </div>}
           <section className="panel mx-4 rounded-[22px] px-3 pb-2 pt-3.5">
             <div className="flex items-baseline justify-between px-1 pb-2 text-footnote text-ink-2">
               <span>{range === "quarter" ? tr("Средний сон по неделям") : tr("Когда вы спали")}</span>
@@ -319,11 +349,11 @@ function Scale({ label, value, onChange, hints }: { label: string; value?: numbe
     <div className="px-4 py-3">
       <div className="flex items-baseline justify-between">
         <span className="text-callout">{label}</span>
-        <span className="text-footnote text-ink-3">{value && hints ? hints[value - 1] : ""}</span>
+        <span className="text-footnote text-ink-3">{value && hints ? hints[value - 1] + " · " + tr("{0} из {1}",value,5) : "—"}</span>
       </div>
       <div className="mt-2.5 flex gap-1.5" role="radiogroup" aria-label={label}>
         {([1, 2, 3, 4, 5] as const).map((i) => (
-          <button key={i} type="button" role="radio" aria-checked={value === i} aria-label={`${i}`} onClick={() => { haptic(); onChange(i); }} className={cn("h-11 flex-1 rounded-[12px] text-[15px] font-semibold transition-colors", value && i <= value ? "bg-[color-mix(in_srgb,var(--sleep)_26%,transparent)] text-ink shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--sleep)_55%,transparent)]" : "tile text-ink-3")}>
+          <button key={i} type="button" data-filled={!!value && i<=value} role="radio" aria-checked={value === i} aria-label={`${i}`} onClick={() => { haptic(); onChange(i); }} className={cn("h-11 flex-1 rounded-[12px] text-[15px] font-semibold transition-colors", value && i <= value ? "bg-[color-mix(in_srgb,var(--sleep)_26%,transparent)] text-ink shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--sleep)_55%,transparent)]" : "tile text-ink-3")}>
             {i}
           </button>
         ))}
@@ -356,11 +386,12 @@ export function SleepSheet({ day: dayProp }: { day?: DayKey }) {
   };
 
   return (
-    <Sheet className="aux-sleep-sheet" title={day === today ? tr("Как вы спали?") : capitalize(formatDate(day))} left={<SheetAction onClick={close}>{tr("Отмена")}</SheetAction>} right={<SheetAction strong onClick={save}>{tr("Готово")}</SheetAction>}>
+    <Sheet className="aux-sleep-sheet personal-night" title={day === today ? tr("Как вы спали?") : capitalize(formatDate(day))} left={<SheetAction onClick={close}>{tr("Отмена")}</SheetAction>} right={<SheetAction strong onClick={save}>{tr("Готово")}</SheetAction>}>
       <div className="flex flex-col gap-4 pt-1">
         <section className="aux-sleep-hero panel relative mx-4 overflow-hidden rounded-[22px] p-4">
           <span aria-hidden className="pointer-events-none absolute inset-0" style={{ background: "radial-gradient(90% 130% at 50% 0%, color-mix(in srgb, var(--sleep) 18%, transparent), transparent 70%)" }} />
           <div className="relative text-center">
+            <div className="mb-2 text-footnote text-ink-2">{formatDate(day,{long:true})}</div>
             <div className={cn("num-display text-[40px] leading-none", odd && "text-warning")}>{dur(minutes)}</div>
             <div className="mt-1.5 text-footnote text-ink-2">{odd ? tr("Проверьте время") : gap > 15 ? tr("Не хватило {0}", dur(gap)) : gap < -15 ? tr("Больше цели на {0}", dur(-gap)) : tr("Ровно по цели")}</div>
           </div>
@@ -387,9 +418,17 @@ export function SleepSheet({ day: dayProp }: { day?: DayKey }) {
           <input value={note} onChange={(e) => setNote(e.target.value)} placeholder={tr("Заметка: кофе вечером, шумно, поздний ужин…")} aria-label={tr("Заметка")} className="w-full bg-transparent text-body outline-none placeholder:text-ink-3" />
         </section>
 
+        <div className="px-4"><Button block onClick={save}>{tr("Сохранить запись")}</Button></div>
         {existing && (
           <div className="px-4">
-            <Button variant="secondary" size="md" block icon={Trash2} className="text-negative" onClick={() => { useData.getState().deleteSleep(day); close(); }}>{tr("Удалить запись")}</Button>
+            <Button variant="secondary" size="md" block icon={Trash2} className="text-negative" onClick={() => confirmDelete({title:tr("Удалить запись?"),message:formatDate(day,{long:true}),onConfirm:()=>{
+              useData.getState().deleteSleep(day);
+              close();
+              nav.toast(tr("Запись удалена"), {action:{label:tr("Отменить"),run:()=>{
+                const st=useData.getState();
+                if (!st.sleep.some(e=>e.day===day)) st.saveSleep(day,existing);
+              }}});
+            }})}>{tr("Удалить запись")}</Button>
           </div>
         )}
       </div>

@@ -1,9 +1,8 @@
-import { FinanceKicker } from "../../ui/FinanceOptics";
 import { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { CalendarCheck, CalendarDays, Check, ChevronLeft, ChevronRight, ListTodo, Plus, Repeat, Target, HandCoins, Trash2, Pencil, SkipForward, Undo2 } from "../../ui/glyphs";
 import { cn } from "../../lib/cn";
-import { scheduledBetween, freeCash } from "../../lib/analytics";
+import { capitalForecast, freeCash } from "../../lib/analytics";
 import { addDays, addMonths, capitalize, diffDays, endOfMonth, formatDate, formatDayHeading, formatRelative, monthTitle, parseDay, startOfMonth, startOfWeek, todayKey, type DayKey } from "../../lib/dates";
 import { activeWallets, debtInfo } from "../../lib/finance";
 import { haptic } from "../../lib/haptics";
@@ -22,8 +21,7 @@ import { DateField } from "../../ui/DateField";
 import { askRemovePlan } from "./removePlan";
 import { X } from "../../ui/glyphs";
 import { Sheet, SheetAction, useSheet } from "../../ui/Sheet";
-import { HeroCard } from "../../ui/HeroCard";
-import { materialOf } from "../../store/catalog";
+import "../../styles/nightfall-money.css";
 import { planLeft, planSchedule } from "../../lib/plans";
 import { tr } from "../../i18n/i18n";
 
@@ -92,7 +90,7 @@ export function useEvents(from: DayKey, to: DayKey): CalEvent[] {
   }, [data, from, to, today]);
 }
 
-export function PlansScreen() {
+export function PlansScreen({calendarFirst = false}:{calendarFirst?:boolean}) {
   const today = useToday();
   const data = useAppData();
   const balances = useBalances();
@@ -111,11 +109,18 @@ export function PlansScreen() {
 
   const cash = useMemo(() => freeCash(data, balances, entries, today), [data, balances, entries, today]);
   const [includeDaily, setIncludeDaily] = useState(true);
-  const afterPlans = cash.available + cash.income - cash.obligations;
+  const [calendar,setCalendar] = useState(calendarFirst);
+  const [eventType, setEventType] = useState("all");
+  const forecast = useMemo(() => capitalForecast(data,balances,entries,today), [data,balances,entries,today]);
+  const afterPlans = cash.available + cash.income - cash.obligations + (cash.transferNet ?? 0);
+  const cutoff = useMemo(() => new Map(forecast.cashPath.map(p => [p.day, p.value + (includeDaily ? 0 : diffDays(p.day,today) * forecast.dailyRate)])),[forecast,includeDaily,today]);
+  const types = [{value:"all", label:tr("Все события")},{value:"in", label:tr("Поступления")},{value:"out",label:tr("Платежи")},{value:"recurring",label:tr("Регулярные")},{value:"debt",label:tr("Долги")}];
+  const timeline = events.filter(e => !e.done && e.date >= today && e.date <= cash.until && (eventType === "all" || eventType === e.kind || eventType === e.direction));
+
   const estimate = includeDaily ? cash.free : afterPlans;
-  const monthPlan = useMemo(() => scheduledBetween(data, today, endOfMonth(today)), [data, today]);
+
   const overdue = events.filter((e) => e.overdue && e.kind === "plan");
-  const upcoming = events.filter((e) => e.date > today && e.date <= addDays(today, 30) && !e.done).slice(0, 8);
+  const upcoming = events.filter((e) => e.date > (calendar ? today : cash.until) && e.date <= addDays(today, 30) && !e.done).slice(0, 8);
 
   const days: DayKey[] = [];
   for (let d = gridFrom; d <= gridTo; d = addDays(d, 1)) days.push(d);
@@ -129,15 +134,16 @@ export function PlansScreen() {
 
   return (
     <Screen title={tr("Планы")} className="optics-view fin-view" large actions={<IconButton icon={Plus} label={tr("Запланировать")} onClick={() => nav.sheet("plan", { date: selected >= today ? selected : today })} />}>
-      {/* Free cash forecast */}
-      <section>
-        <HeroCard material={materialOf("obsidian")} className="nf-studio" tilt={false} style={{ ["--ink" as string]: "#f5f3f0", ["--ink-2" as string]: "rgba(245,243,240,0.72)", ["--ink-3" as string]: "rgba(245,243,240,0.55)", ["--line" as string]: "rgba(255,255,255,0.12)" }}>
-          <div className="px-5 pb-4 pt-[18px]">
+      <section className="flow-summary">
+        <button type="button" className="nf-studio flow-main" onClick={() => nav.sheet("forecast")}>
+          <div className="flow-caption">{includeDaily ? tr("Для трат к {0}", formatDate(cash.until,{long:true})) : tr("Только планы к {0}", formatDate(cash.until,{long:true}))}</div>
           <div className="flex items-center justify-between gap-2">
-            <FinanceKicker icon="forecast">{tr("Свободно к")}{" "}{formatDate(cash.until)}</FinanceKicker>
-            {!data.settings.hideAmounts && <span className={cn("rounded-full px-2.5 py-0.5 text-caption font-semibold", estimate < 0 ? "bg-[var(--negative-soft)] text-negative" : "bg-[var(--positive-soft)] text-positive")}>{estimate < 0 ? tr("Не хватит") : tr("Хватает")}</span>}
+            <Money value={estimate} currency={base} variant="hero" privacy tone={estimate < 0 ? "negative" : "default"} className="flow-value fin-money-display" />
+            <ChevronRight className="shrink-0 text-ink-2" size={17} />
           </div>
-          <Money value={estimate} currency={base} variant="hero" privacy tone={estimate < 0 ? "negative" : "default"} className="fin-money-display mt-2 block text-[clamp(30px,10vw,40px)] leading-none" />
+        </button>
+        <details className="text-subhead text-ink-2">
+          <summary className="cursor-pointer py-2">{tr("Из чего складывается")}</summary>
           <div className="nf-scenario">
             <button type="button" aria-pressed={includeDaily} onClick={() => setIncludeDaily(true)}>{tr("Обычный темп")}</button>
             <button type="button" aria-pressed={!includeDaily} onClick={() => setIncludeDaily(false)}>{tr("Только планы")}</button>
@@ -146,14 +152,19 @@ export function PlansScreen() {
             <Line label={tr("Сейчас на счетах для трат")} value={cash.available} currency={base} />
             <Line label={tr("Ожидаемые поступления")} value={cash.income} currency={base} sign="+" />
             <Line label={tr("Платежи и планы")} value={-cash.obligations} currency={base} />
+            {!!cash.transferNet && <Line label={tr("Между счетами")} value={cash.transferNet} currency={base} />}
             {includeDaily && <>
               <div className="border-t border-white/15 pt-2 font-semibold"><Line label={tr("После планов")} value={afterPlans} currency={base} /></div>
               <Line label={tr("Обычные траты до конца месяца")} value={-cash.everyday} currency={base} />
             </>}
           </div>
-          <p className="mt-3 text-caption text-ink-3">{includeDaily ? tr("Без накопительных и инвестиционных счетов. Обычные траты — ваш средний темп за 60 дней.") : tr("Без повседневных трат, накопительных и инвестиционных счетов. Доходы учтены, если придут в срок.")}</p>
-          </div>
-        </HeroCard>
+          <p className="mt-3 text-caption text-ink-3">{includeDaily ? tr("Без накоплений и инвестиций. Обычные траты рассчитаны по последним 60 дням, с 10-го числа учитывается и темп текущего месяца.") : tr("Без повседневных трат, накопительных и инвестиционных счетов. Доходы учтены, если придут в срок.")}</p>
+        </details>
+        <div className="flow-event-tabs">
+          <button type="button" aria-pressed={!calendar} onClick={() => setCalendar(false)}>{tr("Лента")}</button>
+          <button type="button" aria-pressed={calendar} onClick={() => setCalendar(true)}>{tr("Календарь")}</button>
+          {!calendar && <button type="button" onClick={() => nav.sheet("picker", {title:tr("События"), options:types, value:eventType, onSelect:setEventType})}>{types.find(t => t.value === eventType)?.label} ▾</button>}
+        </div>
       </section>
 
       {overdue.length > 0 && (
@@ -167,6 +178,24 @@ export function PlansScreen() {
         </section>
       )}
 
+      {!calendar ? <section className="flow-summary">
+        {timeline.map((e,i) => {
+          const transfer = !e.direction && e.kind === "recurring";
+          const flow = transfer ? forecast.transfers.find(t => e.key === `r-${t.recurringId}-${t.date}`)?.cash ?? 0 : 0;
+          const closing = cutoff.get(e.date);
+          return <button type="button" key={e.key} className="flow-event" onClick={e.onOpen}>
+            <span className="text-footnote text-ink-2">{e.date !== timeline[i-1]?.date ? Number(e.date.slice(-2)) : ""}</span>
+            <i aria-hidden className={e.direction === "in" ? "text-positive" : transfer ? "flow-blue" : "text-ink-2"} />
+            <span className="min-w-0 text-subhead font-medium [overflow-wrap:anywhere]">{e.title}</span>
+            <span className="text-right">
+              {e.amount != null && <Money value={e.direction === "out" || flow < 0 ? -e.amount : e.amount} currency={e.currency} className={cn("text-subhead font-semibold",transfer && "flow-blue")} sign={e.direction || flow ? "always" : "auto"} tone={e.direction === "in" ? "positive" : "inherit"} />}
+              {closing != null && timeline[i+1]?.date !== e.date && <span className="block text-caption text-ink-2">{tr("Остаток")} <Money value={closing} currency={base} /></span>}
+            </span>
+          </button>;
+        })}
+        {timeline.length ? <p className="mt-4 text-caption text-ink-2">{includeDaily ? tr("Остаток на конец дня с учётом обычных трат.") : tr("Остаток на конец дня без обычных трат.")}</p> :
+          <button className="flow-box mt-4 w-full text-center" type="button" onClick={() => nav.sheet("plan", {date:today})}>{tr("До конца месяца событий нет")} · {tr("Запланировать")}</button>}
+      </section> : <>
       {/* Calendar */}
       <section className="mt-5 px-4">
         <div className="panel rounded-xl p-3">
@@ -250,10 +279,11 @@ export function PlansScreen() {
         )}
       </section>
 
+      </>}
       {upcoming.length > 0 && (
         <section className="mt-6">
-          <h2 className="section-label px-5 pb-2.5">{tr("Ближайшие 30 дней")}</h2>
-          <Group footer={tr("В этом месяце ещё ожидается: поступлений {0}, списаний {1}.", formatShort(monthPlan.income, base), formatShort(monthPlan.expense, base))}>
+          <h2 className="section-label px-5 pb-2.5">{calendar ? tr("Ближайшие 30 дней") : tr("В следующем месяце")}</h2>
+          <Group footer={!calendar || data.settings.hideAmounts ? undefined : tr("До конца месяца на расходных счетах ожидается поступлений {0}, списаний {1}.", formatShort(cash.income, base), formatShort(cash.obligations, base))}>
             {upcoming.map((e) => (
               <EventRow key={e.key} e={e} />
             ))}

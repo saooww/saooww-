@@ -1,3 +1,4 @@
+import "../../styles/nightfall-money.css";
 import { useEffect, useMemo, useRef } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { ChevronRight } from "../../ui/glyphs";
@@ -34,7 +35,7 @@ export function DayStrip() {
   const reduced = useReducedMotion();
   const animate = data.settings.animations && !reduced;
   const over = Boolean(s && s.today < 0);
-  if (!s || s.allowance <= 0) {
+  if (!s) {
     return (
       <button type="button" onClick={() => nav.tab("wallets")} aria-label={tr("Карта дня")} className="horizon-metric flex items-center gap-1">
         <span className="flex-1 text-subhead font-semibold">{tr("Добавьте остатки — посчитаю сумму на день")}</span>
@@ -43,11 +44,11 @@ export function DayStrip() {
     );
   }
 
-  const share = over ? 1 : Math.max(0, Math.min(1, s.spentToday / s.allowance));
+  const share = over || !s.allowance ? 1 : Math.max(0, Math.min(1, s.spentToday / s.allowance));
   return (
     <motion.button
       type="button"
-      aria-label={`${over ? tr("Сегодня сверх нормы") : tr("Можно потратить сегодня")}: ${hidden ? tr("Сумма скрыта") : `${Math.abs(s.today) / 100} ${base}`}`}
+      aria-label={`${over ? tr("Сегодня сверх нормы") : !s.allowance ? tr("На сегодня лимит исчерпан") : tr("Можно потратить сегодня")}: ${hidden ? tr("Сумма скрыта") : `${Math.abs(s.today) / 100} ${base}`}`}
       onClick={() => {
         haptic();
         nav.sheet("day");
@@ -58,7 +59,7 @@ export function DayStrip() {
       className="horizon-metric nf-daily"
     >
       <span className="min-w-0 flex-1">
-        <span className="horizon-caption flex items-center justify-between"><ChevronRight className="order-last" size={15} />{over ? tr("Сегодня сверх нормы") : tr("Можно потратить сегодня")}</span>
+        <span className="horizon-caption flex items-center justify-between"><ChevronRight className="order-last" size={15} />{over ? tr("Сегодня сверх нормы") : !s.allowance ? tr("На сегодня лимит исчерпан") : tr("Можно потратить сегодня")}</span>
         <AnimatedMoney value={Math.abs(s.today)} currency={base} variant="hero" privacy className={`horizon-value ${over ? "text-negative" : "text-ink"}`} />
       </span>
       <span className="mt-3 block">

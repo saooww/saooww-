@@ -1,7 +1,7 @@
 import type { AppData, ID } from "../store/types";
 import type { RouteName, Tab } from "../store/ui";
 import { addDays, endOfMonth, diffDays, plural, pluralN, startOfMonth, type DayKey, formatRelative } from "./dates";
-import { debtInfo, rateOf, totalWallets, type LedgerEntry } from "./finance";
+import { debtInfo, toBase, totalWallets, type LedgerEntry } from "./finance";
 import { formatMoney, formatPercent, type Minor } from "./money";
 import { monthForecast, monthlyTotals, scheduledBetween } from "./analytics";
 import { monthlyEquivalent } from "./recurrence";
@@ -103,7 +103,7 @@ export function homeInsight(data: AppData, entries: LedgerEntry[], today: DayKey
     const first = soon[0];
     const when = formatRelative(first.date);
     const more = soon.length > 1 ? tr(" и ещё {0}", soon.length - 1) : "";
-    return { id: `soon-${first.date}-${first.title}`, icon: "CalendarClock", tone: "neutral", text: `${capitalizeFirst(when)} — ${first.title}, ${formatMoney(first.amount)}${more}`, action: { tab: "more", route: "plans" } };
+    return { id: `soon-${first.date}-${first.title}`, icon: "CalendarClock", tone: "neutral", text: `${capitalizeFirst(when)} — ${first.title}, ${formatMoney(first.amount, {currency: data.settings.baseCurrency})}${more}`, action: { tab: "more", route: "plans" } };
   }
 
   // 4. Spending pace against last month
@@ -136,8 +136,7 @@ export function analyticsTips(data: AppData, entries: LedgerEntry[], balances: R
   let reserve = 0;
   for (const w of totalWallets(data.wallets)) {
     if (w.kind !== "savings") continue;
-    const r = rateOf(w.currency, data.settings);
-    if (r !== null) reserve += (balances[w.id] ?? 0) * r;
+    reserve += toBase(balances[w.id] ?? 0, w.currency, data.settings) ?? 0;
   }
   if (avgExpense > 0 && reserve > 0) {
     const m = reserve / avgExpense;
@@ -168,12 +167,14 @@ export function analyticsTips(data: AppData, entries: LedgerEntry[], balances: R
   // Subscriptions marked as unused
   const unused = data.recurring.filter((r) => r.active && r.isSubscription && (r.usage === "never" || r.usage === "rarely"));
   if (unused.length) {
-    const yearly = unused.reduce((s, r) => s + monthlyEquivalent(r) * 12, 0);
+    const values = unused.map(r => toBase(monthlyEquivalent(r)*12, data.wallets.find(w => w.id === r.walletId)?.currency ?? data.settings.baseCurrency, data.settings));
+    if (values.some(v=>v === null)) return tips.slice(0,3);
+    const yearly = values.reduce<number>((s,v)=>s+(v ?? 0),0);
     tips.push({
       id: "subs",
       icon: "Repeat",
       tone: "warning",
-      text: tr("{0} почти не используются — это {1} в год", unused.length === 1 ? `«${unused[0].title}»` : `${unused.length} подписки`, formatMoney(yearly)),
+      text: tr("{0} почти не используются — это {1} в год", unused.length === 1 ? `«${unused[0].title}»` : `${unused.length} подписки`, formatMoney(yearly,{currency:data.settings.baseCurrency})),
       action: { tab: "more", route: "subscriptions" }
     });
   }

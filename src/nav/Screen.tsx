@@ -92,7 +92,7 @@ export function Screen({ title, large, ownTitle, actions, header, pinned, childr
       <motion.div className="absolute inset-x-0 top-0 z-20" style={{ height: `calc(var(--safe-top) + ${BAR_H}px)`, opacity: chromeOpacity }}>
         <motion.div className="blur-bar absolute inset-0 hairline-b" style={{ opacity: fixed ? 0 : barBg, background: "var(--header-bg)" }} />
         <div className={cn("desk-col absolute inset-x-0 bottom-0 flex items-center gap-2 px-4", wide && "desk-wide")} style={{ height: BAR_H }}>
-          {night && tab !== "home" ? <NightTools title={money ? tr("Деньги") : tab === "more" ? tr("Профиль") : undefined} actions={actions} search={money && tab !== "transactions"} /> : header ? <>{header}{isRoot && MONEY_TABS.includes(tab) && actions}</> : (
+          {night && tab !== "home" ? <NightTools title={money ? tr("Деньги") : tab === "more" ? tr("Профиль") : tr("Дела")} actions={actions} search={money && tab !== "transactions"} /> : header ? <>{header}{isRoot && MONEY_TABS.includes(tab) && actions}</> : (
             <>
               <div className="flex min-w-[40px] items-center">
                 {!isRoot && <IconButton icon={ChevronLeft} label={tr("Назад")} iconSize={22} onClick={onBack ?? pop} />}

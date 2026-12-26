@@ -4,7 +4,8 @@ import { ChevronDown, Moon, Sunrise } from "../../ui/glyphs";
 import { FoilMark } from "./LifeScreen";
 import { useOpticalMotion } from "../../ui/useOpticalMotion";
 import { cn } from "../../lib/cn";
-import { WEEKDAYS_LONG, capitalize, pluralN, weekdayIndex } from "../../lib/dates";
+import { usePhone } from "../home/nightfall/City";
+import { WEEKDAYS_LONG, formatDate, addDays, capitalize, pluralN, weekdayIndex } from "../../lib/dates";
 import { dayPlan, isInbox } from "../../lib/tasks";
 import { useToday } from "../../store/hooks";
 import { useData } from "../../store/store";
@@ -25,14 +26,38 @@ export function TodayView() {
   const today = useToday();
   const plan = useMemo(() => dayPlan(tasks, today, keep), [tasks, today, keep]);
   const inbox = useMemo(() => tasks.filter(isInbox).length, [tasks]);
-  const money = useEvents(today, today).filter((e) => e.kind !== "task" && !e.done);
+  const mobile = usePhone();
+  const events = useEvents(today, mobile ? addDays(today, 30) : today);
+  const payment = mobile ? events.find(e => e.direction === "out" && !e.done) : undefined;
+  const money = events.filter((e) => e.date === today && e !== payment && e.kind !== "task" && !e.done);
+  const now = new Date().toTimeString().slice(0,5);
+  const next = [...plan.focus, ...plan.rest].filter(t => !t.done && t.time && t.time >= now)
+    .sort((a,b) => a.time!.localeCompare(b.time!))[0];
+  const project = useData(s => next?.projectId ? s.projects.find(p => p.id === next.projectId) : undefined);
   const [showDone, setShowDone] = useState(false);
   const empty = !plan.focus.length && !plan.rest.length;
 
   return (
     <div className="flex flex-col gap-6 lg:block lg:columns-2 lg:gap-x-2 [&>*]:lg:mb-6 [&>*]:lg:break-inside-avoid">
-      <MonthCalendar />
-      <DayCard total={plan.total} completed={plan.completed} focus={plan.focus.length} inbox={inbox} />
+      {mobile ? <section className="personal-day mx-5">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-headline font-semibold">{capitalize(WEEKDAYS_LONG[weekdayIndex(today)])}, {formatDate(today, {long:true, year:"never"})}</h2>
+          <span className="shrink-0 text-footnote text-ink-2">{tr("{0} из {1}",plan.completed, plan.total)}</span>
+        </div>
+        {!!plan.total && <div className="mt-3 h-1 overflow-hidden rounded-full bg-[var(--line)]"><div className="h-full bg-accent" style={{width: 100 * plan.completed / plan.total + "%"}} /></div>}
+        {next && <button className="personal-next" type="button" onClick={()=>nav.sheet("task",{editId:next.id})}>
+          <span className="personal-kicker">{tr("Следующее дело")}</span>
+          <span className="flex items-center gap-4">
+            <b className="num text-title-1">{next.time}</b>
+            <span className="min-w-0 border-l border-line-strong pl-4">
+              <span className="line-clamp-2 text-callout font-semibold [overflow-wrap:anywhere]">{next.title}</span>
+              {project && <span className="mt-0.5 block truncate text-footnote text-ink-2">{project.name}</span>}
+            </span>
+          </span>
+        </button>}
+        {payment && <div className="-mx-3 mt-2 border-b border-line"><EventRow e={payment} /></div>}
+      </section> : <><MonthCalendar />
+      <DayCard total={plan.total} completed={plan.completed} focus={plan.focus.length} inbox={inbox} /></>}
 
       <section>
         <Heading
@@ -59,8 +84,10 @@ export function TodayView() {
         </section>
       )}
 
+      {mobile && <DayCard total={plan.total} completed={plan.completed} focus={plan.focus.length} inbox={inbox} />}
       <SleepPrompt />
       <Schedule />
+      {mobile && <MonthCalendar />}
 
       {plan.overdue.length > 0 && (
         <section>

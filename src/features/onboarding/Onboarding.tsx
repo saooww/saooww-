@@ -12,7 +12,9 @@ import { CURRENCIES, currencySymbol, parseAmount } from "../../lib/money";
 import { completeOnboarding } from "../../store/boot";
 import { createDemoData, createEmptyData, defaultSettings } from "../../store/seed";
 import type { CardStyle, Wallet, WalletKind } from "../../store/types";
-import { FullLogo } from "../../ui/Brand";
+import { Wordmark } from "../../ui/Brand";
+import { WelcomeRestore } from "./WelcomeRestore";
+import "../../styles/nightfall-personal.css";
 import { ease } from "../../ui/motion";
 import { Button, IconButton, inputCls } from "../../ui/primitives";
 import { LANGS, getLang, langInfo, switchLanguage, tr } from "../../i18n/i18n";
@@ -49,6 +51,7 @@ const START_CURRENCIES = [...new Set([langInfo().currency, "USD", "EUR", "RUB", 
 /** First launch: language and a short welcome, name and currency, starting balances. */
 export function Onboarding() {
   const motionOK = useOpticalMotion();
+  const [restore,setRestore] = useState(false);
   const [step, setStep] = useState<Step>(0);
   const [dir, setDir] = useState(1);
   const [name, setName] = useState("");
@@ -91,10 +94,12 @@ export function Onboarding() {
   };
 
   return (
-    <div className="aux-onboard app-canvas fixed inset-0 z-[110] flex flex-col" style={{ paddingTop: "calc(var(--safe-top) + 12px)", paddingBottom: "calc(var(--safe-bottom) + 16px)" }}>
-      <div className="aux-onboard-col flex min-h-11 items-center justify-between px-4">
+    <div data-welcome={step===0 && !restore || undefined} className="aux-onboard app-canvas fixed inset-0 z-[110] flex flex-col" style={{ paddingTop: "calc(var(--safe-top) + 12px)", paddingBottom: "calc(var(--safe-bottom) + 16px)" }}>
+      {restore ? <WelcomeRestore onBack={()=>setRestore(false)} /> : <>
+      <div className="aux-onboard-col relative flex min-h-11 items-center justify-between px-4">
+        {step===0 && <Wordmark wordColor="white"/>}
         <div className="flex flex-1">{step > 0 && <IconButton icon={ChevronLeft} label={tr("Назад")} iconSize={22} onClick={() => go((step - 1) as Step)} />}</div>
-        <div className="flex gap-1.5" aria-hidden="true">
+        <div className={cn("flex gap-1.5", step===0 && "hidden")} aria-hidden="true">
           {[0, 1, 2].map((i) => (
             <motion.span key={i} className={cn("h-[5px] rounded-full", i === step ? "bg-ink" : "bg-ink-4")} animate={{ width: i === step ? 20 : 5 }} transition={motionOK ? { duration: .22 } : { duration: 0 }} />
           ))}
@@ -164,12 +169,13 @@ export function Onboarding() {
             transition={{ duration: motionOK ? 0.28 : 0, ease: ease.out }}
           >
             {step === 0 && (
-              <div className="aux-welcome flex min-h-full flex-col justify-center py-4">
-                <motion.div className="aux-welcome-hero" initial={motionOK ? { opacity: 0, y: 8 } : false} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease: ease.out }}>
-                  <FullLogo layout="row" size={22} />
-                  <p className="aux-welcome-caption text-callout text-ink-2">{tr("Деньги и дела — спокойно и под контролем.")}</p>
+              <div className="personal-welcome flex min-h-full flex-col justify-end py-4">
+                <motion.div className="personal-welcome-title" initial={motionOK ? { opacity: 0, y: 8 } : false} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease: ease.out }}>
+                  <h1 className="text-title-1 font-semibold">{getLang()==="ru" ? <>Твои деньги<br/>и планы на день</> : tr("Деньги и дела — спокойно и под контролем.")}</h1>
                 </motion.div>
-                <div className="aux-welcome-list">
+                <details className="mt-2">
+                  <summary className="min-h-11 py-3 text-subhead">{tr("Что внутри")}</summary>
+                  <div className="aux-welcome-list">
                   {FEATURES.map((f, i) => (
                     <motion.div key={f.text} className="aux-welcome-item" initial={motionOK ? { opacity: 0, y: 7 } : false} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 + i * 0.08, duration: 0.5, ease: ease.out }}>
                       <span className="aux-welcome-icon">
@@ -178,7 +184,8 @@ export function Onboarding() {
                       <span className="text-callout text-ink">{f.text}</span>
                     </motion.div>
                   ))}
-                </div>
+                  </div>
+                </details>
               </div>
             )}
 
@@ -263,6 +270,7 @@ export function Onboarding() {
         {step === 0 && (
           <>
             <Button block onClick={() => go(1)}>{tr("Начать")}</Button>
+            <Button block variant="secondary" onClick={()=>{setLangOpen(false); setRestore(true);}}>{tr("Восстановить из копии")}</Button>
             <Button block variant="ghost" onClick={demo}>{tr("Посмотреть на примере")}</Button>
           </>
         )}
@@ -273,6 +281,7 @@ export function Onboarding() {
           <Button block onClick={finish} disabled={!wallets.some((w) => w.on)}>{tr("Готово")}</Button>
         )}
       </div>
+      </>}
     </div>
   );
 }

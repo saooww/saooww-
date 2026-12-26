@@ -5,7 +5,7 @@ import { applyCalcKey, evaluate, formatExpression, hasOperator, type CalcKey } f
 import { cn } from "../../lib/cn";
 import { dayOf, formatDate, formatDayHeading, nowISO, timeOf, todayKey, addDays } from "../../lib/dates";
 import { safeToSpend } from "../../lib/safeToSpend";
-import { activeWallets, totalWallets, toBase } from "../../lib/finance";
+import { activeWallets, totalWallets, toBase, walletEffects } from "../../lib/finance";
 import { haptic } from "../../lib/haptics";
 import { planLeft } from "../../lib/plans";
 import { amountToInput, formatMoney, parseAmount, type Minor } from "../../lib/money";
@@ -296,7 +296,14 @@ export function ComposerSheet(props: ComposerProps) {
     setHint(null);
   };
 
-  const balanceAfter = from ? (balances[from.id] ?? 0) + (kind === "income" && !lockedKind ? amount : -amount) - (editing && editing.walletId === from.id ? effectOf(editing) : 0) : 0;
+  // Remove both legs of an edited transfer before previewing its replacement.
+  const before = (id: ID) => (balances[id] ?? 0) - (editing
+    ? walletEffects(editing).reduce((sum, [key, delta]) => key === id ? sum + delta : sum, 0) : 0);
+  const incoming = lockedKind ? editing?.flow !== "out" : kind === "income";
+  const balanceAfter = from ? before(from.id) + (incoming ? amount : -amount) : 0;
+  const credit = cross ? Math.max(0, evaluate(toBuf) ?? 0) : amount;
+  const recipientAfter = !lockedKind && kind === "transfer" && to && to.id !== from?.id && credit > 0
+    ? before(to.id) + credit : null;
   const tagSuggestions = useMemo(() => {
     const count = new Map<string, number>();
     for (const t of transactions.slice(0, 500)) for (const tag of t.tags) count.set(tag, (count.get(tag) ?? 0) + 1);
@@ -384,7 +391,7 @@ export function ComposerSheet(props: ComposerProps) {
                       )}
                     </AnimatePresence>
                   </div>
-                  <AmountDisplay buffer={shown(buf)} currency={currency} sign={kind === "income" ? "+" : undefined} />
+                  <AmountDisplay buffer={shown(buf)} currency={currency} sign={incoming ? "+" : kind === "expense" ? "−" : undefined} />
                 </>
               )}
               <div className="relative mt-1 min-h-5 max-w-full break-words text-center text-footnote">
@@ -395,7 +402,10 @@ export function ComposerSheet(props: ComposerProps) {
                     </motion.span>
                   ) : from && amount > 0 && !settings.hideAmounts ? (
                     <motion.span key="after" className="text-ink-3" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-                      {kind === "income" ? tr("Станет") : tr("Останется")} <Money value={balanceAfter} currency={from.currency} className="text-ink-2" />{" "}{tr("на «")}{from.name}»
+                      {incoming ? tr("Станет") : tr("Останется")} <Money value={balanceAfter} currency={from.currency} className="text-ink-2" />{" "}{tr("на «")}{from.name}»
+                      {recipientAfter !== null && to && <span className="block">
+                        {tr("Станет")} <Money value={recipientAfter} currency={to.currency} className="text-ink-2" />{" "}{tr("на «")}{to.name}»
+                      </span>}
                     </motion.span>
                   ) : note ? (
                     <motion.span key="note" className="text-ink-3" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
@@ -412,7 +422,7 @@ export function ComposerSheet(props: ComposerProps) {
             </motion.div>
 
             {/* where the money goes: from → to */}
-            <div className="flex shrink-0 items-center gap-1.5 px-4">
+            <div className="nf-flow flex shrink-0 items-center gap-1.5 px-4">
               {kind === "income" && !lockedKind ? (
                 <>
                   <CategoryTile ctl={catCtl} caption={tr("Откуда")} category={categoryId ? catMap.get(categoryId) : undefined} onClick={() => setView("categories")} />
@@ -421,12 +431,12 @@ export function ComposerSheet(props: ComposerProps) {
                 </>
               ) : (
                 <>
-                  <WalletTile caption={tr("Откуда")} name={from?.name} icon={from ? walletKindInfo(from.kind).icon : "Wallet"} onClick={() => setView("from")} />
+                  <WalletTile caption={kind === "expense" ? tr("Оплата") : tr("Откуда")} name={from?.name} icon={from ? walletKindInfo(from.kind).icon : "Wallet"} onClick={() => setView("from")} />
                   {!lockedKind && <FlowArrow kind={kind} />}
                   {kind === "transfer" && !lockedKind ? (
                     <WalletTile caption={tr("Куда")} name={to?.name} icon={to ? walletKindInfo(to.kind).icon : "Wallet"} onClick={() => setView("to")} />
                   ) : !lockedKind ? (
-                    <CategoryTile ctl={catCtl} caption={tr("Куда")} category={categoryId ? catMap.get(categoryId) : undefined} onClick={() => setView("categories")} />
+                    <CategoryTile ctl={catCtl} caption={tr("Категория")} category={categoryId ? catMap.get(categoryId) : undefined} onClick={() => setView("categories")} />
                   ) : null}
                 </>
               )}
@@ -771,12 +781,6 @@ function SplitEditor({
   );
 }
 
-function effectOf(tx: Transaction): Minor {
-  if (tx.kind === "income") return tx.amount;
-  if (tx.kind === "expense" || tx.kind === "transfer") return -tx.amount;
-  return tx.flow === "out" ? -tx.amount : tx.amount;
-}
-
 /** Расход · Доход · Перевод — the pill slides and takes the colour of the kind. */
 function KindSwitch({ value, onChange, animated }: { value: FlowKind; onChange: (k: FlowKind) => void; animated: boolean }) {
   return (
@@ -847,7 +851,7 @@ function CategoryTile({ caption, category, onClick, ctl }: { caption: string; ca
       {category ? <IconChip name={category.icon} color={category.color} size={34} /> : <span className="grid h-[34px] w-[34px] shrink-0 place-items-center rounded-[12px] border border-dashed border-ink-4 text-ink-3"><LayoutGrid size={16} /></span>}
       <span className="min-w-0 flex-1">
         <span className="block text-caption text-ink-3">{caption}</span>
-        <span className={cn("block text-[13px] leading-tight [overflow-wrap:anywhere] font-semibold", category ? "text-ink" : "text-ink-3")}>{category?.name ?? tr("Категория")}</span>
+        <span className={cn("block text-[13px] leading-tight [overflow-wrap:anywhere] font-semibold", category ? "text-ink" : "text-ink-3")}>{category?.name ?? tr("Выбрать")}</span>
       </span>
     </motion.button>
   );

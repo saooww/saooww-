@@ -3,6 +3,7 @@ import { cn } from "../../lib/cn";
 import { useOpticalMotion } from "../../ui/useOpticalMotion";
 import { LogoMark } from "../../ui/Brand";
 import "./life-optics.css";
+import "../../styles/nightfall-personal.css";
 
 /** Feature-scoped light: navigation, scrolling and all state still belong to Screen. */
 export function LifeScreen({ className, ...props }: ScreenProps) {

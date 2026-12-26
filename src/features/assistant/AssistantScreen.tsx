@@ -6,8 +6,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowUp, ChevronDown } from "../../ui/glyphs";
 import { cn } from "../../lib/cn";
-import { addDays } from "../../lib/dates";
-import { freeCash } from "../../lib/analytics";
+import "../../styles/nightfall-personal.css";
+import { Money } from "../../ui/Money";
+import { addDays, formatDate, capitalize, WEEKDAYS_LONG, weekdayIndex } from "../../lib/dates";
+import { freeCash, capitalForecast } from "../../lib/analytics";
 import { answerSave, answerTop, answerUpcoming, answerWhy, intentOf, type Answer, type Intent } from "../../lib/assistant";
 import { goalInfo, goalSaved, toBase } from "../../lib/finance";
 import { haptic } from "../../lib/haptics";
@@ -16,7 +18,7 @@ import { nav } from "../../store/ui";
 import { Screen } from "../../nav/Screen";
 import { NamedIcon } from "../../ui/icons";
 import { Button } from "../../ui/primitives";
-import { useEvents } from "../plans/Plans";
+import { EventRow, useEvents } from "../plans/Plans";
 import { QUESTIONS } from "../home/HomeHero";
 import { tr } from "../../i18n/i18n";
 
@@ -36,7 +38,7 @@ interface Turn {
 export function AssistantScreen({ ask }: { ask?: number }) {
   const motionOK = useOpticalMotion();
   const data = useAppData();
-  const { entries } = useLedger();
+  const { entries, skipped } = useLedger();
   const balances = useBalances();
   const env = useEnvelopes();
   const categories = useCategoryMap();
@@ -48,6 +50,9 @@ export function AssistantScreen({ ask }: { ask?: number }) {
   const seq = useRef(0);
   const end = useRef<HTMLDivElement>(null);
 
+  const forecast = useMemo(() => capitalForecast(data, balances, entries, today), [data, balances, entries, today]);
+  const cautious = forecast.withoutIncome[forecast.withoutIncome.length-1]?.value;
+  const upcoming = events.filter(e=>e.direction==="out" && !e.done).slice(0,2);
   const goal = useMemo(() => {
     const live = data.goals.filter((g) => !g.archived && goalInfo(g, goalSaved(g, env, balances), today).progress < 1 && g.currency === base);
     const g = live.find((x) => x.primary) ?? live[0];
@@ -88,11 +93,26 @@ export function AssistantScreen({ ask }: { ask?: number }) {
   }, [turns.length, motionOK]);
 
   return (
-    <Screen title={tr("Спросить Ardessa")} large className="aux-assistant">
-      <div className="aux-assist-intro">
-        <span className="aux-mark-lens" aria-hidden="true"><LogoMark size={30} /></span>
-        <p className="text-callout text-ink-2">{tr("Ответы — только из ваших записей на этом устройстве, с расчётом. Без догадок.")}</p>
-      </div>
+    <Screen title={tr("Спросить Ardessa")} className="aux-assistant personal-assistant">
+      {(skipped > 0 || forecast.missingRates.length > 0) && (
+        <button type="button" className="mx-5 min-h-11 text-left text-footnote text-warning" onClick={()=>nav.push("currencies")}>
+          {tr("Часть сумм не учтена")} {tr("— нет курса валюты →")}
+        </button>
+      )}
+      {!turns.length && <>
+        <button type="button" className="personal-brief" onClick={()=>nav.push("plans")}>
+          <LogoMark size={24} />
+          <span className="mt-4 block text-title-2 font-semibold">{capitalize(WEEKDAYS_LONG[weekdayIndex(today)])}, {formatDate(today,{long:true,year:"never"})}</span>
+          <span className="mb-1 mt-4 block text-footnote">{tr("Без новых поступлений к концу месяца")}</span>
+          <Money value={cautious} currency={base} className="text-title-1" />
+          <span className="mt-3 block text-subhead">{tr("Как получилась эта сумма?")} →</span>
+        </button>
+        {!!upcoming.length && <section className="mx-4 mb-5 border-b border-line">
+          <h2 className="mb-1 mt-3 px-1 text-headline font-semibold">{tr("Ближайшие платежи")}</h2>
+          {upcoming.map(event=><EventRow key={event.key} e={event}/>)}
+        </section>}
+        <div className="mx-5 mb-4 text-footnote text-ink-2">{tr("Ответы — только из ваших записей на этом устройстве, с расчётом. Без догадок.")}</div>
+      </>}
 
       {turns.length === 0 && (
         <div className="aux-assist-prompts mx-4" data-aux-motion={motionOK ? "on" : "off"}>
@@ -112,7 +132,7 @@ export function AssistantScreen({ ask }: { ask?: number }) {
               {t.question}
             </motion.div>
             <motion.div initial={motionOK ? { opacity: 0, y: 8 } : false} animate={{ opacity: 1, y: 0 }} transition={{ delay: motionOK ? 0.12 : 0 }}>
-              {t.answer ? <AnswerCard a={t.answer} /> : <NotUnderstood onPick={(i) => askQ(QUESTIONS[i], ORDER[i])} />}
+              {t.answer ? data.settings.hideAmounts ? <p className="text-subhead text-ink-2">{tr("Суммы скрыты")}</p> : <AnswerCard a={t.answer} /> : <NotUnderstood onPick={(i) => askQ(QUESTIONS[i], ORDER[i])} />}
             </motion.div>
           </div>
         ))}

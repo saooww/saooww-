@@ -10,6 +10,7 @@ import { mountRenderer, type Draw } from "./render";
 function camera(host: HTMLElement, motion: boolean, initial: number, done: () => void) {
   let at = initial, speed = 0, target = initial;
   let previous = 0, time = 0, start = 0, raf = 0, slow = 0;
+  let dragStart: number | undefined;
   let disposed = false, active = false, visible = false, live = false, touring = false;
   // This is the only container the renderer writes to. Moving it to the
   // dialog retains the GL context, textures, clock and real angular velocity.
@@ -29,16 +30,27 @@ function camera(host: HTMLElement, motion: boolean, initial: number, done: () =>
     host.parentElement?.classList.toggle("nf-playing", motion && visible && active && !document.hidden);
     repaint();
   }
-  function move(to: number) {
+  function move(to: number, settle = false) {
     start = time;
-    path = flight(at, to, speed, touring);
+    const route = flight(at, to, speed, touring);
+    // Finish a released pan quickly. Match the starting derivative even if a
+    // second gesture interrupts a moving camera.
+    if (settle) {
+      const duration = Math.min(route.duration, .24 + Math.abs(to - at) * .5);
+      const scale = route.duration / duration;
+      const tail = flight(at, to, speed / scale);
+      path = { duration, sample(t) {
+        const [p, v] = tail.sample(t * scale);
+        return [p, v * scale];
+      } };
+    } else path = route;
     repaint();
   }
   function frame(t: number) {
     raf = 0;
     if (!draw || !active || !visible || document.hidden) return;
     const elapsed = previous ? t - previous : 0;
-    if (previous && !path && live && elapsed < 80) { repaint(); return; }
+    if (previous && !path && dragStart === undefined && live && elapsed < 80) { repaint(); return; }
     if (path && live && elapsed > 41 && ++slow > 15) {
       const canvas = film.querySelector("canvas");
       if (canvas && canvas.width > 480) canvas.width = canvas.height = Math.round(canvas.width * 0.8);
@@ -76,25 +88,40 @@ function camera(host: HTMLElement, motion: boolean, initial: number, done: () =>
       return () => { if (!disposed) { host.append(film); repaint(); } };
     },
     active(value: boolean) { active = value; resume(); },
+    scrub(next: number, fraction: number, velocity: number) {
+      if (!motion || touring || !active) return;
+      if (dragStart === undefined) dragStart = at;
+      path = undefined;
+      const delta = next - dragStart - 4 * Math.round((next - dragStart) / 4);
+      at = dragStart + delta * fraction;
+      speed = Math.max(-1, Math.min(1, delta * velocity));
+      repaint();
+    },
+    cancelPan() {
+      if (dragStart !== undefined) this.choose(target);
+    },
     choose(next: number, direction = 0) {
+      const settle = dragStart !== undefined;
+      dragStart = undefined;
       target = next;
       touring = false;
       done();
       // Retarget from the last displayed position, even on an interrupted swipe.
       const distance = ((next - at) % 4 + 4) % 4;
-      if (!motion || !draw) {
+      if (!motion || !draw || Math.abs(next - at - Math.round((next - at) / 4) * 4) < .00001) {
         at = next;
         path = undefined;
         speed = 0;
         repaint();
       } else {
         const backwards = distance > 2 || (Math.abs(distance - 2) < 1e-6 && direction < 0);
-        move(at + distance - (backwards ? 4 : 0));
+        move(at + distance - (backwards ? 4 : 0), settle);
       }
     },
     tour() {
       if (touring) { this.choose(target); return; }
       // A tour never selects a different account or changes transaction defaults.
+      dragStart = undefined;
       touring = true;
       move(at + 4 + (target - at - Math.round((target - at) / 4) * 4));
     },
@@ -111,6 +138,9 @@ function camera(host: HTMLElement, motion: boolean, initial: number, done: () =>
 
 // A single long-lived canvas, separate from the six independently scrolling stacks.
 const TourContext = createContext({ tour: false, toggle: () => {}, finish: () => {}, control: undefined as MutableRefObject<ReturnType<typeof camera> | undefined> | undefined });
+export function useAccountCamera() {
+  return useContext(TourContext).control;
+}
 const phone = matchMedia("(max-width: 1023px)");
 function listen(fn: () => void) {
   phone.addEventListener("change", fn);
@@ -256,12 +286,12 @@ export function TourButton() {
   if (!motion) return null;
   return (
     <>
-      <button ref={button} type="button" className="nf-tour" aria-label="Ardessa Industries · 360°" aria-haspopup="dialog"
+      <button ref={button} type="button" className="nf-tour" aria-label={tr("Облёт") + " · Ardessa Industries · 360°"} aria-haspopup="dialog"
         aria-pressed={tour} aria-hidden={shown || undefined} onClick={toggle}>
         <span>
           <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
             <path d="M4.6 2.6 Q4 2.3 4 3v10q0 .7.6.4l8.4-5q.7-.4 0-.8z" />
-          </svg>360°
+          </svg>{tr("Облёт")}
         </span>
       </button>
       <dialog ref={dialog} className="nf-cinema" data-returning={shown && !tour || undefined} aria-label="Ardessa Industries"

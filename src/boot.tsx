@@ -4,6 +4,7 @@ import { registerSW } from "virtual:pwa-register";
 import "./styles/index.css";
 import "./styles/horizon.css";
 import "./styles/nightfall.css";
+import "./styles/terrace.css";
 import { prefetchScreens } from "./app/register";
 import { App } from "./App";
 import { ErrorBoundary } from "./app/ErrorBoundary";

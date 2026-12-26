@@ -132,6 +132,7 @@ function RecentOperations() {
 }
 
 function PrimaryGoal() {
+  const hidden = useData(s => s.settings.hideAmounts);
   const goals = useData((s) => s.goals);
   const balances = useBalances();
   const env = useEnvelopes();
@@ -158,7 +159,7 @@ function PrimaryGoal() {
               <div className="truncate text-body font-medium">{goal.name}</div>
               <div className="text-footnote text-ink-2">
                 {info.done ? tr("Цель достигнута") : goal.deadline ? tr("до {0}", formatDate(goal.deadline, { year: "auto" })) : tr("без срока")}
-                {info.monthly && !info.done ? tr(" · {0} в месяц", formatMoney(info.monthly, { currency: goal.currency })) : ""}
+                {!hidden && info.monthly && !info.done ? tr(" · {0} в месяц", formatMoney(info.monthly, { currency: goal.currency })) : ""}
               </div>
             </div>
             <div className="target-percent text-right">

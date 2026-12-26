@@ -14,7 +14,7 @@ import { pickData, useData } from "../src/store/store";
 import { createEmptyData } from "../src/store/seed";
 import type { AppData, Plan, Recurring, Wallet } from "../src/store/types";
 import { buildLedger, computeBalances, debtInfo, netWorth, periodRange, periodStats, sumWallets, toBase, totalWallets } from "../src/lib/finance";
-import { capitalChange, capitalCurve, capitalForecast, topShares, treemap, walletAllocation, freeCash, monthForecast, scheduledBetween } from "../src/lib/analytics";
+import { journalSummary, taximeter, capitalChange, capitalCurve, capitalForecast, topShares, treemap, walletAllocation, freeCash, monthForecast, scheduledBetween } from "../src/lib/analytics";
 import { nextMonthPlan, nextSlot, planItems, planLeft, planReceived, planSchedule, planSurplus } from "../src/lib/plans";
 import { debtPeople, openBreakdown, splitRepayment } from "../src/lib/debts";
 import { budgetStates } from "../src/lib/insights";
@@ -480,6 +480,81 @@ test("прогноз в последний день месяца: путь за�
   assert.equal(f.end, f.now + 50_000_00);
   assert.equal(f.path[0].value, f.now);
   assert.equal(f.path[f.path.length - 1].value, f.end);
+});
+
+test("перевод в накопления снижает только доступный остаток и сохраняет прогноз после проведения", () => {
+  st().addRecurring({ kind: "transfer", title: "Резерв", amount: 30_000_00, walletId: "card", toWalletId: "save", freq: "month", interval: 1, anchorDay: 26, nextDate: "2027-01-26", autoPost: true, isSubscription: false, active: true });
+  const e = buildLedger(data()).entries;
+  const before = capitalForecast(data(), bal(), e, T0);
+  assert.equal(before.cashEnd, 170_000_00);
+  assert.equal(before.end, 200_000_00);
+  assert.equal(before.savingsEnd, 30_000_00);
+  assert.equal(before.investmentEnd, 0);
+  assert.equal(before.obligations, 0);
+  assert.equal(before.cashObligations, 0);
+  assert.equal(before.cashTransferNet, -30_000_00);
+  assert.equal(before.cashPath.find(p => p.day === "2027-01-25")!.value, 200_000_00);
+  assert.equal(freeCash(data(), bal(), e, T0).free, before.cashEnd);
+  assert.equal(safeToSpend(data(), bal(), e, T0)!.allowance, 10_000_00);
+  st().processRecurring("2027-01-26");
+  const after = capitalForecast(data(), bal(), buildLedger(data()).entries, "2027-01-26");
+  assert.equal(after.cashEnd, before.cashEnd);
+  assert.equal(after.end, before.end);
+  assert.equal(after.cashTransferNet, 0);
+});
+
+test("долг на сегодня, просроченный расход и поступление на сегодня учитываются по одному разу", () => {
+  st().addDebt({ direction: "i_owe", counterparty: "Ольга", amount: 8_000_00, currency: "RUB", date: "2027-01-05", dueDate: T0 });
+  plan({ amount: 12_000_00, date: T0 });
+  plan({ kind: "expense", amount: 2_000_00, date: "2027-01-12" });
+  const e = buildLedger(data()).entries;
+  const f = capitalForecast(data(), bal(), e, T0);
+  assert.equal(f.cashNow, 200_000_00);
+  assert.equal(f.cashObligations, 10_000_00);
+  assert.equal(f.cashIncome, 12_000_00);
+  assert.equal(f.cashEnd, 202_000_00);
+  assert.deepEqual(f.cashPath[1], { day: T0, value: 202_000_00 });
+  assert.equal(f.withoutIncome[f.withoutIncome.length - 1].value, 190_000_00);
+  assert.equal(safeToSpend(data(), bal(), e, T0)!.pool, 202_000_00);
+});
+
+test("расходный лимит исчерпан, счет не пуст", () => {
+  st().saveBudget({ categoryId: null, limit: 1_000_00 });
+  st().addTransaction({ kind: "expense", amount: 1_050_00, walletId: "card", date: "2027-01-14T12:00" });
+  const s = safeToSpend(data(), bal(), buildLedger(data()).entries, T0)!;
+  assert.equal(s.basis, "budget");
+  assert.equal(s.pool, -50_00);
+  assert.equal(s.allowance, 0);
+  assert.equal(s.today, 0);
+});
+
+test("сценарий поездок округляется вниз, не создавая расходов", () => {
+  assert.deepEqual(taximeter(1450_00, 610_00), { count: 2, cost: 1220_00, left: 230_00 });
+  assert.deepEqual(taximeter(-10_00, 610_00), { count: 0, cost: 0, left: -10_00 });
+  assert.equal(taximeter(100, 0).count, 0);
+});
+
+test("состав на конец месяца включает приход на накопительный счёт, но не делает его доступным для трат", () => {
+  plan({ amount: 15_000_00, walletId: "save" });
+  const f = capitalForecast(data(),bal(),buildLedger(data()).entries,T0);
+  assert.equal(f.end, 215_000_00);
+  assert.equal(f.savingsEnd, 15_000_00);
+  assert.equal(f.cashIncome, 0);
+  assert.equal(f.cashEnd, 200_000_00);
+  assert.equal(f.cashEnd + f.savingsEnd + f.investmentEnd, f.end);
+});
+
+test("журнал, столбцы и сумма дня учитывают только выбранные операции в базовой валюте", () => {
+  const income = st().addTransaction({kind:"income", walletId:"card", amount:1_300_00, date:T0+"T11:00"});
+  const expense = st().addTransaction({kind:"expense", walletId:"usd", amount:10_00, date:T0+"T19:00"});
+  st().addTransaction({kind:"expense", walletId:"card", amount:560_00, date:T0+"T12:00"});
+  const e = buildLedger(data()).entries;
+  const rows = journalSummary(e,new Set([income,expense]),{from:startOfMonth(T0),to:T0},T0);
+  assert.equal(rows.income,1_300_00);
+  assert.equal(rows.expense,950_00);
+  assert.equal(rows.bars.length,15);
+  assert.equal(rows.bars[14].expense,950_00);
+  assert.equal(rows.net.get(T0),350_00);
 });
 
 /* ---------------- forecast ---------------- */

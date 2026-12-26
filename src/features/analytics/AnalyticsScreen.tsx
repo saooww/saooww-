@@ -5,9 +5,10 @@ import { cn } from "../../lib/cn";
 import { bucketSeries, bucketsFor, capitalCurve, capitalSeries, categoryRows, topShares, treemap, walletAllocation, donutSlices, habits, freeCash, monthForecast, monthlyTotals, type SeriesKind } from "../../lib/analytics";
 import { addDays, capitalize, formatDate, pluralN, WEEKDAYS_ACC, WEEKDAYS_SHORT } from "../../lib/dates";
 import { pctChange, periodRange, periodStats, type Period } from "../../lib/finance";
-import { analyticsTips } from "../../lib/insights";
+import { analyticsTips, budgetStates } from "../../lib/insights";
 import { formatCompact, formatMoney, formatPercent } from "../../lib/money";
 import { useAppData, useBalances, useCategoryMap, useLedger, useToday } from "../../store/hooks";
+import { useData } from "../../store/store";
 import { nav, useUI } from "../../store/ui";
 import { Screen } from "../../nav/Screen";
 import { BarChart } from "../../charts/BarChart";
@@ -43,7 +44,10 @@ const VIEWS: Array<{ value: "overview" | "categories" | "trends"; label: string 
 export function AnalyticsScreen() {
   const animated = useOpticalMotion();
   const data = useAppData();
-  const { entries, skipped } = useLedger();
+  const {entries: ledger,skipped} = useLedger();
+  const [pickedWallet,setPickedWallet] = useState("");
+  const wallet = data.wallets.find(w => w.id === pickedWallet);
+  const entries = useMemo(() => wallet ? ledger.filter(e => e.tx.walletId === wallet.id) : ledger,[ledger,wallet]);
   const balances = useBalances();
   const today = useToday();
   const cats = useCategoryMap();
@@ -62,32 +66,35 @@ export function AnalyticsScreen() {
   const prevRange = useMemo(() => periodRange(period, offset - 1, today), [period, offset, today]);
   const stats = useMemo(() => periodStats(entries, range, today), [entries, range, today]);
   // An unfinished period is compared with the same number of days of the previous one.
-  const prev = useMemo(() => {
-    const cur = periodStats(entries, range, today);
-    const partial = offset === 0 && cur.elapsedDays > 0 && cur.elapsedDays < range.days;
-    const cmp = partial ? { ...prevRange, to: addDays(prevRange.from, cur.elapsedDays - 1) } : prevRange;
-    return periodStats(entries, cmp, today);
-  }, [entries, range, prevRange, today, offset]);
   const partialCompare = offset === 0 && stats.elapsedDays < range.days;
+  const prevEnd = partialCompare ? addDays(prevRange.from, Math.min(stats.elapsedDays,prevRange.days) - 1) : prevRange.to;
+  const prev = useMemo(() => periodStats(entries,{...prevRange, to:prevEnd},today),[entries,prevRange,prevEnd,today]);
+  const compLabel = prevRange.from === prevEnd ? formatDate(prevEnd) : formatDate(prevRange.from) + " – " + formatDate(prevEnd);
+  const visibleEnd = range.to < today ? range.to : today;
+  const delta = stats.expense - prev.expense;
+  const risk = useMemo(() => (wallet || skipped || period !== "month" || offset) ? undefined :
+    budgetStates(data,ledger,today).filter(b => b.categoryId && b.projected > b.limit && b.progress >= 0.3)
+      .sort((a,b) => b.progress - a.progress)[0], [wallet,skipped,period,offset,data,ledger,today]);
+  const category = risk?.categoryId ? cats.get(risk.categoryId) : undefined;
   const buckets = useMemo(() => bucketsFor(range), [range]);
   const series = useMemo(() => bucketSeries(entries, buckets, metric), [entries, buckets, metric]);
   const rows = useMemo(() => categoryRows(stats.expenseByCategory, prev.expenseByCategory, cats), [stats, prev, cats]);
   const slices = useMemo(() => donutSlices(rows, 4), [rows]);
   const capital = useMemo(() => {
     const to = range.to < today ? range.to : today;
-    return range.from > today ? [] : capitalSeries(data, balances, range.from, to, capMode);
-  }, [data, balances, range, today, capMode]);
+    return wallet || range.from > today ? [] : capitalSeries(data, balances, range.from, to, capMode);
+  }, [wallet,data, balances, range, today, capMode]);
   const curve = useMemo(() => capitalCurve(capital), [capital]);
   const allocation = useMemo(() => topShares(walletAllocation(data, balances), (id) => data.wallets.find((w) => w.id === id)?.name ?? "", 6, tr("Прочее")), [data, balances]);
   const cells = useMemo(() => treemap(allocation.map((a) => ({ id: a.id, value: a.value })), 100, 100), [allocation]);
   const incomeShares = useMemo(() => topShares(stats.incomeByCategory, (id) => cats.get(id)?.name ?? tr("Без категории"), 4, tr("Прочее")), [stats, cats]);
   const expenseShares = useMemo(() => topShares(stats.expenseByCategory, (id) => cats.get(id)?.name ?? tr("Без категории"), 5, tr("Прочее")), [stats, cats]);
   const hab = useMemo(() => habits(entries, range.from, range.to < today ? range.to : today), [entries, range, today]);
-  const forecast = useMemo(() => (period === "month" && offset === 0 ? monthForecast(data, entries, today) : null), [data, entries, today, period, offset]);
+  const forecast = useMemo(() => (!wallet && !skipped && period === "month" && offset === 0 ? monthForecast(data, entries, today) : null), [wallet,skipped,data, entries, today, period, offset]);
   // Use exactly the default "Обычный темп" scenario from Plans. A historic
   // range or an incomplete currency conversion must not look like live cash.
-  const cash = useMemo(() => period === "month" && offset === 0 && !skipped
-    ? freeCash(data, balances, entries, today) : null, [data, balances, entries, today, period, offset, skipped]);
+  const cash = useMemo(() => !wallet && period === "month" && offset === 0 && !skipped
+    ? freeCash(data, balances, entries, today) : null, [wallet,data, balances, entries, today, period, offset, skipped]);
   const tips = useMemo(() => analyticsTips(data, entries, balances, today), [data, entries, balances, today]);
   const months = useMemo(() => monthlyTotals(entries, today, 6), [entries, today]);
 
@@ -123,7 +130,7 @@ export function AnalyticsScreen() {
   };
   const openExpenses = (id?: string) => {
     const ui = useUI.getState();
-    ui.setTxFilter({ kind: "expense", period: "custom", from: range.from, to: range.to, categoryId: id }, true);
+    ui.setTxFilter({ kind: "expense", period: "custom", from: range.from, to: visibleEnd, walletId: wallet?.id, categoryId: id }, true);
     ui.popToRoot("transactions");
     ui.setTab("transactions");
   };
@@ -136,7 +143,7 @@ export function AnalyticsScreen() {
       header={<MoneyHeader current="analytics" />}
       className="optics-view fin-view fin-chart-grid"
     >
-      <div className="mt-1 flex items-center justify-between px-3">
+      <div className="flow-filters mt-1 flex items-center justify-between px-3">
         <IconButton icon={ChevronLeft} label={tr("Предыдущий период")} size={44} variant="plain" onClick={() => shift(-1)} />
         <AnimatePresence mode="wait" initial={false}>
           <motion.button
@@ -157,44 +164,38 @@ export function AnalyticsScreen() {
             transition={{ duration: animated ? 0.16 : 0 }}
             className="fin-control flex min-h-11 min-w-0 items-center gap-1.5 rounded-full px-4 text-headline font-semibold"
           >
-            {range.label}
+            {period === "month" && !offset ? tr("1–{0}",formatDate(visibleEnd,{long:true})) : range.label}
             <ChevronDown size={15} className="text-ink-3" />
           </motion.button>
         </AnimatePresence>
         <IconButton icon={ChevronRight} label={tr("Следующий период")} size={44} variant="plain" disabled={offset >= 0} className="disabled:opacity-25" onClick={() => shift(1)} />
+        <button type="button" className="fin-control flow-wallet-filter" onClick={() => nav.sheet("picker",{
+          title: tr("Счёт"),value:wallet?.id ?? "",options:[{label:tr("Все счета"),value:""},...data.wallets.map(w=>({label:w.name,value:w.id,sub:w.archived?tr("В архиве"):undefined}))],
+          onSelect:(v:string) => {setPickedWallet(v);setSlice(null);setBar(null);setCapScrub(null);}
+        })}><span className="truncate">{wallet?.name ?? tr("Все счета")}</span><ChevronDown size={14} className="shrink-0"/></button>
       </div>
 
-      {!hasData ? (
+      {data.settings.hideAmounts ? <div className="flow-summary mt-5">
+        <p className="flow-caption">{tr("Суммы и графики скрыты")}</p>
+        <button type="button" className="flow-box mt-4 w-full text-center" onClick={() => useData.getState().updateSettings({hideAmounts:false})}>{tr("Показать суммы")}</button>
+      </div> : !hasData ? (
         <EmptyState icon={ChartColumn} title={tr("Пока нечего анализировать")} text={tr("Добавьте несколько доходов и расходов — графики построятся автоматически.")} />
       ) : (
         <>
-          {cash && <div className="mx-5 mb-3 mt-2">
-            <button type="button" className="nf-cash-link" onClick={() => nav.push("plans")}>
-              <span className="min-w-0">
-                <span className="block text-subhead font-medium">{tr("Свободно к")} {formatDate(cash.until)}</span>
-                <span className="block text-caption text-ink-2">{tr("Обычный темп")}</span>
-              </span>
-              <Money value={cash.free} currency={base} privacy
-                tone={!data.settings.hideAmounts && cash.free < 0 ? "negative" : "inherit"}
-                className="!whitespace-normal text-right text-title-3 font-semibold" />
-              <ChevronRight className="text-ink-2" size={16} />
-            </button>
-          </div>}
           <section className="nf-analysis mx-5" aria-label={tr("Куда ушло")}>
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <h2 className="text-title-3 font-semibold">{tr("Расходы")}</h2>
-              {rows.length > 0 && <button type="button" className="min-h-11 text-subhead text-ink-2" onClick={showCategories}>{tr("Все категории")} ›</button>}
-            </div>
-            {slices.length ? <div className="nf-breakdown">
-              <div className="fin-donut">
-                <Donut slices={slices.map(s => ({ id: s.id, value: s.amount, color: s.color }))} selected={selectedSlice?.id ?? null} onSelect={setSlice} animKey={animKey} size={180} thickness={13}>
-                  <div className="max-w-[132px] text-center">
-                    <div className="text-caption text-ink-2">{selectedSlice ? formatPercent(selectedSlice.share) : tr("Потрачено")}</div>
-                    <Money value={selectedSlice ? selectedSlice.amount : stats.expense} currency={base} privacy className="nf-breakdown-total block !whitespace-normal break-words font-semibold" />
-                  </div>
-                </Donut>
+            <div className="flow-caption mt-6 flex items-baseline justify-between"><span>{tr("Расходы за период")}</span>
+              {!!rows.length && <button type="button" className="text-footnote text-ink-2" onClick={showCategories}>{tr("Все категории")} ›</button>}</div>
+            <Money value={stats.expense} currency={base} variant="hero" className="flow-value" />
+            {(prev.expense > 0 || stats.expense > 0) && <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-footnote text-ink-2">
+              <strong className={delta > 0 ? "text-warning" : "text-positive"}>{delta ? tr("На {0} {1}",formatMoney(Math.abs(delta),{currency:base}),delta > 0 ? tr("больше") : tr("меньше")) : tr("Без изменений")}</strong>
+              <span>{delta ? tr("чем за {0}", compLabel) : compLabel}</span>
+            </div>}
+            {slices.length ? <div className="my-4">
+              <div className="flex h-[12px] w-full gap-[2px] overflow-hidden rounded-[6px]" aria-hidden="true">
+                {slices.map(s => <span className="rounded-[4px]" key={s.id} style={{flex:s.share, background:s.color,opacity:!selectedSlice || selectedSlice.id === s.id ? 1 : .35}} />)}
               </div>
-              <div className="min-w-0">
+              <div className="mt-3 min-w-0">
+
                 {slices.map(s => (
                   <button type="button" key={s.id} aria-pressed={selectedSlice?.id === s.id} className="nf-legend"
                     onClick={() => setSlice(selectedSlice?.id === s.id ? null : s.id)}>
@@ -212,19 +213,49 @@ export function AnalyticsScreen() {
             </button>}
           </section>
 
+          {category && risk && <section className="flow-summary mt-6">
+            <h3 className="flex items-center gap-2 text-headline font-semibold">
+              <NamedIcon name={category.icon} size={20} className="text-warning" />
+              {risk.remaining < 0 ? tr("{0} · лимит превышен", category.name) : tr("{0} · риск превысить лимит",category.name)}
+            </h3>
+            <p className="mb-4 mt-2 text-subhead text-ink-2">{tr("При таком темпе за месяц выйдет около {0}. Лимит — {1}.",formatMoney(Math.round(risk.projected/10_000)*10_000,{currency:base}),formatMoney(risk.limit,{currency:base}))}</p>
+            <button type="button" className="flow-box w-full text-center text-subhead font-semibold" onClick={() => nav.push("budgets",{focusId:risk.id})}>{tr("Открыть бюджет")} ›</button>
+          </section>}
+          {cash && <div className="mx-5 mb-3 mt-2">
+            <button type="button" className="nf-cash-link" onClick={() => nav.push("plans")}>
+              <span className="min-w-0">
+                <span className="block text-subhead font-medium">{tr("Свободно к")} {formatDate(cash.until)}</span>
+                <span className="block text-caption text-ink-2">{tr("Обычный темп")}</span>
+              </span>
+              <Money value={cash.free} currency={base} privacy
+                tone={!data.settings.hideAmounts && cash.free < 0 ? "negative" : "inherit"}
+                className="!whitespace-normal text-right text-title-3 font-semibold" />
+              <ChevronRight className="text-ink-2" size={16} />
+            </button>
+          </div>}
           {/* Summary */}
           <div className="mt-5 grid grid-cols-2 gap-2 px-4 min-[600px]:grid-cols-3">
             <SummaryTile label={tr("Доходы")} value={stats.income} change={incChange} goodWhenUp currency={base} tone="positive" />
             <SummaryTile label={tr("Расходы")} value={stats.expense} change={expChange} currency={base} />
             <SummaryTile label={tr("Итог")} value={stats.net} currency={base} signed className="col-span-2 flex flex-wrap items-baseline justify-between gap-x-3 min-[600px]:col-span-1 min-[600px]:block" />
           </div>
+          {slices.length > 0 && <div className="flow-summary">
+              <div className="fin-donut">
+                <Donut slices={slices.map(s => ({ id: s.id, value: s.amount, color: s.color }))} selected={selectedSlice?.id ?? null} onSelect={setSlice} animKey={animKey} size={180} thickness={13}>
+                  <div className="max-w-[132px] text-center">
+                    <div className="text-caption text-ink-2">{selectedSlice ? formatPercent(selectedSlice.share) : tr("Потрачено")}</div>
+                    <Money value={selectedSlice ? selectedSlice.amount : stats.expense} currency={base} privacy className="nf-breakdown-total block !whitespace-normal break-words font-semibold" />
+                  </div>
+                </Donut>
+              </div>
+          </div>}
           {partialCompare && (prev.income > 0 || prev.expense > 0) && <div className="mt-2 px-5 text-caption text-ink-3">{tr("Проценты — к тем же дням")}{" "}{PREV_GEN[period]}</div>}
           {skipped > 0 && (
             <button type="button" onClick={() => nav.push("currencies")} className="mt-2 px-5 text-left text-footnote text-warning">
               {pluralN(skipped, ["операция не учтена", "операции не учтены", "операций не учтено"])}{" "}{tr("— нет курса валюты →")}</button>
           )}
 
-          {period === "month" && hab.expenseCount >= 5 && (
+          {!wallet && period === "month" && hab.expenseCount >= 5 && (
             <div className="mt-4 px-4">
               <motion.button
                 type="button"
@@ -239,9 +270,7 @@ export function AnalyticsScreen() {
             </div>
           )}
 
-          <div className="mt-5">
-            <StoryRow />
-          </div>
+          {!wallet && <div className="mt-5"><StoryRow /></div>}
 
           {/* Three short views instead of one endless scroll */}
           <div className="mt-8 px-4" ref={viewsRef}>
@@ -332,7 +361,7 @@ export function AnalyticsScreen() {
           )}
 
           {/* Tips */}
-          {tips.length > 0 && (
+          {!wallet && !offset && tips.length > 0 && (
             <section className="mt-4 px-4">
               <div className="fin-rim fin-quiet fin-chart-surface p-4">
                 <div className="text-headline font-semibold">{tr("Наблюдения")}</div>
@@ -503,7 +532,7 @@ export function AnalyticsScreen() {
             </section>
           )}
 
-          {allocation.length > 1 && (
+          {!wallet && allocation.length > 1 && (
             <section className="mt-4 px-4">
               <div className="fin-rim fin-quiet fin-chart-surface p-4">
                 <div className="flex items-baseline justify-between text-footnote font-medium text-ink-2">
