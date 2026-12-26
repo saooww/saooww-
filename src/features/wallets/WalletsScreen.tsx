@@ -1,3 +1,5 @@
+import { MoneyTitle } from "../../nav/NightTitle";
+import { usePhone } from "../home/nightfall/City";
 import { LogoMark } from "../../ui/Brand";
 import { FinanceKicker } from "../../ui/FinanceOptics";
 import { useMemo, useState } from "react";
@@ -28,6 +30,7 @@ import { OpticalGlyph } from "../../ui/OpticalGlyph";
 import { tr } from "../../i18n/i18n";
 
 export function WalletsScreen() {
+  const mobile = usePhone();
   const wallets = useData((s) => s.wallets);
   const base = useData((s) => s.settings.baseCurrency);
   const hidden = useData((s) => s.settings.hideAmounts);
@@ -44,8 +47,10 @@ export function WalletsScreen() {
         <CardPager wallets={live} base={base} hidden={hidden} />
       )}
 
+      {mobile && <Overview />}
+      {mobile && <MoneyTitle />}
       <TotalBlock />
-      <Overview />
+      {!mobile && <Overview />}
       <Cushion />
 
       {archived.length > 0 && (
@@ -86,13 +91,13 @@ function TotalBlock() {
       <div className="mt-0.5 text-[clamp(31px,10vw,44px)] leading-[1.05]">
         {shown ? <Money value={shown.value} currency={base} variant="hero" privacy className="!whitespace-normal [overflow-wrap:anywhere]" /> : <AnimatedMoney value={nw.total} currency={base} variant="hero" privacy className="!whitespace-normal [overflow-wrap:anywhere]" />}
       </div>
-      <div className={cn("mt-1 text-footnote font-medium tnum", delta >= 0 ? "text-positive" : "text-negative")}>
+      {!data.settings.hideAmounts && <><div className={cn("mt-1 text-footnote font-medium tnum", delta >= 0 ? "text-positive" : "text-negative")}>
         {delta >= 0 ? "+" : "−"}
         {formatMoney(Math.abs(delta), { currency: base })} <span className="font-normal text-ink-3">{shown ? tr("с начала периода") : tr("за 90 дней")}</span>
       </div>
       <div className="fin-chart-surface mt-1">
         <LineChart points={series.map((p) => ({ value: p.value }))} height={71} color="var(--accent-ink)" onScrub={setScrub} formatValue={(v) => formatCompact(v)} ariaLabel={tr("Капитал за 90 дней")} padY={10} />
-      </div>
+      </div></>}
       {nw.missing.length > 0 && (
         <button type="button" onClick={() => nav.push("currencies")} className="mt-1 text-footnote text-warning">{tr("Без учёта")}{" "}{nw.missing.join(", ")}{tr(": задайте курс →")}</button>
       )}
@@ -109,6 +114,7 @@ function CardPager({ wallets, base, hidden }: { wallets: Wallet[]; base: string;
   const balances = useBalances();
   const [ref, width] = useWidth<HTMLDivElement>();
   const [i, setI] = useState(0);
+  const mobile = usePhone();
   const [touched, setTouched] = useState(false);
   const reduce = useReducedMotion();
   const animations = useData((s) => s.settings.animations) && !reduce;
@@ -120,7 +126,7 @@ function CardPager({ wallets, base, hidden }: { wallets: Wallet[]; base: string;
     if (next !== at) { haptic(); setTouched(true); }
     setI(next);
   };
-  const behind = wallets.slice(at + 1, at + 3);
+  const behind = mobile ? [] : wallets.slice(at + 1, at + 3);
 
   return (
     <section className="mt-5">
@@ -148,10 +154,10 @@ function CardPager({ wallets, base, hidden }: { wallets: Wallet[]; base: string;
               data-fin-motion={animations && touched}
               className="absolute inset-x-0 block text-left"
               style={{ top: behind.length * 14, zIndex: 5 }}
-              initial={animations ? { opacity: 0.45, y: -12, scale: 0.96, rotate: -1.5 } : false}
-              animate={{ opacity: 1, y: 0, scale: 1, rotate: 0 }}
-              exit={animations ? { opacity: 0, x: -15 } : { opacity: 1 }}
-              transition={animations ? spring.smooth : { duration: 0 }}
+              initial={animations ? { opacity: 0 } : false}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: animations ? .28 : 0 }}
               drag={wallets.length > 1 ? "x" : false}
               dragConstraints={{ left: 0, right: 0 }}
               dragElastic={animations ? 0.28 : 0}

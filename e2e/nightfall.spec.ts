@@ -115,3 +115,43 @@ test("черновик выплат не скрывает сумму и дату
   await expect(sheet.getByLabel("Сумма выплаты 1")).toHaveValue("15000");
   await expect(save).toBeDisabled();
 });
+
+test("переключатель денег отделён от прокрутки, кнопка создания всегда по центру", async ({page}) => {
+  await page.route(/cbr-xml-daily/, r => r.abort());
+  await page.goto("/");
+  await page.getByRole("button", {name: "Посмотреть на примере"}).click();
+  await page.getByRole("tab", {name: "Деньги", exact: true}).click();
+  const on = page.locator('[data-root-tab][aria-hidden=false]');
+  const area = on.locator(".nf-scroll");
+  await expect(on.locator(".fin-mini-actions")).toBeVisible();
+  for (const width of [320, 375, 402, 430]) {
+    await page.setViewportSize({width, height: 747});
+    await area.evaluate(el => {el.scrollTop = 265;});
+    const rect = await area.boundingBox();
+    const tabs = await on.getByRole("tablist", {name: "Деньги"}).boundingBox();
+    const nav = await page.locator(".nf-nav").boundingBox();
+    const add = await page.locator(".nf-nav .horizon-create").boundingBox();
+    expect(tabs!.y + tabs!.height).toBeLessThanOrEqual(rect!.y + 1);
+    expect(rect!.y + rect!.height).toBeLessThanOrEqual(nav!.y + 1);
+    expect(Math.abs(add!.x + add!.width / 2 - width / 2)).toBeLessThan(1);
+    expect(add!.width).toBeGreaterThanOrEqual(44);
+  }
+  await area.evaluate(el => {el.scrollTop = 0;});
+  await on.locator(".fin-mini-actions").getByRole("button", {name:"Перевод"}).click();
+  await expect(page.getByRole("dialog", {name:"Новая операция"})).toBeVisible();
+});
+
+test("быстрые касания цифр не оставляют подсветку на клавиатуре", async ({page}) => {
+  await page.route(/cbr-xml-daily/, r => r.abort());
+  await page.goto("/");
+  await page.getByRole("button", {name: "Посмотреть на примере"}).click();
+  await page.locator(".nf-head").getByRole("button", {name:"Расход",exact:true}).click();
+  const pad = page.getByRole("group", {name:"Клавиатура суммы"});
+  for (const name of ["5","6","9"]) await pad.getByRole("button", {name,exact:true}).tap();
+  const digits = pad.getByRole("button", {name:/^[0-9]$/});
+  await expect(digits).toHaveCount(10);
+  await expect.poll(() => digits.evaluateAll(keys =>
+    new Set(keys.map(el => getComputedStyle(el).backgroundColor)).size
+  )).toBe(1);
+  expect(await digits.evaluateAll(keys => keys.every(el => !el.style.backgroundColor))).toBe(true);
+});

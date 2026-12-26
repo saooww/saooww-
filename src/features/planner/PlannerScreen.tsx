@@ -39,18 +39,20 @@ export function PlannerScreen() {
   return (
     <div className="absolute inset-0">
       <IntroOnFirstVisit />
-      <Screen title={tr("Дела")} large wide actions={
+      <Screen title={tr("Дела")} large wide pinned={<>
+          <TasksTitle />
+          <div className="nf-switch"><Segmented value={view} onChange={setView} options={VIEWS} /></div>
+        </>} actions={
           <>
             <IconButton icon={Search} label={tr("Поиск")} onClick={() => nav.sheet("search")} />
             <IconButton icon={Plus} label={view === "notes" ? tr("Новая заметка") : tr("Новое дело")} onClick={add} />
           </>
         }>
-        {mobile && <TasksTitle />}
-        <div className={mobile ? "nf-switch" : "px-4 pb-5"}>
+        {!mobile && <div className="px-4 pb-5">
           <Segmented value={view} onChange={setView} options={VIEWS} />
-        </div>
+        </div>}
 
-          <motion.div key={view} initial={animated ? { opacity: 0, y: 14 } : false} animate={{ opacity: 1, y: 0, transition: { duration: animated ? .32 : 0, ease: [0.22, 1, 0.36, 1] } }} className="nf-planner-page pb-16">
+          <motion.div key={view} initial={animated ? { opacity: 0 } : false} animate={{ opacity: 1, transition: { duration: animated ? .32 : 0, ease: [0.22, 1, 0.36, 1] } }} className="nf-planner-page pb-16">
             {view === "today" ? <TodayView /> : view === "week" ? <WeekView /> : view === "lists" ? <ListsView /> : <NotesView />}
           </motion.div>
 

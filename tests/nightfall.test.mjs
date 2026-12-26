@@ -23,3 +23,15 @@ for(let n=-4;n<5;n++){
  }
 }
 console.log('Full circle, inverse motion and 4320 interrupted transitions passed')
+
+const tour=flight(0,4,0,true)
+check(tour.sample(0),[0,0]);check(tour.sample(tour.duration),[4,0])
+for(let n=1;n<600;n++){
+  const t=tour.duration*n/600
+  const [p,speed]=tour.sample(t)
+  assert.ok(speed>0&&p>0&&p<4)
+  const [before]=tour.sample(t-1e-5),[after]=tour.sample(t+1e-5)
+  assert.ok(Math.abs((after-before)/2e-5-speed)<1e-5)
+  check(flight(p,0,speed).sample(0),[p,speed])
+}
+console.log("Continuous orbit and retargeting passed")

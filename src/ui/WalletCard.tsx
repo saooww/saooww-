@@ -259,7 +259,7 @@ export const WalletCard = memo(function WalletCard({
         ].join(", ")
       }}
     >
-      <div className="signature-card" data-material={material.id} data-light={!!material.light} data-compact={stacked || final.int.length > 8}>
+      <div className="signature-card" data-pattern={material.pattern ?? "sail"} data-material={material.id} data-light={!!material.light} data-compact={stacked || final.int.length > 8}>
         {(material.pattern ?? "sail") === "sail" && <Engraving metal />}
         <Insignia silver={!material.light && material.id !== "obsidian" && material.id !== "graphite"} />
       </div>

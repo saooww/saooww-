@@ -6,9 +6,9 @@ import { flight } from "./scene.mjs";
 import { mountRenderer, type Draw } from "./render";
 
 function camera(host: HTMLElement, motion: boolean, initial: number, done: () => void) {
-  let at = initial, goal = initial, speed = 0, target = initial;
+  let at = initial, speed = 0, target = initial;
   let previous = 0, time = 0, start = 0, raf = 0, slow = 0;
-  let disposed = false, active = false, visible = false, live = false, legs = 0;
+  let disposed = false, active = false, visible = false, live = false, touring = false;
   let draw: Draw | undefined;
   let path: ReturnType<typeof flight> | undefined;
 
@@ -23,9 +23,8 @@ function camera(host: HTMLElement, motion: boolean, initial: number, done: () =>
     repaint();
   }
   function move(to: number) {
-    goal = to;
     start = time;
-    path = flight(at, to, speed);
+    path = flight(at, to, speed, touring);
     repaint();
   }
   function frame(t: number) {
@@ -44,8 +43,8 @@ function camera(host: HTMLElement, motion: boolean, initial: number, done: () =>
       [at, speed] = path.sample(time - start);
       if (time - start >= path.duration) {
         path = undefined;
-        if (legs && --legs) move(goal + 1);
-        else done();
+        touring = false;
+        done();
       }
     }
     draw(at, time, speed);
@@ -64,12 +63,12 @@ function camera(host: HTMLElement, motion: boolean, initial: number, done: () =>
     active(value: boolean) { active = value; resume(); },
     choose(next: number, direction = 0) {
       target = next;
-      legs = 0;
+      touring = false;
       done();
       // Retarget from the last displayed position, even on an interrupted swipe.
       const distance = ((next - at) % 4 + 4) % 4;
       if (!motion || !draw) {
-        at = goal = next;
+        at = next;
         path = undefined;
         speed = 0;
         repaint();
@@ -79,10 +78,10 @@ function camera(host: HTMLElement, motion: boolean, initial: number, done: () =>
       }
     },
     tour() {
-      if (legs) { this.choose(target); return; }
+      if (touring) { this.choose(target); return; }
       // A tour never selects a different account or changes transaction defaults.
-      legs = 4;
-      move(at + 1 + (target - at - Math.round((target - at) / 4) * 4));
+      touring = true;
+      move(at + 4 + (target - at - Math.round((target - at) / 4) * 4));
     },
     dispose() {
       disposed = true;
@@ -138,7 +137,7 @@ export function City({ shared }: { shared?: MutableRefObject<ReturnType<typeof c
   const index = useUI(s => s.homeCardIndex);
   const section = !shared || tab === "home" ? "home" : MONEY_TABS.includes(tab) ? "money" : tab;
   const account = 4 * Math.max(0, Math.min(index, cards.length - 1)) / Math.max(1, cards.length);
-  const angle = section === "home" ? account : section === "money" ? 0.18 : section === "planner" ? -0.32 : 0.45;
+  const angle = account;
   const initial = useRef(angle);
   const [inFrame, setInFrame] = useState(true);
   useEffect(() => {
@@ -165,7 +164,7 @@ export function City({ shared }: { shared?: MutableRefObject<ReturnType<typeof c
     return () => main.removeEventListener("scroll", sync, true);
   }, [shared, tab, depth]);
   useEffect(() => {
-    control.current?.active((shared || tab === "home") && depth === 1 && !covered && inFrame);
+    control.current?.active(tab === "home" && depth === 1 && !covered && inFrame);
   }, [motion, tab, depth, covered, inFrame, control, shared]);
   useEffect(() => {
     const direction = Math.sign(angle - initial.current);

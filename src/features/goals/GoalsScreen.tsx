@@ -9,6 +9,7 @@ import { haptic } from "../../lib/haptics";
 import type { Goal } from "../../store/types";
 import { TaskCheck } from "../planner/TaskRow";
 import { GoalPaceChart } from "./GoalPace";
+import { goalPercent, travelGoal } from "./presentation";
 import { formatMoney } from "../../lib/money";
 import { useAppData, useBalances, useEnvelopes, useToday } from "../../store/hooks";
 import { useData } from "../../store/store";
@@ -111,7 +112,7 @@ export function GoalsScreen() {
                       <span className="block truncate text-callout font-medium">{g.name}</span>
                       <span className="block truncate text-caption text-ink-2">{info.done ? tr("Цель достигнута") : data.settings.hideAmounts ? "" : info.monthly ? tr("{0} в месяц", formatMoney(info.monthly, { currency: g.currency })) : tr("Без срока")}</span>
                     </span>
-                    <span className="num text-callout font-semibold">{Math.floor(info.progress * 100)}%</span>
+                    <span className="num text-callout font-semibold">{goalPercent(info.progress)}</span>
                   </button>
                 ))}
               </div>
@@ -135,7 +136,7 @@ function GoalPage({ g, info, status }: { g: Goal; info: GoalInfo; status: GoalSt
   const p = info.progress;
   const color = info.done ? "var(--positive)" : g.color ?? "var(--saving)";
   return (
-    <div className="nf-goal on-dark mx-4 p-5">
+    <div className="nf-goal on-dark mx-4 p-5" data-travel={travelGoal(g) || undefined}>
       <button type="button" onClick={() => nav.push("goal", { id: g.id })} aria-label={tr("Открыть цель «{0}»", g.name)} className="relative block w-full text-left active:opacity-90">
         <span className="flex items-center gap-1.5 pr-[18%] text-title-3 font-semibold [overflow-wrap:anywhere]">
           {g.name}
@@ -147,7 +148,7 @@ function GoalPage({ g, info, status }: { g: Goal; info: GoalInfo; status: GoalSt
         <Money value={info.saved} currency={g.currency} privacy variant="hero" className="mt-6 block !whitespace-normal text-[clamp(24px,8vw,36px)] leading-tight [overflow-wrap:anywhere]" />
         <span className="mt-1 flex flex-wrap items-baseline justify-between gap-2 text-subhead">
           <span className="text-ink-2">{tr("из")} <Money value={g.target} currency={g.currency} privacy /></span>
-          <strong className="num">{Math.floor(p * 100)}%</strong>
+          <strong className="num">{goalPercent(p)}</strong>
         </span>
         <span className="mt-3 block h-1.5 overflow-hidden rounded-full bg-white/15">
           <motion.span className="block h-full origin-left rounded-full" style={{ background: color }} initial={animated ? { scaleX: 0 } : false} animate={{ scaleX: Math.min(1, Math.max(0, p)) }} transition={{ duration: animated ? 0.62 : 0 }} />

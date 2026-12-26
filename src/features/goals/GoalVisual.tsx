@@ -6,6 +6,7 @@ import { formatDate, pluralN } from "../../lib/dates";
 import type { GoalInfo } from "../../lib/finance";
 import type { GoalStatus } from "../../lib/goals";
 import { goalStatusText } from "../../lib/goals";
+import { goalPercent } from "./presentation";
 import { formatMoney } from "../../lib/money";
 import { ProgressBar } from "../../ui/primitives";
 import { haptic } from "../../lib/haptics";
@@ -54,7 +55,7 @@ export function GoalVisual({ goal, info, status, onOpen, big, delay = 0 }: { goa
       </div>
       <div className="horizon-goal-progress relative mt-2.5 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <span className={cn("num-display leading-none", big ? "text-[54px]" : "text-[40px]")}>
-          {info.done ? <Check size={big ? 44 : 34} strokeWidth={2.4} /> : `${Math.floor(info.progress * 100)}%`}
+          {info.done ? <Check size={big ? 44 : 34} strokeWidth={2.4} /> : goalPercent(info.progress)}
         </span>
         <span className="min-w-0 text-right text-footnote text-ink-2">
           <Money value={info.saved} currency={goal.currency} privacy className="font-semibold text-ink" /> {tr("из")} <Money value={goal.target} currency={goal.currency} />

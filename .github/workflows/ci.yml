@@ -63,7 +63,7 @@ jobs:
           retention-days: 7
 
   preview:
-    if: github.event_name == 'pull_request' && github.head_ref == 'codex/nightfall-continuity'
+    if: github.event_name == 'pull_request' && github.head_ref == 'codex/nightfall-crown'
     runs-on: ubuntu-latest
     timeout-minutes: 8
     permissions:

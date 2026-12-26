@@ -1,3 +1,4 @@
+import { goalPercent } from "../goals/presentation";
 import { useMemo, useState } from "react";
 import { ListChecks, ReceiptText, Search, SlidersHorizontal, Sparkles, Target, type LucideIcon } from "../../ui/glyphs";
 import { formatDate } from "../../lib/dates";
@@ -163,8 +164,7 @@ function PrimaryGoal() {
             <div className="target-percent text-right">
               <Insignia />
               <div className="text-title-3 font-semibold tracking-[-0.03em] tnum">
-                {Math.floor(info.progress * 100)}
-                <span className="text-footnote font-medium text-ink-2">%</span>
+                {goalPercent(info.progress)}
               </div>
             </div>
           </div>
