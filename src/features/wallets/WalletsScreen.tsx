@@ -2,7 +2,7 @@ import { MoneyTitle } from "../../nav/NightTitle";
 import { usePhone } from "../home/nightfall/City";
 import { LogoMark } from "../../ui/Brand";
 import { FinanceKicker } from "../../ui/FinanceOptics";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type CSSProperties } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Archive, ChevronDown, LifeBuoy, Plus, WalletCards } from "../../ui/glyphs";
 import { cn } from "../../lib/cn";
@@ -129,7 +129,7 @@ function CardPager({ wallets, base, hidden }: { wallets: Wallet[]; base: string;
   const behind = mobile ? [] : wallets.slice(at + 1, at + 3);
 
   return (
-    <section className="mt-5">
+    <section className="nf-card-pager mt-5">
       <div ref={ref} className="relative mx-5 lg:mx-auto lg:max-w-[520px]" style={{ height: cardH ? cardH + behind.length * 14 : undefined }}>
         {width > 0 &&
           behind
@@ -236,7 +236,9 @@ function Overview() {
           <Row
             key={w.id}
             leading={
-              <span className="flex h-[27px] w-[42px] shrink-0 items-center justify-end rounded-[6px] pr-1.5" style={{ background: materialFor(w).background }}>
+              <span className="nf-wallet-thumb flex h-[27px] w-[42px] shrink-0 items-center justify-end rounded-[6px] pr-1.5"
+                data-material={materialFor(w).id} data-pattern={materialFor(w).pattern ?? "sail"}
+                style={{ "--thumb-material": materialFor(w).background } as CSSProperties}>
                 <LogoMark size={15} color={materialFor(w).ink} />
               </span>
             }

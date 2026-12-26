@@ -103,7 +103,7 @@ export function BalanceHero({ actions, children }: { actions: (id?: string) => R
           </div>
           {card ? (
             <button type="button" aria-label={tr("Подробнее")} onClick={() => open(card)}
-              className="nf-balance block min-h-11 text-left" style={{ fontSize: "clamp(20px, " + Math.min(11.25, 115 / digits) + "cqw, 54px)" }}>
+              className="nf-balance block min-h-11 text-left" style={{ fontSize: "clamp(20px, " + Math.min(10.3, 104 / digits) + "cqw, 54px)" }}>
               <motion.span className="block" key={card.key} initial={animateCard ? { opacity: 0.6 } : false} animate={{ opacity: 1 }} transition={{ duration: animateCard ? .26 : 0 }}>
                 <Money value={card.amount} currency={card.currency} variant="hero" privacy className="block !whitespace-normal [overflow-wrap:anywhere]" />
               </motion.span>
@@ -117,7 +117,7 @@ export function BalanceHero({ actions, children }: { actions: (id?: string) => R
                 <span className={cn("font-semibold", change.delta > 0 ? "text-[#88f6cb]" : "text-[#ffabb0]")}>
                   {change.delta > 0 ? "↗ +" : "↘ −"}{formatMoney(Math.abs(change.delta), { currency: card.currency })}
                   {change.pct !== null ? " · " + formatPercent(Math.abs(change.pct), Math.abs(change.pct) < 0.1 ? 1 : 0) : ""}
-                </span>{" "}{tr("за этот месяц")}
+                </span>{" "}<span className="inline-block">{tr("за этот месяц")}</span>
               </div>
             ) : null}
             {card?.footnote && <span>{card.footnote}</span>}

@@ -82,7 +82,7 @@ body {
 }
 .nf-name, .nf-selection, .nf-caption { max-width: 64%; }
 .nf-name { color:#d5deeb; }
-.nf-caption { line-height:1.45; color:#e4e9f2; overflow-wrap:anywhere; }
+.nf-caption { text-wrap:balance; line-height:1.45; color:#e4e9f2; overflow-wrap:anywhere; }
 .nf-balance { line-height:1.08; max-width:74%; }
 .nf-balance span span { opacity:.9; }
 .nf-dots { margin: 3px 0 0 -12px; max-width: 72%; }
@@ -103,14 +103,18 @@ body {
 .nf-daily .horizon-caption { display:flex; font-size:calc(15px * var(--text-scale)); font-weight:600; color:var(--ink); }
 .nf-daily .horizon-value { font-size:clamp(29px,8.2vw,36px); letter-spacing:-.04em; }
 .nf-daily .num { font-variant-numeric:tabular-nums; }
-.nf-summary .nf-forecast { display:grid; align-items:center; grid-template-columns: minmax(0,1fr) min(31%,180px); }
+.nf-summary .nf-forecast {
+  display:grid; align-items:center; grid-template-columns:minmax(0,1fr) min(31%,180px);
+  margin:13px 0 4px; padding:14px 15px; border:0; border-radius:18px;
+  background:var(--hz-surface,var(--surface)); box-shadow:inset 0 0 0 1px var(--line);
+}
+.nf-summary .nf-daily:has(+ .nf-forecast) {border:0; padding-bottom:6px;}
 .nf-forecast .horizon-value { font-size:clamp(20px,5.9vw,28px); grid-column:1; margin-bottom:0; }
 .nf-forecast .text-warning { grid-column:1 / -1; }
 .nf-forecast .nf-chart { grid-column:2; grid-row:1 / 3; width:100%; height:40px; }
 .nf-recent > section > .panel { background:transparent; box-shadow:none; }
 /* The action has its own hit target in the centre of the four-tab rail. */
 .nf-dock {
-  bottom:0!important;
   background:color-mix(in srgb,var(--bg) 88%,transparent);
   -webkit-backdrop-filter:blur(19px); backdrop-filter:blur(19px);
   box-shadow:inset 0 1px var(--line); padding-bottom:var(--safe-bottom);
@@ -171,10 +175,6 @@ body {
 [data-root-tab=more] .nf-section-name {font-size:calc(16px * var(--text-scale));}
 .nf-fixed {display:flex;flex-direction:column;padding-bottom:var(--tabbar-space);}
 .nf-pinned {flex:none;position:relative;isolation:isolate;}
-.nf-fixed > .nf-scroll {
-  position:relative; inset:auto!important; min-height:0; flex:1 1 0;
-  scroll-padding:12px 0 24px;
-}
 .nf-switch {
   position:relative; padding:0 4%; box-shadow:inset 0 -1px var(--line); margin-bottom:10px;
 }
@@ -194,10 +194,15 @@ body {
     var(--nf-rooms) 50% 50% / 100% 305% no-repeat;
 }
 [data-root-tab=more] .nf-banner::before {
-  background:linear-gradient(90deg,#060910d9,transparent 85%),linear-gradient(#05091266,transparent 42%,var(--bg)),
-    var(--nf-rooms) 50% 100% / 100% 305% no-repeat;
+  /* Place the architectural crest below the toolbar, even with a tall safe area.
+     The content-box clips the upper rows of the photo atlas. */
+  padding-top:calc(var(--safe-top) + 47px);
+  background:linear-gradient(90deg,#060910d9,transparent 85%),
+    linear-gradient(var(--hz-night) calc(var(--safe-top) + 47px),transparent calc(var(--safe-top) + 78px),transparent 65%,var(--bg)),
+    var(--nf-rooms) 50% 100% / 100% 305% no-repeat content-box, var(--hz-night);
+  mask-image:linear-gradient(black 74%,transparent);
 }
-[data-theme=light] [data-root-tab=more] .nf-banner::before,
+[data-theme=light] [data-root-tab=more] .nf-banner::before {mask-image:linear-gradient(black 83%,transparent);}
 [data-theme=light] [data-root-tab=planner] .nf-pinned::before {
   background-color:var(--hz-night);background-image:linear-gradient(90deg,#050912cc,transparent),linear-gradient(#05091266,transparent 55%,#050912a3 72%,var(--bg) 100%),var(--nf-rooms);
 }
@@ -227,11 +232,11 @@ body {
   [data-theme=dark] .app-main::before {
     content:""; position:absolute; pointer-events:none; inset:20% -8% -10%;
     background:linear-gradient(170deg,transparent 15%,#07091540 71%,#040710ad), var(--hz-sky) 70% 73% / cover;
-    filter:blur(29px) saturate(2.4); opacity:.28; transform:rotate(180deg);
+    filter:blur(29px) saturate(2.2); opacity:.19; transform:rotate(180deg);
   }
   .nf-scroll { bottom:var(--tabbar-space)!important; scroll-padding:calc(var(--safe-top) + 108px) 0 24px; }
   .nf-root > .nf-scroll {padding-bottom:36px!important;}
-  .nf-fixed > .nf-scroll {bottom:auto!important;scroll-padding-top:12px;}
+  .nf-fixed > .nf-scroll {position:relative;inset:auto!important;min-height:0;flex:1 1 0;scroll-padding-top:12px;}
   .nf-root:not(.nf-fixed) .blur-bar {background:var(--hz-night)!important;}
   .nf-root .af-life-deck {display:flex;flex-direction:column;gap:0;padding-inline:5%;}
   body .nf-root .af-life .af-life-module {
@@ -257,6 +262,7 @@ body {
     background:linear-gradient(90deg,#060911d6,transparent),linear-gradient(transparent,#030815d9),var(--nf-travel) center/cover;
     color:white;--ink:white;--ink-2:#e7e5ef;
   }
+  .nf-root .nf-card-pager {margin-top:7px;}
   .nf-root .fin-mini-actions button {flex-direction:row; min-height:50px; border-radius:15px;}
   .nf-root .fin-mini-actions svg {width:16px;height:16px;}
   .nf-root .fin-mini-actions button span {font-size:calc(12px * var(--text-scale));}
@@ -287,6 +293,7 @@ body {
   }
   [data-motion=on] .app-main > [data-root-tab][aria-hidden=false],
   [data-motion=on] .nf-stage[data-scene=home] {animation:nf-open .34s var(--hz-curve);}
+  [data-motion=on] .app-main[data-switch-money] > [data-money-layer][aria-hidden=true] {transition:none;}
   [data-motion=on] [data-switch-money] [data-money-layer][aria-hidden=false] {animation:none;}
   [data-motion=on] [data-switch-money] [data-money-layer][aria-hidden=false] .nf-content {animation:nf-open .29s var(--hz-curve);}
   [data-motion=on] [data-switch-money] [data-money-layer][aria-hidden=false] .fin-pill {animation:nf-track .33s var(--hz-curve);}
@@ -360,11 +367,18 @@ body .nf-entry .optics-control {background:transparent;box-shadow:none;border-bl
   background:linear-gradient(90deg,#090e1ac2,transparent),linear-gradient(transparent,#090c15 60%),
     var(--nf-travel) top right/100% auto no-repeat,#090c15!important;
 }
-.signature-card[data-material=obsidian][data-pattern=sail] {
+.signature-card[data-material=obsidian][data-pattern=sail],
+.nf-wallet-thumb[data-material=obsidian][data-pattern=sail] {
   background:linear-gradient(90deg,#03060d80,transparent),var(--nf-rooms) right top/auto 303% no-repeat,#080b12;
 }
-.signature-card[data-material=obsidian][data-pattern=sail] .ardessa-engraving {display:none;}
-.signature-card[data-material=obsidian][data-pattern=sail] .ardessa-insignia {height:29%;top:58%;right:7%;}
+.signature-card[data-material=ardessa][data-pattern=sail],
+.nf-wallet-thumb[data-material=ardessa][data-pattern=sail] {
+  background:linear-gradient(105deg,#9c0619ea,#65001264 50%,#19000422),linear-gradient(transparent 62%,#21040ba6),
+    var(--nf-rooms) 93% top/auto 303% no-repeat,#29040a;
+}
+.signature-card:is([data-material=obsidian],[data-material=ardessa])[data-pattern=sail] .ardessa-engraving {display:none;}
+.signature-card:is([data-material=obsidian],[data-material=ardessa])[data-pattern=sail] .ardessa-insignia {height:23%;top:67%;right:6%;}
+.nf-wallet-thumb {background:var(--thumb-material);box-shadow:inset 0 0 0 1px #ffffff18;}
 .nf-scenario, .nf-settings-links {display:flex; margin-top:14px; gap:4px;}
 .nf-scenario {background:#070b14ad; padding:3px; border-radius:15px;}
 .nf-scenario button, .nf-settings-links button {

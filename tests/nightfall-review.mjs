@@ -93,6 +93,13 @@ try {
     }
     await back(); await hold(550);
   }
+  await click("Оформление");
+  await click("Светлый");
+  await back(); await hold(900);
+  await on.locator(".nf-scroll").first().evaluate(node => { node.scrollTop = 0; });
+  await shot("15-light-profile");
+  await tab("Деньги"); await hold(450); await tab("Счета"); await shot("15-light-wallets");
+  await tab("Дела"); await shot("15-light-planner");
 } finally {
   await context.close();
   await browser.close();

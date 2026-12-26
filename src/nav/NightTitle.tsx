@@ -33,7 +33,7 @@ export function MoneyTitle() {
     <button className="inline-flex min-h-11 items-center gap-3 text-callout font-semibold" type="button"
       aria-label={hideAmounts ? tr("Показать баланс") : tr("Скрыть баланс")}
       onClick={() => useData.getState().updateSettings({ hideAmounts: !hideAmounts })}>
-      {tr("Все счета")}{hideAmounts ? <EyeOff size={19} /> : <Eye size={19} />}
+      {tr("Баланс")}{hideAmounts ? <EyeOff size={19} /> : <Eye size={19} />}
     </button>
     <Money value={total} currency={currency} privacy className="text-headline !whitespace-normal [overflow-wrap:anywhere]" />
     <div className="col-span-full pb-2 text-footnote text-ink-2">

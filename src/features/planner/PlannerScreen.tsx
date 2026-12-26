@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { motion } from "framer-motion";
 import { Plus, Search } from "../../ui/glyphs";
 import { useData } from "../../store/store";
@@ -29,6 +29,10 @@ export function PlannerScreen() {
   const animated = useOpticalMotion();
   const view = useUI((s) => s.plannerView);
   const setView = useUI((s) => s.setPlannerView);
+  const scroll = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (mobile && scroll.current) scroll.current.scrollTop = 0;
+  }, [mobile, view]);
   const today = useToday();
 
   const add = () => {
@@ -39,7 +43,7 @@ export function PlannerScreen() {
   return (
     <div className="absolute inset-0">
       <IntroOnFirstVisit />
-      <Screen title={tr("Дела")} large wide pinned={<>
+      <Screen title={tr("Дела")} large wide scrollRef={scroll} pinned={<>
           <TasksTitle />
           <div className="nf-switch"><Segmented value={view} onChange={setView} options={VIEWS} /></div>
         </>} actions={
