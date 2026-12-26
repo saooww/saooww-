@@ -66,17 +66,13 @@ try {
   await page.evaluate(async () => {
     // Software WebGL2 is intentional here. Never let a cached fallback frame
     // become the source for the next bake.
-    const get = HTMLCanvasElement.prototype.getContext;
-    HTMLCanvasElement.prototype.getContext = function(type, opts) {
-      return get.call(this, type, type === "webgl2" ? { ...opts, failIfMajorPerformanceCaveat: false } : opts);
-    };
     const host = document.createElement("div");
     document.body.appendChild(host);
     const draw = await new Promise((ok, fail) => {
       renderer.mountRenderer(host, true, (fn, live) => {
         if (live) ok(fn);
         else fail(Error("WebGL2 initialization failed. Check shaders and textures."));
-      }, () => {});
+      }, () => {}, { bake: true });
     });
     const scene = host.querySelector("canvas");
     const gl = scene.getContext("webgl2");

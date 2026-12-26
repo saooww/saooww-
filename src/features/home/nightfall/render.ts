@@ -111,11 +111,20 @@ function cached(canvas: HTMLCanvasElement, repaint: () => void): Draw {
   };
 }
 
-export function mountRenderer(host: HTMLElement, motion: boolean, start: (draw: Draw, live: boolean) => void, repaint: () => void) {
+// Some browsers offer a CPU rasterizer even when failIfMajorPerformanceCaveat
+// is set. Use the same camera and baked views there, before compiling shaders.
+function softwareOnly(gl: WebGL2RenderingContext) {
+  const info = gl.getExtension("WEBGL_debug_renderer_info");
+  return /swiftshader|llvmpipe|softpipe|software rasterizer|microsoft basic render driver/i
+    .test(gl.getParameter(info?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER));
+}
+
+export function mountRenderer(host: HTMLElement, motion: boolean, start: (draw: Draw, live: boolean) => void,
+  repaint: () => void, { bake = false } = {}) {
   const canvas = document.createElement("canvas");
   let disposed = false;
   let alternate = false;
-  const gl = motion ? canvas.getContext("webgl2", { alpha: false, antialias: true, failIfMajorPerformanceCaveat: true, powerPreference: "low-power" }) : null;
+  const gl = motion ? canvas.getContext("webgl2", { alpha: false, antialias: true, failIfMajorPerformanceCaveat: !bake, powerPreference: "low-power" }) : null;
   function fallback() {
     if (disposed || alternate) return;
     alternate = true;
@@ -125,7 +134,7 @@ export function mountRenderer(host: HTMLElement, motion: boolean, start: (draw: 
     host.dataset.mode = "frames";
     start(cached(flat, repaint), false);
   }
-  if (gl) {
+  if (gl && (bake || !softwareOnly(gl))) {
     canvas.addEventListener("webglcontextlost", fallback);
     Promise.all([storm, insignia, atrium, offices].map(async (url) => {
       const img = new Image();
@@ -142,11 +151,14 @@ export function mountRenderer(host: HTMLElement, motion: boolean, start: (draw: 
       host.dataset.mode = "webgl";
       start(draw, true);
     }).catch(fallback);
-  } else fallback();
+  } else {
+    gl?.getExtension("WEBGL_lose_context")?.loseContext();
+    fallback();
+  }
   return () => {
     disposed = true;
     canvas.removeEventListener("webglcontextlost", fallback);
-    gl?.getExtension("WEBGL_lose_context")?.loseContext();
+    if (gl && !gl.isContextLost()) gl.getExtension("WEBGL_lose_context")?.loseContext();
     host.replaceChildren();
   };
 }
