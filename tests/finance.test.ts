@@ -510,6 +510,26 @@ test("прогнозы на разных экранах берут одинак�
   assert.equal(f.obligations, c.obligations);
 });
 
+test("аналитика и планы показывают остаток без сбережений на границе февраля", () => {
+  const d = data();
+  d.wallets.push(W("vault", "RUB", 80_000_01, "savings"), W("broker", "RUB", 35_000_06, "investment"));
+  st().replaceAll(d);
+  plan({ amount: 25_001_24, date: "2028-02-29" });
+  st().addPlan({ kind: "expense", title: "Билет", amount: 7_808_15, date: "2028-02-29", walletId: "card" });
+  st().addPlan({ kind: "expense", title: "Март", amount: 15_000_00, date: "2028-03-01", walletId: "card" });
+  const e = buildLedger(data()).entries;
+  for (const day of ["2028-02-01", "2028-02-28", "2028-02-29"]) {
+    const cash = freeCash(data(), bal(), e, day);
+    const all = capitalForecast(data(), bal(), e, day);
+    assert.equal(cash.until, "2028-02-29");
+    assert.equal(cash.income, 25_001_24);
+    assert.equal(cash.obligations, 7_808_15);
+    assert.equal(cash.free, cash.available + cash.income - cash.obligations - cash.everyday);
+    assert.equal(cash.free, all.cashPath[all.cashPath.length - 1].value);
+    assert.equal(cash.free + 115_000_07, all.end);
+  }
+});
+
 test("ожидаемый доход на сегодня или просроченный учитывается одинаково во всех прогнозах", () => {
   plan({ amount: 40_000_00, date: T0 });
   const e = buildLedger(data()).entries;

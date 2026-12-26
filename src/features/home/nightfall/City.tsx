@@ -198,15 +198,33 @@ export function TourButton() {
   const dialog = useRef<HTMLDialogElement>(null);
   const slot = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
+  const homeFit = useRef("");
   const [leaving, setLeaving] = useState(false);
   const shown = motion && (tour || leaving);
   useLayoutEffect(() => {
     if (tour) { setLeaving(true); return; }
     const modal = dialog.current;
     if (!leaving || !modal || !motion || !modal.animate) { setLeaving(false); return; }
-    const exit = modal.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 330, easing: "ease-in-out", fill: "forwards" });
+    const film = slot.current?.firstElementChild;
+    const bar = modal.querySelector(".nf-cinema-bar");
+    const timing = { duration: 560, easing: "cubic-bezier(.36,.02,.16,1)", fill: "forwards" } as const;
+    // Do not dissolve two different views of the sign into each other.
+    // Even an early cancel starts from the exact current transition frame.
+    const shrink = film && homeFit.current ? film.animate(
+      [{ transform: getComputedStyle(film).transform }, { transform: homeFit.current }], timing
+    ) : null;
+    const chrome = bar?.animate([{opacity: 1}, {opacity: 0}], { duration: 160, fill: "forwards" });
+    const exit = modal.animate([
+      { backgroundColor: getComputedStyle(modal).backgroundColor, opacity: 1 },
+      { backgroundColor: "transparent", opacity: shrink ? 1 : 0 }
+    ], timing);
     exit.onfinish = () => setLeaving(false);
-    return () => { exit.onfinish = null; exit.cancel(); };
+    return () => {
+      exit.onfinish = null;
+      exit.cancel();
+      chrome?.cancel();
+      shrink?.cancel();
+    };
   }, [tour, leaving, motion]);
   useLayoutEffect(() => {
     const modal = dialog.current;
@@ -216,6 +234,7 @@ export function TourButton() {
     const restoreFocus = button.current;
     const frame = modal.closest(".app-main")?.querySelector(".nf-view .nf-film");
     const start = frame?.getBoundingClientRect();
+    homeFit.current = "";
     modal.showModal();
     const restore = camera.present(screen);
     const film = screen.firstElementChild as HTMLElement;
@@ -223,7 +242,8 @@ export function TourButton() {
     if (start?.width && end.width && film.animate) {
       // Match the exact lens position in the header on the first frame.
       const offset = "translate3d(" + (start.left - end.left) + "px," + (start.top - end.top) + "px,0)";
-      film.animate([{ transform: offset + " scale(" + start.width / end.width + ")" }, { transform: "none" }],
+      homeFit.current = offset + " scale(" + start.width / end.width + ")";
+      film.animate([{ transform: homeFit.current }, { transform: "none" }],
         { duration: 720, easing: "cubic-bezier(.22,.82,.22,1)" });
     }
     return () => {
@@ -244,7 +264,7 @@ export function TourButton() {
           </svg>360°
         </span>
       </button>
-      <dialog ref={dialog} className="nf-cinema" aria-label="Ardessa Industries"
+      <dialog ref={dialog} className="nf-cinema" data-returning={shown && !tour || undefined} aria-label="Ardessa Industries"
         onCancel={e => { e.preventDefault(); if (tour) toggle(); }}>
         <div ref={slot} className="nf-projection" aria-hidden="true" />
         <div className="nf-cinema-bar">

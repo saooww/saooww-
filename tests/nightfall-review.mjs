@@ -109,6 +109,13 @@ try {
   await tab("Деньги"); await hold(450); await tab("Счета"); await shot("15-light-wallets");
   await tab("Аналитика"); await shot("15-light-analytics");
   await tab("Дела"); await shot("15-light-planner");
+  await tab("Профиль"); await hold(600);
+  await click("Оформление");
+  await on.getByRole("tab",{name:"Огромный",exact:true}).click();
+  await back(); await hold(550);
+  await page.setViewportSize({width:375,height:812});
+  await tab("Главная"); await shot("16-xl-home");
+  await tab("Деньги"); await hold(450); await tab("Аналитика"); await shot("16-xl-analytics");
 } finally {
   await context.close();
   await browser.close();

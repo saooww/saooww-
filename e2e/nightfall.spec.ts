@@ -84,7 +84,8 @@ test("единая сцена, переход от категории к сум�
   await first.click();
   const drill = on.locator(".nf-drill");
   const name = await drill.locator("span").first().innerText();
-  const total = await first.locator(".num").first().innerText();
+  const total = await first.locator(".num").innerText();
+  expect(total).toContain("₽");
   await drill.click();
   await expect(on.locator(".fin-filter-lane")).toContainText(name);
   await expect(on.locator(".fin-filter-lane").locator("..")).toContainText(total);

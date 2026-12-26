@@ -200,7 +200,7 @@ export function AnalyticsScreen() {
                     onClick={() => setSlice(selectedSlice?.id === s.id ? null : s.id)}>
                     <span className="h-2.5 w-2.5 rounded-full" style={{ background: s.color }} />
                     <span className="min-w-0 break-words text-subhead">{s.name}</span>
-                    <span className="num text-caption text-ink-2">{formatPercent(s.share)}</span>
+                    <span className="tabular-nums text-caption text-ink-2">{formatPercent(s.share)}</span>
                     <Money value={s.amount} currency={base} privacy className="min-w-0 !whitespace-normal break-words text-right text-subhead font-semibold" />
                   </button>
                 ))}

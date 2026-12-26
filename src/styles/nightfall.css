@@ -57,6 +57,9 @@ body {
   color:#fff;--ink:white;background:#040810;touch-action:none;
 }
 .nf-cinema::backdrop {background:transparent;}
+.app-main:has(.nf-cinema[open]) .nf-view {background-image:none;}
+.nf-cinema[data-returning] .nf-projection::after,
+.nf-cinema[data-returning] .nf-projection::before {opacity:0;transition:opacity .16s ease;}
 .nf-projection {position:absolute;inset:0;pointer-events:none;overflow:hidden;}
 .nf-projection .nf-film {
   position:absolute;top:50%;left:50%;width:min(185vw,100dvh);height:min(185vw,100dvh);
