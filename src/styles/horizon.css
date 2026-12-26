@@ -113,7 +113,7 @@ body .home-bento-blocks h2.section-label { font-size: calc(19px * var(--text-sca
   .home-bento-blocks > .mt-8 { margin-top: 21px; }
 }
 @media (max-width: 1023px) {
-  .desk-col:has(.horizon-tools) { --ink: #fff; --ink-2: #e6e5ea; --surface: #242328; }
+  [data-root-tab=home] .desk-col:has(.horizon-tools) { --ink: #fff; --ink-2: #e6e5ea; --surface: #242328; }
   .blur-bar:has(+ .desk-col .horizon-tools) { background: var(--hz-night) !important; }
 }
 @media (min-width:1024px) {
@@ -221,16 +221,7 @@ body .horizon-pad button { min-height: 44px; border-radius: 18px; }
 body .horizon-pad button.text-ink { background-color: var(--surface); }
 body .horizon-pad button:active { background-color: var(--key-press); }
 body .optics-composer .optics-save { border-radius: 26px; }
-@keyframes horizon-rise {
-  from { opacity: 0; translate: 0 9px; }
-  to { opacity: 1; translate: 0 0; }
-}
 @media (prefers-reduced-motion: no-preference) {
-  body[data-motion="on"] .app-canvas > [aria-hidden="false"] :is(.horizon-actions,.horizon-summary,.fin-rim,.af-life-pass,.af-life-folio,.af-life-module),
-  body[data-motion="on"] .optics-composer .horizon-pad {
-    animation: horizon-rise .38s var(--hz-curve) backwards;
-  }
-  body[data-motion="on"] .app-canvas > [aria-hidden="false"] :is(.horizon-summary,.af-life-module) { animation-delay: .07s; }
   body[data-motion="on"] .horizon-orbit { transition: background-color .18s, translate .3s var(--hz-curve); }
   body[data-motion="on"] .horizon-action:active .horizon-orbit { translate: 0 2px; }
 }

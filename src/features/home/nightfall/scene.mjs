@@ -1,168 +1,132 @@
-// Ardessa — Nightfall. Coordinates in facade units, with Y pointing down.
-// Each account anchors one lens, camera altitude, framing and azimuth.
+// Ardessa · Nightfall. Y increases downwards. Angle is in quarter-turns.
+// Only the explicit tour goes behind the building. A swipe stays on the river side.
 const TAU=Math.PI*2
-const stops=[
- [-.615,2050,550,.735,.494,1.24,515],
- [ .368,1840,840,.733,.505,1.175,515],
- [2.46,2340,362,.744,.472,1.28,600],
- [3.68,1890,841,.697,.522,1.20,588]
-]
-export function pose(position,t){
- const k=Math.floor(position),p=position-k,i=((k%4)+4)%4
- const a=stops[i],b=stops[(i+1)%4]
- const q=p*p*(3-2*p),h=16*p*p*(1-p)*(1-p)
- let [yaw,d,height,x,y,f,target]=a.map((v,j)=>v+((i===3&&!j?TAU:0)+b[j]-v)*(j?q:p))
- // Match the angular speed on both sides of each anchor even on a long swipe.
- const span=b[0]-a[0]+(i===3?TAU:0)
- yaw+=(1.27-span)*p*(1-p)*(1-2*p)
- yaw+=.009*Math.sin(.63*t)
- height+=Math.sin(t*.51)*10+[50,-170,65,112][i]*h
- d+=[-100,202,-85,200][i]*h+14*Math.cos(.47*t)
- x+=.004*Math.sin(t*.49)-h*[.015,.035,.01,.025][i]
- y+=.005*Math.sin(t*.44)
- const pitch=Math.atan2(target-height,d),roll=.016*h*(p-.5)*2+.002*Math.sin(t*.75)
- return [Math.sin(yaw),Math.cos(yaw),d,height,Math.sin(pitch),Math.cos(pitch),x,y,f,Math.sin(roll),Math.cos(roll),t]
+export function accountView(index,count){
+  if(index<=0||count<=1)return 0
+  const views=[0,.355,-.16,.19,-.25,.515]
+  if(index<views.length)return views[index]
+  // Alternating subdivisions keep later wallets on the same side and the
+  // earlier anchors stable when a wallet is added or archived.
+  const n=index-5
+  const level=2**Math.floor(Math.log2(n))
+  const fraction=(n-level+.5)/level
+  return -.25+.765*fraction
 }
-export function geometry(){
- const v=[]
- function tri(a,b,c,mat,nx=0,nz=0){
-   for(const p of [a,b,c])v.push(...p,mat,nx,nz)
- }
- function wall(a,b,c,d,...m){tri(a,b,c,...m);tri(a,c,d,...m)}
- function pane(x,z,X,Z,top,t2,btm,b2,uv,mat){
-   const L=Math.hypot(X-x,Z-z)
-   const [u,j,U,J,w,h,W,H]=uv
-   wall([x,top,z,u,j],[X,t2,Z,U,J],[X,b2,Z,W,H],[x,btm,z,w,h],mat,(Z-z)/L,(x-X)/L)
- }
- function strip(x,z,X,Z,y,Y,u,v,w,h,m){pane(x,z,X,Z,y,y,Y,Y,[u,v,w,v,u,h,w,h],m)}
- function light(x,y,z,sz){
-   wall([x,y,z,-sz,-sz],[x,y,z,sz,-sz],[x,y,z,sz,sz],[x,y,z,-sz,sz],6,sz)
- }
- const big=[[460,739],[480,717],[482,569],[525,532],[562,505],[563,436],[602,411],[651,376],[655,339],[693,312],[724,293],[728,264],[776,231],[808,207],[830,189],[847,171],[869,140],[871,201],[889,163],[902,131],[913,92],[917,57],[919,57]]
- const small=[[69,1040],[76,968],[83,954],[85,875],[124,844],[180,797],[214,759],[230,745],[245,724],[250,683],[252,776],[268,779],[270,821],[276,829],[278,906],[291,926]]
- for(let j=0;j<2;j++){
-   const start=v.length
-   const points=j?small:big, D=j?98:176, center=j?-516:0, cz=j?53:0
-   const left=points[0][0],right=points.at(-1)[0],r=(right-left)/2,mid=left+r
-   const y0=points.at(-1)[1],y1=points[0][1]
-   for(let s of [1,-1]){
-     const z=cz-D*s
-     // Two independent curtain walls with outward facing, readable signage.
-     for(let k=1;k<points.length;k++){
-       const [u,a]=points[k-1],[U,b]=points[k]
-       const x=center+s*(u-mid),X=center+s*(U-mid)
-       pane(x,z,X,z,a,b,1528,1528,[u,a,U,b,u,1528,U,1528],1)
-       strip(x,z,X,z,1528,2700,u,1090,U,1528,1)
-       // Stainless steel coping, return inside the crown.
-       const A=[x,a,z,u,0],B=[X,b,z,U,0],C=[X,b+4,z+14*s,U,b],E=[x,a+4,z+14*s,u,a]
-       wall(A,B,C,E,9)
-       // Twin curved structural ribs returning toward the central spine.
-       const inward=(u-left)/(right-left),inward2=(U-left)/(right-left)
-       const t1=(j?20:52)*inward,t2=(j?20:52)*inward2
-       const I=[x,a+t1+8,z+s*(14+t1),u,a],J=[X,b+t2+8,z+s*(14+t2),U,b]
-       wall(E,C,J,I,11)
-       wall(I,J,[X,1080,J[2],U,1080],[x,1080,I[2],u,1080],8)
-       // A light slot under the brushed crown cap.
-       wall(I,J,[X,J[1]+3,J[2],U,3],[x,I[1]+3,I[2],u,3],12)
-       wall(E,C,[X,1180,z+14*s,U,1180],[x,1180,z+14*s,u,1180],8)
-       wall(A,B,[X,b+2.6,z-.6*s,U,2.6],[x,a+2.6,z-.6*s,u,2.6],5)
-     }
-     const x=center+s*r
-     const roof=j?[[0,y0],[.12,951],[.45,986],[1,y1]]:[[0,y0],[.028,263],[.67,427],[.68,567],[.96,696],[1,y1]]
-     const height=u=>{
-       let k=1;while(k<roof.length-1&&roof[k][0]<u)k++
-       const [l,h]=roof[k-1],[L,H]=roof[k];return h+(H-h)*(u-l)/(L-l)
-     }
-     const uv=(a,b)=>{
-       // Project the night atrium photograph onto the *side* of the solid.
-       const u=(a-.028)/.972, q=u/(1.22-.22*u)
-       const f=1-.355*q
-       return [818+199*q, f*(b-263)+276+133*q]
-     }
-     const cuts=[...new Set([...roof.map(d=>d[0]),...Array.from({length:27},(_,l)=>l/26)])].sort((a,b)=>a-b)
-     for(let l=1;l<cuts.length;l++){
-       const a=cuts[l-1],b=cuts[l],Z=z+2*D*s*a,Z2=z+2*D*s*b,A=height(a),B=height(b)
-       let Y=j?1040:265
-       if(!j&&a>=.028){
-         for(let h of [420,714,1060,1320]){
-           const lo=Math.max(A,Y),hi=Math.max(B,Y),m=Math.max(A,h),n=Math.max(B,h)
-           if(lo<m||hi<n)pane(x,Z,x,Z2,lo,hi,m,n,[...uv(a,lo),...uv(b,hi),...uv(a,m),...uv(b,n)],2)
-           Y=h
-         }
-       } else if(!j){Y=1320;pane(x,Z,x,Z2,A,B,Y,Y,[896,A,916,B,896,1320,916,1320],1)}
-       pane(x,Z,x,Z2,j?A:Y,j?B:Y,2700,2700,[a*920,52,b*920,52,a*920,3000,b*920,3000],3)
-       const e=x-s*11
-       wall([x,A,Z,0,0],[x,B,Z2,0,0],[e,B,Z2,6,6],[e,A,Z,6,6],5)
-       wall([e,A,Z,2*D*a,A],[e,B,Z2,2*D*b,B],[e,1180,Z2,2*D*b,1180],[e,1180,Z,2*D*a,1180],8)
-       if(l%2===0){
-         strip(x,Z,x+s*4,Z,A+1,2310,0,0,1,110,4)
-         strip(x+s*4,Z,x+s*4,Z+s*1.35,A+1,2310,0,0,1,110,9)
-       }
-       if(!j&&a>.03&&b<.69){
-         for(const level of [678,698,904,1100]){
-           const X=x+7*s
-           wall([x,level,Z,0,0],[x,level,Z2,200,0],[X,level,Z2,200,9],[X,level,Z,0,9],11)
-           strip(X,Z,X,Z2,level,level+3,0,0,30,3,level===698?12:9)
-         }
-       }
-     }
-     for(const [u,y,w] of (j?[[95,875,5],[238,754,6]]:[[501,560,5],[596,424,7],[638,390,4],[880,202,5],[906,127,7]])){
-       const X=center+s*(u-mid),Z=z-s*w
-       strip(X,z,X,Z,y,2180,u-3,y,u,1520,1)
-       strip(X,Z,X+w*s,Z,y,2180,u,y,u+w,1520,1)
-       strip(X+w*s,Z,X+w*s,z,y,2180,u+w,y,u+w+3,1520,1)
-     }
-     // Aviation beacon and lightning pole.
-     let u=j?249:916,xx=center+s*(u-mid),yy=j?667:36
-     strip(xx-s*1.7,z,xx+s*1.7,z,yy,y0+42,0,0,1,5,4)
-     light(xx,yy,z,j?43:53)
 
-     // Recessed core and mechanical floors prevent open views through the crown.
-     const radius=j?58:145, top=j?987:510
-     for(let [w,t] of [[radius,top],[radius*.74,top-(j?21:48)],[radius*.47,top-(j?39:83)]]){
-       strip(center-s*w,cz-s*w*.75,center+s*w,cz-s*w*.75,t,1080,17,18,744,1140,3)
-       strip(center+s*w,cz-s*w*.75,center+s*w,cz+s*w*.75,t,1080,360,0,1000,1110,3)
-       if(s>0)wall([center-w,t,cz-w*.75,0,0],[center+w,t,cz-w*.75,192,0],[center+w,t,cz+w*.75,192,160],[center-w,t,cz+w*.75,0,160],11)
-     }
-     if(s>0)wall([center-r,1070,cz-D,0,0],[center+r,1070,cz-D,50,0],[center+r,1070,cz+D,50,120],[center-r,1070,cz+D,0,120],10)
-   }
-   for(let p=start;p<v.length;p+=8){let rel=(v[p+2]-cz+D)/(D*2);v[p+1]+=(j?122:245)*rel}
- }
- // Steel truss joining the two lobbies, with glass on both sides.
- for(let s of [-1,1]){
-   const x=-318-112*s,X=-318+112*s,Z=-s*67
-   strip(x,Z,X,Z,982,1092,268,930,526,1037,1)
-   for(let k=1;k<11;k++)strip(x+s*k*20,Z-s,x+s*(k*20+1.6),Z-s,995,1074,0,7,10,80,4)
-   const y=s===1?982:1092
-   wall([x,y,-67,0,0],[X,y,-67,160,0],[X,y,67,160,134],[x,y,67,0,134],4)
- }
- // A ring of actual buildings in the middle distance. These parallax faster
- // than the skyline. Keep their rooftop silhouettes below the two landmarks.
- for(let k=0;k<23;k++){
-   const a=k*2.39996323, distance=3150+(k*271)%1600
-   const x=Math.sin(a)*distance,z=Math.cos(a)*distance
-   const width=86+(k*41)%98,y=1540+(k*319)%900
-   for(const [w,top] of [[width,y],[width*.77,y-40],[width*.44,y-72]]){
-     for(const m of [-1,1]){
-       strip(x-w*m,z-w*m,x+w*m,z-w*m,top,3960,310,0,995,5000,7)
-       strip(x+w*m,z-w*m,x+w*m,z+w*m,top,3960,380,157,952,5410,7)
-     }
-     wall([x-w,top,z-w,0,0],[x+w,top,z-w,360,0],[x+w,top,z+w,360,370],[x-w,top,z+w,0,370],11)
-   }
-   if(k%2===0)light(x,y-75,z,69)
- }
- // Background triangle rendered at infinity.
- tri([-1,-1,0,0,0],[3,-1,0,2,0],[-1,3,0,0,2],0)
- // Transparent beacons must be added after the opaque depth pass.
- const raw=new Float32Array(v),out=new Float32Array(v.length)
- let at=0
- for(const pass of [false,true]){
-   for(let t=0;t<raw.length;t+=24){
-     if((raw[t+5]===6)===pass){out.set(raw.subarray(t,t+24),at);at+=24}
-   }
- }
- return out
+export function pose(position,t){
+  const a=position*TAU/4
+  const yaw=.065-a+.004*Math.sin(t*.35)
+  const lift=Math.sin(a)
+  const high=Math.max(0,-lift)
+  const low=Math.max(0,lift)
+  const rise=low*low/(.248+.752*low*low)
+  const d=1580-575*rise-174*high*high+8*Math.cos(.32*t)
+  const height=464+600*lift+1820*rise-1230*high*high+7*Math.sin(.31*t)
+  const target=436+318*rise+140*high*high
+  const pitch=Math.atan2(target-height,d)
+  const roll=.012*Math.sin(a*2)+.0015*Math.sin(.33*t)
+  const x=.711+.003*rise+.007*Math.sin(a*2)+.003*Math.sin(.29*t)
+  const y=.566+.037*rise-.034*high*high+.002*Math.cos(.32*t)
+  const f=1.302+.119*rise+.028*Math.sin(a*2)
+  return [Math.sin(yaw),Math.cos(yaw),d,height,Math.sin(pitch),Math.cos(pitch),x,y,f,Math.sin(roll),Math.cos(roll),t]
 }
+
+export function geometry(){
+  const v=[],lights=[]
+  function tri(a,b,c,mat,nx=0,nz=0){
+    const dst=mat===6?lights:v
+    for(const p of [a,b,c])dst.push(...p,mat,nx,nz)
+  }
+  function quad(a,b,c,d,mat){
+    const X=b[0]-a[0],Z=b[2]-a[2], L=Math.hypot(X,Z)||1
+    tri(a,b,c,mat,Z/L,-X/L)
+    tri(a,c,d,mat,Z/L,-X/L)
+  }
+  function light(x,y,z,sz){
+    const a=[x,y,z,-sz,-sz],b=[x,y,z,sz,-sz],c=[x,y,z,sz,sz],d=[x,y,z,-sz,sz]
+    tri(a,b,c,6,sz)
+    tri(a,c,d,6,sz)
+  }
+  // Loft the closed roof and its curtain wall from the same cross sections.
+  // Two swept steel blades enclose a recessed, glazed observation floor.
+  const count=64
+  function section(i,side){
+    const t=.5-.5*Math.cos(Math.PI*i/count),u=2*t-1
+    const width=161*Math.pow(Math.max(0,1-u*u),.765)*(1-.24*u)
+    const x=268*u,z=-side*width+.12*x
+    const base=374-98*t-72*t*t-174*Math.pow(t,13)
+    const arc=width/156
+    const lip=base+side*arc*39
+    const eave=base-arc*15
+    const shelf=eave+arc*33
+    const wt=(side===1?1:-1)*t
+    function P(f,y,dx=0,dz=0){return [x+dx,y,z+side*f*width+dz,wt,y]}
+    return {
+      t,x,z,lip,P,
+      band:[P(0,lip+22),P(0,lip+14),P(-.015,lip+11),P(-.015,lip+5),
+        P(0,lip),P(.044,lip+1),P(.084,lip+arc*4),P(.15,eave),
+        P(.19,eave+2),P(.192,shelf),P(.24,shelf+2),
+        P(.44,shelf+3),P(.45,shelf-arc*21),P(.465,shelf-arc*23),
+        P(.54,shelf-arc*22),P(1,shelf-arc*22)]
+    }
+  }
+  for(const s of [-1,1]){
+    let L=section(0,s)
+    for(let i=1;i<=count;i++){
+      const R=section(i,s)
+      const mats=[4,5,8,5,9,10,16,9,11,5,12,11,5,8,13]
+      for(let k=0;k<mats.length;k++)quad(L.band[k],R.band[k],R.band[k+1],L.band[k+1],mats[k])
+      quad(L.band[0],R.band[0],R.P(0,2860),L.P(0,2860),s>0?1:2)
+      // The deep ribs catch light at grazing angles. They are physical returns,
+      // so the red reveal disappears behind a fin instead of sliding across it.
+      if(i%2===0&&i>4&&i<61){
+        const {lip,P,t}=R
+        const h=t>.245&&t<.75?Math.max(lip,580):lip
+        const large=i===48||i===16||i===54||i===10
+        const depth=large?7:2.2, w=large?3.5:1.16
+        const dx=(R.x-L.x),dz=R.z-L.z,len=Math.hypot(dx,dz)
+        const nx=s*dz/len,nz=-s*dx/len
+        const beam=(k,d,y)=>P(0,y,k*w*dx/len+nx*d,k*w*dz/len+nz*d)
+        const rib=(k,a,l,b,m)=>quad(beam(k,a,h+18),beam(l,b,h+18),beam(l,b,2550),beam(k,a,2550),m)
+        rib(-1,-.4,-1,depth,4)
+        rib(-1,depth,1,depth,large?8:4)
+        rib(1,depth,1,-.4,4)
+        if(i===54||i===10)rib(-.28,depth+.2,.28,depth+.2,7)
+        if(i===48||i===16)rib(-1,depth+.15,-.76,depth+.15,5)
+      }
+      if(i%9===0&&i>=15&&i<=45){const f=R.band[9];light(f[0],f[1]-8,f[2]+s*4,11)}
+      L=R
+    }
+  }
+  // Aircraft lamps sit on tapered masts at the ends of the crown.
+  for(const i of [0,count]){
+    const {x,z,lip}=section(i,1)
+    const top=lip-(i?23:12)
+    for(let j=0;j<8;j++){
+      const v=(a,y,r)=>[x+r*Math.cos(a*Math.PI/4),y,z+r*Math.sin(a*Math.PI/4),0,y]
+      quad(v(j,top,1),v(j+1,top,1),v(j+1,lip+165,3),v(j,lip+165,3),8)
+    }
+    light(x,top,z,i?46:27)
+  }
+  // Three neighbouring blocks below the helicopter path. The skyline
+  // stays anchored while the foreground crosses it at street level.
+  for(const [x,z,top,half] of [[-650,-300,990,123],[-1030,48,806,155],[-625,322,934,106],[-941,-696,1304,160]]){
+    function B(dx,y,dz){return [x+dx,y,z+dz,x/234.,y]}
+    for(let j=0;j<4;j++){
+      const side=k=>[[-1,-1],[1,-1],[1,1],[-1,1]][k%4]
+      const p=(j,y,f=1)=>B(half*side(j)[0]*f,y,half*side(j)[1]*f)
+      quad(p(j,top),p(j+1,top),p(j+1,3600),p(j,3600),14)
+      quad(p(j,top-5),p(j+1,top-5),p(j+1,top),p(j,top),5)
+      quad(p(j,top-29,.78),p(j+1,top-29,.78),p(j+1,top,.78),p(j,top,.78),14)
+    }
+    const deck=(y,f)=>quad(B(-f,y,-f),B(f,y,-f),B(f,y,f),B(-f,y,f),15)
+    deck(top,half);deck(top-29,.78*half)
+    light(x,top-32,z,24)
+  }
+  tri([-1,-1,0,0,0],[3,-1,0,2,0],[-1,3,0,0,2],0)
+  return new Float32Array(v.concat(lights))
+}
+
 export const vertex=`#version 300 es
 precision highp float;
 layout(location=0) in vec3 point;
@@ -210,70 +174,141 @@ void main(){
   vec3 col=vec3(0.);
   if(face.x==0.){
     vec2 ray=mat2(c.z,-c.y,c.y,c.z)*((vec2(st.x,1.-st.y)-b.zw)/c.x);
-    float az=atan(a.x,a.y)+atan(ray.x,b.y-ray.y*b.x);
-    float el=(b.y*ray.y+b.x)/length(vec2(ray.x,b.y-ray.y*b.x));
-    float v=.539+el*.78; if(v>.80) v=.80+.187*(1.-exp(-(v-.80)*5.35));
+    float az=atan(a.x,a.y)+atan(ray.x,max(.77,b.y-ray.y*b.x));
+    float el=ray.y/sqrt(1.+ray.x*ray.x);
+    // The distant skyline has negligible parallax compared with the crown.
+    float v=.511+el*.86+b.x*.274;
+    if(v<.121)v=.121*exp((v-.121)*7.);
+    if(v>.80) v=.80+.187*(1.-exp(-(v-.80)*5.35));
     // Distant clouds, skyline and street lights sit on separate depth planes.
     az+=.046*smoothstep(.57,.98,v)*sin(az*2.+t*.006);
-    float U=.604+az*.31830988618+.085*(1.+cos(az-2.46))+(.017*sin(.049*t)+.005*sin(14.*v+.17*t))*(1.-smoothstep(.24,.54,v));
+    float U=.293+az*.31830988618+.085*(1.+cos(az-2.46))-.35*min(0.,b.x)+(.017*sin(.049*t)+.005*sin(14.*v+.17*t))*(1.-smoothstep(.24,.54,v));
     col=pano(vec2(U,v),.15);
     col=col*vec3(.80,.83,.94)+vec3(.008,.01,.025);
-    col+=.062*vec3(.66,.8,1.)*exp(-abs(v-.51)*8.);
+    col+=.084*vec3(.66,.8,1.)*exp(-abs(v-.51)*8.);
+    float backlight=exp(-abs(v-.31)*6.-abs(ray.x-.06)*6.);
+    col+=vec3(.18,.26,.33)*backlight;
     col*=1.-.33*smoothstep(.87,1.14,v);
   }else if(face.x==6.){
-    float r=length(st),blink=.37+.63*pow(.5+.5*cos(t*3.+pos.x*.018),6.);
-    col=vec3(1.,.017,.041)*(2.*exp(-r*7.)+.31*exp(-abs(st.y)*86.-abs(st.x)*3.)+.31*exp(-3.6*r))*blink+vec3(1.,.84,.71)*exp(-r*23.);
+    float r=length(st),blink=face.y<15.?1.:.37+.63*pow(.5+.5*cos(t*3.+pos.x*.018),6.);
+    col=(face.y<15.?vec3(.97,.64,.31):vec3(1.,.017,.041))*(2.*exp(-r*7.)+.31*exp(-abs(st.y)*86.-abs(st.x)*3.)+.31*exp(-3.6*r))*blink+vec3(1.,.84,.71)*exp(-r*23.);
     outPixel=vec4(col,1.);return;
   }else{
+    // Reflection rays are evaluated in world space. Keep the sky locked to
+    // the city while the camera moves, and allow adjacent panes to vary a little.
     vec3 cam=vec3(-a.x*a.z,a.w,-a.y*a.z);
     vec3 dir=normalize(pos-cam);
+    float dist=length(pos-cam);
     vec3 n=vec3(face.y,0.,face.z);
-    float dist=length(pos-cam),g=abs(dot(dir,n));
+    if(face.x>=9.)n=normalize(cross(dFdx(pos),dFdy(pos)));
+    float g=abs(dot(dir,n));
     float edge=pow(1.-clamp(g,.0,1.),3.);
-    vec2 cell=floor(st/vec2(15.,36.));
-    float ripple=(rand(cell)-.5)*.009+.00085*sin(st.y*.12+st.x*.21-t*2.);
+    vec2 cell=floor(vec2(pos.x/11.,pos.y/32.));
+    float ripple=(rand(cell)-.5)*.009+.0007*sin(pos.y*.52+pos.x*.21-t*1.6);
     vec3 R=reflect(dir,n);
-    float angle=atan(R.x,R.z);float ru=.604+angle*.31830988618+.085*(1.+cos(angle-2.46))+ripple;
-    float rv=.52+R.y*.74+(rand(cell.yx)-.5)*.022;
-    if(face.x==1.)col=texture(front,st/vec2(1024,1536)).rgb;
-    if(face.x==2.)col=texture(side,st/vec2(1122,1402)).rgb;
-    if(face.x==3.)col=texture(office,st/vec2(1024,1536)).rgb*.96;
-    if(face.x==8.){
-       col=texture(office,(st*1.72+vec2(57.,30.))/vec2(1024,1536)).rgb*vec3(.59,.66,.72);
-       col+=vec3(.013,.018,.023);
-    }
-    if(face.x==10.)col=vec3(.039,.046,.054)+texture(office,st/190.).rgb*.24;
-    if(face.x==9.)col=vec3(.22,.27,.325);
-    if(face.x==4.)col=mix(vec3(.05,.07,.092),vec3(.18,.23,.26),.74*edge+.23*step(.84,fract(st.y*.12)));
-    if(face.x==5.)col=vec3(.47,.586,.711)*(.74+.26*cos(pos.y*.045));
-    if(face.x==11.)col=vec3(.06,.091,.115)+texture(office,st*.003).rgb*.26;
-    if(face.x==12.)col=vec3(.83,.721,.51);
-    if(face.x==7.){
-       col=texture(office,st/vec2(1024,1536)).rgb*(.45+g*.86);
-       col+=vec3(.018,.021,.029);
-    }
-    if(face.x<4.||face.x==8.){
-      vec3 ref=pano(vec2(ru,rv),1.);
-      float env=.054+.35*edge+.037*rand(cell);
-      if(face.x==2.){
-        // Warm atrium floors and the main navigation beacon reflected in wet glass.
-        float mullion=abs(fract(st.x*.073)-.5);
-        float floorLight=exp(-abs(st.y-567.)*.013);
-        col*=vec3(1.09,1.11,1.15);
-        col+=vec3(.17,.089,.036)*floorLight*(.25+.75*smoothstep(.12,.48,mullion));
-        col+=vec3(.56,.014,.028)*exp(-abs(st.x-982.+14.*R.x)*.26)*(.76+.22*cos(st.y*.013));
-        env+=.067;
+    float angle=atan(R.x,R.z);
+    float ru=.293+angle*.31831+.085*(1.+cos(angle-2.46))+ripple;
+    float rv=.506+R.y*.61+(rand(cell.yx)-.5)*.015;
+    vec3 ref=pano(vec2(ru,rv),.82);
+    vec3 steel=vec3(.39,.5,.63);
+    vec3 lamp=vec3(1.,.71,.42);
+    vec3 red=vec3(1.,.026,.061);
+    float sheen=pow(max(0.,dot(R,normalize(vec3(.32,-.35,.8)))),13.);
+    float key=pow(max(0.,dot(R,normalize(vec3(-.2,.23,-.88)))),58.);
+    float wet=texture(side,vec2(.70+pos.x*.00045,.44+pos.y*.00073)).r;
+    float rain=texture(side,vec2(.8+pos.x*.0031+.002*sin(pos.y*.08),.67+pos.y*.0027)).r;
+    if(face.x==14.){
+      vec2 uv=vec2(dot(pos.xz,face.zy*vec2(-1.,1.))/934.+st.x,pos.y/927.);
+      vec3 blocks=texture(office,uv).rgb;
+      col=blocks*(.19+rand(floor(uv*vec2(4.,13.)))*.49)+ref*.138+vec3(.019,.032,.054);
+      col+=.048*steel*step(.77,fract(uv.x*32.));
+    }else if(face.x==15.)col=steel*.11;
+    else if(face.x<3.){
+      // Interior detail is recessed behind an independent outer skin.
+      float u=face.x==1.?st.x:1.+st.x;
+      float v=pos.y;
+      vec2 uv=vec2(.319+.658*u,v/493.);
+      vec3 room=texture(office,uv).rgb;
+      float pix=max(.001,fwidth(v/31.));
+      float line=abs(fract(v/31.+.5)-.5);
+      float slab=1.-smoothstep(.036-pix*.5,.052+pix*.5,line);
+      float f=abs(fract(u*46.+.5)-.5);
+      float mull=1.-smoothstep(.012,.065+min(.3,fwidth(u*46.)),f);
+      float strake=smoothstep(.04,.12,u)*(1.-smoothstep(.875,.945,u));
+      float crown=1.-smoothstep(599.,612.,v+32.*(u-.5));
+      float seam=abs(u-.947);
+      vec3 glass=room*(vec3(.93,.79,.64)+.6*max(0.,room.r-room.b));
+      float level=floor(v/31.);
+      glass*=.65+.54*smoothstep(.15,.83,rand(vec2(level,floor(u*8.))));
+      glass+=lamp*.4*exp(-abs(v-621.)*.4)*strake;
+      glass*=1.-.87*crown*strake;
+      glass+=vec3(.012,.022,.035)+steel*(.022*rand(cell)+.21*sheen);
+      glass*=1.-.61*slab;
+      col=glass*(1.-.58*edge)+ref*(.21+.69*edge+.078*rand(cell));
+      col+=steel*(.12*key+.018+.09*wet+.052*rain);
+      col+=steel*(.095+rain*.34)*exp(-abs(u-.9+.19*R.x)*41.);
+      col+=steel*.47*pow(max(0.,dot(R,normalize(vec3(.41,.44,-.8)))),86.);
+      col+=vec3(.11,.14,.18)*exp(-abs(v-607.)*.58);
+      col*=1.-.48*mull;
+      col+=vec3(.17,.21,.23)*(.2+.8*edge)*mull;
+      float blade=exp(-abs(u-.928)*123.)+.27*exp(-abs(u-.914)*42.);
+      col+=red*.08*exp(-abs(u-.918)*20.);
+      col+=red*blade*(.48+.37*cos(v*.016)+.22*key);
+      if(u>.21&&u<.87&&v<650.){
+        vec2 signUv=vec2((u-.516)*2.40,(v-493.)/204.)+.5;
+        if(all(lessThan(abs(signUv-.5),vec2(.5)))){
+          float signInk=texture(front,signUv).r;
+          float halo=textureLod(front,signUv,4.7).r;
+          float glow=textureLod(front,signUv,5.9).r;
+          vec3 enamel=mix(vec3(1.46,.125,.165),vec3(1.46,.77,.57),smoothstep(.20,.80,halo));
+          if(signUv.y>.79)enamel=vec3(1.,.95,.89);
+          col+=red*(.52*halo+.45*glow)+vec3(1.,.36,.27)*.12*halo;
+          col=mix(col,enamel,signInk);
+        }
       }
-      col=col*vec3(1.025,1.04,1.085)*(1.-.35*edge)+ref*env;
-      col+=vec3(.23,.29,.35)*pow(max(0.,dot(R,normalize(vec3(.86,-.27,.39)))),60.)*(.22+.43*edge);
-      col+=vec3(.46,.19,.15)*pow(max(0.,dot(R,normalize(vec3(-.2,.22,-.91)))),150.)*.38;
+      col+=red*(.115+.28*wet)*exp(-abs(u-.54)*8.-abs(v-485.)*.012);
+      // Broken bands of reflected traffic and highlights at the two blade edges.
+      col+=vec3(.53,.66,.80)*exp(-48.*abs(u-.124))*(.15+.28*wet+.25*rain+.3*key);
+      col+=red*(.15+.12*wet)*exp(-abs(u-.174)*114.);
+      col+=vec3(.10,.125,.153)*exp(-abs(v-629.)*.068)*(.6+.65*rain);
+    }else if(face.x==4.)col=vec3(.025,.037,.057)+ref*.13;
+    else if(face.x==5.)col=steel*(.75+.4*wet+.25*sin(pos.x*.03))+ref*.41;
+    else if(face.x==7.)col=red*(.54+.22*sin(pos.y*.02)+.13*wet);
+    else if(face.x==8.)col=vec3(.03,.047,.069)+ref*(.26+.54*edge)+steel*(.04+.26*sheen+.145*key);
+    else if(face.x==16.){
+      // Concave return under the brushed crown. Break up the strip reflections.
+      float rib=abs(fract(pos.x/15.+.5)-.5);
+      col=vec3(.048,.075,.103)+steel*(.29*wet+.26*sheen+.14*(1.-g))+ref*.38;
+      col*=.55+.45*smoothstep(.0,.08,rib);
+      col+=.032*lamp*(1.+sin(pos.x*.022));
     }
-    float fog=smoothstep(1750.,8550.,dist)*.58;
-    float cloud=.5+.24*sin(pos.x*.003+pos.z*.005-t*.55)+.18*cos(pos.y*.017+pos.x*.007-t*.4);
+    else if(face.x==11.){
+      vec2 uv=vec2(.42+pos.x*.00127,.417+pos.y*.0011);
+      float mullion=abs(fract(pos.x/12.)-.5);
+      col=texture(office,uv).rgb*vec3(1.69,1.49,1.2)+lamp*(.13+.19*sin(pos.x*.075));
+      col*=smoothstep(.0,.10,mullion);
+      col+=ref*.18;
+    }else{
+      vec2 xy=pos.xz;
+      vec2 grid=abs(fract(xy/vec2(56.,84.)+.5)-.5);
+      float joint=min(grid.x,grid.y);
+      float shine=pow(max(0.,dot(R,normalize(vec3(-.35,-.67,.68)))),11.);
+      vec3 env=pano(vec2(ru,.46+.32*R.y),1.35);
+      col=vec3(.02,.032,.05)+env*.38+steel*(shine+.12*wet+.02*rand(floor(xy/vec2(56.,84.)+.5)));
+      if(face.x==9.)col=steel*.69+env*.5;
+      if(face.x==13.){
+        col=steel*.09+env*.33+steel*(.17*wet+.66*shine+.13*rain);
+        col+=lamp*exp(-abs(pos.x-110.)*.016)*(.073+.46*rain);
+        col+=steel*(.11+.19*wet)*smoothstep(.025,.055,abs(fract((pos.z-.12*pos.x)/6.)-.5));
+        col+=steel*.19*exp(-abs(pos.z-.12*pos.x)*.13);
+      }
+      if(face.x==12.)col+=lamp*(.05+.19*wet)*abs(sin(pos.x*.044));
+      col*=.65+.35*smoothstep(.003,.022,joint);
+      col+=steel*.11*exp(-abs(joint-.027)*85.);
+    }
+    float fog=smoothstep(1640.,6400.,dist)*.32;
+    float cloud=.5+.24*sin(pos.x*.003+pos.z*.005-t*.18)+.18*cos(pos.y*.017+pos.x*.007-t*.16);
     fog+=.19*cloud*exp(-abs(pos.y-1130.+65.*sin(pos.z*.008+t*.35))* .005);
-    if(face.x==7.||length(pos.xz)>2650.){
-      fog=.17+.15*cloud+.21*smoothstep(2200.,6800.,dist);
-    }
     col=mix(col,vec3(.218,.284,.345),min(.88,fog));
 
   }
@@ -283,14 +318,21 @@ void main(){
 
 
 // A new swipe carries over angular velocity, including when reversing mid-flight.
-export function flight(from,to,velocity=0){
+export function flight(from,to,velocity=0,tour=false){
   const dist=Math.abs(to-from)
-  const k=((Math.floor(Math.min(from,to))%4)+4)%4
-  const duration=Math.max(.56,Math.min(5.2,[2.85,3.78,2.95,3.8][k]*Math.pow(dist,.48)))
+  const duration=tour?15:Math.min(2.2,.51+1.52*Math.sqrt(dist))
   const v=velocity*duration
   return {duration,sample(t){
     if(t>=duration)return [to,0]
     const p=Math.max(0,t/duration),q=1-p
+    // Ease in and out only at the ends of the panorama. In the middle the
+    // camera cruises through all account anchors without braking at each one.
+    if(tour){
+      const ramp=.18, k=Math.min(1,p/ramp,q/ramp), cruise=1/(1-ramp)
+      const length=ramp*k*k*k*(1-k*.5)
+      const s=cruise*(p<ramp?length:q<ramp?1-ramp-length:p-ramp*.5)
+      return [from+(to-from)*s+v*p*q**8,((to-from)*cruise*k*k*(3-2*k)+v*q**7*(1-9*p))/duration]
+    }
     const e=p*p*p*(10+p*(-15+6*p))
     return [from+(to-from)*e+v*p*q*q*q*q,((to-from)*30*p*p*q*q+v*q*q*q*(1-5*p))/duration]
   }}

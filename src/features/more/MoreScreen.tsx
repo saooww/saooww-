@@ -1,6 +1,7 @@
+import { goalPercent, travelGoal } from "../goals/presentation";
 import { useMemo } from "react";
 import { entriesBetween, sleepStats } from "../../lib/sleep";
-import { Moon, Palette, FlaskConical, Search, Settings } from "../../ui/glyphs";
+import { ChevronRight, Moon, Palette, FlaskConical, Search, Settings } from "../../ui/glyphs";
 import { budgetStates } from "../../lib/insights";
 import { goalInfo, goalSaved, toBase } from "../../lib/finance";
 import { debtPeople } from "../../lib/debts";
@@ -68,7 +69,6 @@ export function MoreScreen() {
     <Screen title={tr("Профиль")} large actions={<IconButton icon={Search} label={tr("Поиск")} onClick={() => nav.sheet("search")} />}>
       {mobile ? (
         <button type="button" className="nf-banner block w-full text-left" aria-label={tr("Настройки и профиль")} onClick={() => nav.push("settings")}>
-          <div className="text-footnote">{tr("Профиль")}</div>
           <div className="nf-title mt-2 font-display">{name || tr("Ваш профиль")}</div>
           <div className="mt-3 flex items-center gap-2 text-footnote"><Settings size={16} />{since ? tr("В Ardessa с {0}", since) : tr("Имя, оформление, данные")}</div>
         </button>
@@ -115,7 +115,7 @@ export function MoreScreen() {
             { glyph: "forecast", hue: "indigo", title: tr("Планы"), sub: s.plans ? pluralN(s.plans, ["операция", "операции", "операций"]) : tr("Покупки и прогноз"), tone: "", go: () => nav.push("plans") },
             { glyph: "categories", hue: "amber", title: tr("Категории"), sub: tr("{0} штук", data.categories.filter((c) => !c.archived).length), tone: "", go: () => nav.push("categories") }
           ].map((t) => (
-            <button key={t.title} type="button" onClick={t.go} data-life-hue={t.hue} className="af-life-module panel relative flex min-h-[116px] flex-col justify-between rounded-[22px] p-3.5 text-left active:opacity-80">
+            <button key={t.title} type="button" data-travel={t.glyph === "target" && focus && travelGoal(focus) || undefined} onClick={t.go} data-life-hue={t.hue} className="af-life-module panel relative flex min-h-[116px] flex-col justify-between rounded-[22px] p-3.5 text-left active:opacity-80">
               <span className="af-life-module-icon grid h-10 w-10 place-items-center rounded-[14px] text-ink">
                 {t.glyph ? <OpticalGlyph name={t.glyph as OpticalGlyphName} size={23} /> : <Moon size={21} />}
               </span>
@@ -125,14 +125,15 @@ export function MoreScreen() {
                   <span className="mt-1 block text-headline font-semibold [overflow-wrap:anywhere]">{focus.name}</span>
                   <span className="mt-2 flex flex-wrap items-center justify-between gap-1 text-footnote">
                     <span><Money value={focusInfo.saved} currency={focus.currency} privacy /> {tr("из")} <Money value={focus.target} currency={focus.currency} privacy /></span>
-                    <b>{Math.floor(100 * focusInfo.progress)}%</b>
+                    <b>{goalPercent(focusInfo.progress)}</b>
                   </span>
-                  <span className="mt-2 block h-1 overflow-hidden rounded-full bg-white/20"><span className="block h-full rounded-full bg-accent" style={{width: Math.min(100, focusInfo.progress * 100) + "%"}} /></span>
+                  <span className="mt-2 block h-1 overflow-hidden rounded-full bg-white/20"><span className="block h-full rounded-full bg-accent" style={{width: Math.max(0, Math.min(100, focusInfo.progress * 100)) + "%"}} /></span>
                 </span>
-              ) : <span>
+              ) : <span className="nf-profile-label">
                 <span className="block text-callout font-bold">{t.title}</span>
                 <span className={`block break-words text-caption ${t.tone || "text-ink-2"}`}>{t.sub}</span>
               </span>}
+              {mobile && t.glyph !== "target" && <ChevronRight className="text-ink-3" size={16} aria-hidden />}
             </button>
           ))}
         </div>

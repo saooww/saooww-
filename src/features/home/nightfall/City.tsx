@@ -1,14 +1,21 @@
-import { createContext, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type MutableRefObject, type ReactNode } from "react";
+import { tr } from "../../../i18n/i18n";
+import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type MutableRefObject, type ReactNode } from "react";
 import { useCardModels } from "../WalletCarousel";
 import { MONEY_TABS, useUI } from "../../../store/ui";
 import { useOpticalMotion } from "../../../ui/useOpticalMotion";
-import { flight } from "./scene.mjs";
+import { Wordmark } from "../../../ui/Brand";
+import { accountView, flight } from "./scene.mjs";
 import { mountRenderer, type Draw } from "./render";
 
 function camera(host: HTMLElement, motion: boolean, initial: number, done: () => void) {
-  let at = initial, goal = initial, speed = 0, target = initial;
+  let at = initial, speed = 0, target = initial;
   let previous = 0, time = 0, start = 0, raf = 0, slow = 0;
-  let disposed = false, active = false, visible = false, live = false, legs = 0;
+  let disposed = false, active = false, visible = false, live = false, touring = false;
+  // This is the only container the renderer writes to. Moving it to the
+  // dialog retains the GL context, textures, clock and real angular velocity.
+  const film = document.createElement("div");
+  film.className = "nf-film";
+  host.append(film);
   let draw: Draw | undefined;
   let path: ReturnType<typeof flight> | undefined;
 
@@ -23,9 +30,8 @@ function camera(host: HTMLElement, motion: boolean, initial: number, done: () =>
     repaint();
   }
   function move(to: number) {
-    goal = to;
     start = time;
-    path = flight(at, to, speed);
+    path = flight(at, to, speed, touring);
     repaint();
   }
   function frame(t: number) {
@@ -34,7 +40,7 @@ function camera(host: HTMLElement, motion: boolean, initial: number, done: () =>
     const elapsed = previous ? t - previous : 0;
     if (previous && !path && live && elapsed < 80) { repaint(); return; }
     if (path && live && elapsed > 41 && ++slow > 15) {
-      const canvas = host.querySelector("canvas");
+      const canvas = film.querySelector("canvas");
       if (canvas && canvas.width > 480) canvas.width = canvas.height = Math.round(canvas.width * 0.8);
       slow = 0;
     }
@@ -42,10 +48,11 @@ function camera(host: HTMLElement, motion: boolean, initial: number, done: () =>
     time += Math.min(80, elapsed) / 1000;
     if (path) {
       [at, speed] = path.sample(time - start);
+      if (touring) film.parentElement?.style.setProperty("--orbit", String(Math.min(1, (time - start) / path.duration)));
       if (time - start >= path.duration) {
         path = undefined;
-        if (legs && --legs) move(goal + 1);
-        else done();
+        touring = false;
+        done();
       }
     }
     draw(at, time, speed);
@@ -55,21 +62,28 @@ function camera(host: HTMLElement, motion: boolean, initial: number, done: () =>
   const watch = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; resume(); });
   watch.observe(host);
   document.addEventListener("visibilitychange", resume);
-  const release = mountRenderer(host, motion, (fn, isLive) => {
+  const release = mountRenderer(film, motion, (fn, isLive) => {
     draw = fn;
     live = isLive;
+    host.dataset.mode = isLive ? "webgl" : "frames";
     repaint();
   }, repaint);
   return {
+    present(slot: HTMLDivElement) {
+      slot.style.setProperty("--orbit", "0");
+      slot.append(film);
+      repaint();
+      return () => { if (!disposed) { host.append(film); repaint(); } };
+    },
     active(value: boolean) { active = value; resume(); },
     choose(next: number, direction = 0) {
       target = next;
-      legs = 0;
+      touring = false;
       done();
       // Retarget from the last displayed position, even on an interrupted swipe.
       const distance = ((next - at) % 4 + 4) % 4;
       if (!motion || !draw) {
-        at = goal = next;
+        at = next;
         path = undefined;
         speed = 0;
         repaint();
@@ -79,10 +93,10 @@ function camera(host: HTMLElement, motion: boolean, initial: number, done: () =>
       }
     },
     tour() {
-      if (legs) { this.choose(target); return; }
+      if (touring) { this.choose(target); return; }
       // A tour never selects a different account or changes transaction defaults.
-      legs = 4;
-      move(at + 1 + (target - at - Math.round((target - at) / 4) * 4));
+      touring = true;
+      move(at + 4 + (target - at - Math.round((target - at) / 4) * 4));
     },
     dispose() {
       disposed = true;
@@ -90,6 +104,7 @@ function camera(host: HTMLElement, motion: boolean, initial: number, done: () =>
       watch.disconnect();
       document.removeEventListener("visibilitychange", resume);
       release();
+      film.remove();
     }
   };
 }
@@ -128,7 +143,7 @@ export function Skyline({ children }: { children: ReactNode }) {
 
 export function City({ shared }: { shared?: MutableRefObject<ReturnType<typeof camera> | undefined> }) {
   const host = useRef<HTMLDivElement>(null);
-  const { finish, control: local } = useContext(TourContext);
+  const { tour, finish, control: local } = useContext(TourContext);
   const control = shared ?? local!;
   const motion = useOpticalMotion();
   const tab = useUI(s => s.tab);
@@ -137,8 +152,7 @@ export function City({ shared }: { shared?: MutableRefObject<ReturnType<typeof c
   const cards = useCardModels();
   const index = useUI(s => s.homeCardIndex);
   const section = !shared || tab === "home" ? "home" : MONEY_TABS.includes(tab) ? "money" : tab;
-  const account = 4 * Math.max(0, Math.min(index, cards.length - 1)) / Math.max(1, cards.length);
-  const angle = section === "home" ? account : section === "money" ? 0.18 : section === "planner" ? -0.32 : 0.45;
+  const angle = accountView(Math.max(0, Math.min(index, cards.length - 1)), cards.length);
   const initial = useRef(angle);
   const [inFrame, setInFrame] = useState(true);
   useEffect(() => {
@@ -165,8 +179,10 @@ export function City({ shared }: { shared?: MutableRefObject<ReturnType<typeof c
     return () => main.removeEventListener("scroll", sync, true);
   }, [shared, tab, depth]);
   useEffect(() => {
-    control.current?.active((shared || tab === "home") && depth === 1 && !covered && inFrame);
-  }, [motion, tab, depth, covered, inFrame, control, shared]);
+    const active = tab === "home" && depth === 1 && !covered && inFrame;
+    control.current?.active(active);
+    if (tour && (!active || !motion)) control.current?.choose(initial.current);
+  }, [motion, tab, depth, covered, inFrame, control, shared, tour]);
   useEffect(() => {
     const direction = Math.sign(angle - initial.current);
     initial.current = angle;
@@ -178,15 +194,88 @@ export function City({ shared }: { shared?: MutableRefObject<ReturnType<typeof c
 
 export function TourButton() {
   const motion = useOpticalMotion();
-  const { tour, toggle } = useContext(TourContext);
-  return motion ? (
-        <button type="button" className="nf-tour" aria-label="Ardessa Industries · 360°" aria-pressed={tour}
-          onClick={toggle}>
-          <span>
-            <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-              <path d={tour ? "M4 3h3v10H4zm5 0h3v10H9z" : "M4.6 2.6 Q4 2.3 4 3v10q0 .7.6.4l8.4-5q.7-.4 0-.8z"} />
-            </svg>360°
-          </span>
-        </button>
-  ) : null;
+  const { tour, toggle, control } = useContext(TourContext);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const slot = useRef<HTMLDivElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
+  const homeFit = useRef("");
+  const [leaving, setLeaving] = useState(false);
+  const shown = motion && (tour || leaving);
+  useLayoutEffect(() => {
+    if (tour) { setLeaving(true); return; }
+    const modal = dialog.current;
+    if (!leaving || !modal || !motion || !modal.animate) { setLeaving(false); return; }
+    const film = slot.current?.firstElementChild;
+    const bar = modal.querySelector(".nf-cinema-bar");
+    const timing = { duration: 560, easing: "cubic-bezier(.36,.02,.16,1)", fill: "forwards" } as const;
+    // Do not dissolve two different views of the sign into each other.
+    // Even an early cancel starts from the exact current transition frame.
+    const shrink = film && homeFit.current ? film.animate(
+      [{ transform: getComputedStyle(film).transform }, { transform: homeFit.current }], timing
+    ) : null;
+    const chrome = bar?.animate([{opacity: 1}, {opacity: 0}], { duration: 160, fill: "forwards" });
+    const exit = modal.animate([
+      { backgroundColor: getComputedStyle(modal).backgroundColor, opacity: 1 },
+      { backgroundColor: "transparent", opacity: shrink ? 1 : 0 }
+    ], timing);
+    exit.onfinish = () => setLeaving(false);
+    return () => {
+      exit.onfinish = null;
+      exit.cancel();
+      chrome?.cancel();
+      shrink?.cancel();
+    };
+  }, [tour, leaving, motion]);
+  useLayoutEffect(() => {
+    const modal = dialog.current;
+    const screen = slot.current;
+    const camera = control?.current;
+    if (!shown || !modal || !screen || !camera) return;
+    const restoreFocus = button.current;
+    const frame = modal.closest(".app-main")?.querySelector(".nf-view .nf-film");
+    const start = frame?.getBoundingClientRect();
+    homeFit.current = "";
+    modal.showModal();
+    const restore = camera.present(screen);
+    const film = screen.firstElementChild as HTMLElement;
+    const end = film.getBoundingClientRect();
+    if (start?.width && end.width && film.animate) {
+      // Match the exact lens position in the header on the first frame.
+      const offset = "translate3d(" + (start.left - end.left) + "px," + (start.top - end.top) + "px,0)";
+      homeFit.current = offset + " scale(" + start.width / end.width + ")";
+      film.animate([{ transform: homeFit.current }, { transform: "none" }],
+        { duration: 720, easing: "cubic-bezier(.22,.82,.22,1)" });
+    }
+    return () => {
+      film.getAnimations().forEach(a => a.cancel());
+      restore();
+      modal.close();
+      restoreFocus?.focus({ preventScroll: true });
+    };
+  }, [shown, control]);
+  if (!motion) return null;
+  return (
+    <>
+      <button ref={button} type="button" className="nf-tour" aria-label="Ardessa Industries · 360°" aria-haspopup="dialog"
+        aria-pressed={tour} aria-hidden={shown || undefined} onClick={toggle}>
+        <span>
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+            <path d="M4.6 2.6 Q4 2.3 4 3v10q0 .7.6.4l8.4-5q.7-.4 0-.8z" />
+          </svg>360°
+        </span>
+      </button>
+      <dialog ref={dialog} className="nf-cinema" data-returning={shown && !tour || undefined} aria-label="Ardessa Industries"
+        onCancel={e => { e.preventDefault(); if (tour) toggle(); }}>
+        <div ref={slot} className="nf-projection" aria-hidden="true" />
+        <div className="nf-cinema-bar">
+          <Wordmark />
+          <button type="button" onClick={() => { if (tour) toggle(); }} aria-pressed={tour} aria-label={tr("Закрыть") + " · 360°"}>
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+              <path d="M5 5l14 14m-14 0L19 5" />
+            </svg>
+          </button>
+        </div>
+      </dialog>
+    </>
+  );
 }

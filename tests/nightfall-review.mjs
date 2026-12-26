@@ -40,7 +40,15 @@ try {
   await shot("01-home");
   const original = await page.locator(".nf-view canvas").elementHandle();
   await page.locator(".nf-dots button").nth(1).click();
-  await hold(3150);
+  await hold(1950); await shot("01-street");
+  await page.locator(".nf-tour").click();
+  const cinema = page.locator(".nf-cinema[open]");
+  await cinema.waitFor();
+  await shot("01-theatre");
+  await hold(7450); await shot("01-roof");
+  await cinema.waitFor({state:"detached", timeout:26000});
+  if (!await original.evaluate(e=>e===document.querySelector(".nf-view canvas"))) throw Error("Canvas changed during flight");
+  await hold(640);
   await page.locator(".nf-dots button").first().click();
   await hold(3150);
   await tab("Деньги"); await shot("02-wallets");
@@ -93,6 +101,21 @@ try {
     }
     await back(); await hold(550);
   }
+  await click("Оформление");
+  await click("Светлый");
+  await back(); await hold(900);
+  await on.locator(".nf-scroll").first().evaluate(node => { node.scrollTop = 0; });
+  await shot("15-light-profile");
+  await tab("Деньги"); await hold(450); await tab("Счета"); await shot("15-light-wallets");
+  await tab("Аналитика"); await shot("15-light-analytics");
+  await tab("Дела"); await shot("15-light-planner");
+  await tab("Профиль"); await hold(600);
+  await click("Оформление");
+  await on.getByRole("tab",{name:"Огромный",exact:true}).click();
+  await back(); await hold(550);
+  await page.setViewportSize({width:375,height:812});
+  await tab("Главная"); await shot("16-xl-home");
+  await tab("Деньги"); await hold(450); await tab("Аналитика"); await shot("16-xl-analytics");
 } finally {
   await context.close();
   await browser.close();
