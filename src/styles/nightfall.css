@@ -89,8 +89,12 @@ body {
   .nf-projection { background:linear-gradient(transparent 75%, #040810e6); }
 }
 @media (prefers-reduced-motion:no-preference) {
-  [data-motion=on] .nf-cinema[open] {animation:nf-open .35s ease-out;}
+  /* The same canvas moves from the card into the dialog. Fading the entire
+     dialog would make it disappear for the first frames of the flight. */
+  [data-motion=on] .nf-cinema[open] {animation:nf-theatre-backdrop .42s ease-out;}
+  [data-motion=on] .nf-cinema[open] .nf-cinema-bar {animation:nf-open .32s ease-out;}
 }
+@keyframes nf-theatre-backdrop {from {background-color:transparent;}}
 .nf-world::after {
   content: "";
   position: absolute;
@@ -104,7 +108,7 @@ body {
   animation: nf-rain .43s linear infinite paused;
   opacity: .31; transform: skewX(-14deg);
 }
-.nf-world::before { z-index: 1; background-size: 314px; opacity: .25; animation-duration: .36s; animation-name: nf-near; }
+.nf-world::before { z-index: 1; background-size: 314px; opacity: .16; animation-duration: .36s; animation-name: nf-near; }
 .nf-playing::before, .nf-playing .nf-view::after { animation-play-state: running; }
 @keyframes nf-rain { to { transform: skewX(-14deg) translate3d(0,220px,0); } }
 @keyframes nf-near { to { transform: skewX(-14deg) translate3d(0,314px,0); } }

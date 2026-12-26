@@ -283,7 +283,9 @@ test("заметка с оформлением и фото: сохраняетс
   await page.keyboard.type("Важный пункт");
   await page.keyboard.press("Shift+Home");
   await page.getByRole("button", { name: "Жирный" }).click();
-  await page.keyboard.press("End");
+  // Collapse the selection before inserting the image. End can leave the
+  // text selected on macOS, so the image would replace it.
+  await page.keyboard.press("ArrowRight");
   // 1×1 png
   const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
   await page.setInputFiles('input[type=file][accept="image/*"]', { name: "a.png", mimeType: "image/png", buffer: png });

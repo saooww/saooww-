@@ -11,21 +11,23 @@ export function accountView(index,count){
 
 // Rail position, yaw, horizontal distance, height, pitch, focal length,
 // and composition of the roof beacon (normalised screen coordinates).
-// Do not interpolate matrices. The horizon remains level as we descend.
+// The first two moves each round the facade by 22 degrees. The lens
+// widens as the camera dives, keeping the sign in the right-hand third.
+// All six stops share a level horizon and a continuous path into the tour.
 const rail=[
-  [0,    .26,3000,-645, .280,2.64,.892,.168],
-  [.35, .115,1680, 145, .063,1.717,.893,.150],
-  [.70,.055,815,1130,-.745,.886,.839,.178],
-  [1.05,-.26,1760, 594,-.147,1.55,.843,.176],
-  [1.40,-.48,2270,-195, .210,1.94,.874,.168],
-  [1.75,-.78,2390,-1050, .531,2.01,.851,.195],
-  [2.10,-1.8,2010,-720, .551,1.49,.708,.199],
+  [0,    .303,3000, -760, .300,2.685,.886,.168],
+  [.35, -.091,1690,  100, .075,1.678,.904,.154],
+  [.70, -.472, 812, 1130,-.741, .894,.868,.178],
+  [1.05,-.750,1860,  550,-.133,1.550,.877,.171],
+  [1.40,-.986,2180, -145, .222,1.920,.887,.167],
+  [1.75,-1.21,2270,-1010, .515,2.120,.868,.192],
+  [2.10,-1.94,2150, -760, .551,1.490,.708,.199],
   [2.47,-2.8,4020, -485, .416,1.37,.633,.177],
   [2.81,-3.6,4570,-1430,.561,1.33,.640,.171],
   [3.15,-4.5,2380,-1930,.810,1.73,.659,.185],
-  [3.49,-5.35,1790,-1210,.713,1.88,.791,.203],
-  [3.79,-5.86,2650,-780,.372,2.28,.870,.185],
-  [4,.26-TAU,3000,-645,.280,2.64,.892,.168]
+  [3.49,-5.24,1790,-1210,.713,1.88,.791,.203],
+  [3.79,-5.71,2650, -980,.412,2.28,.870,.185],
+  [4,.303-TAU,3000, -760,.300,2.685,.886,.168]
 ]
 
 // Shape-preserving Hermite tangents. The first and last stops share a
@@ -68,37 +70,40 @@ export function geometry(){
     tri(a,b,c,6,sz)
     tri(a,c,d,6,sz)
   }
-  // Loft the whole envelope around a wet viewing terrace. The narrower top
-  // floor steps back under the opposite rib. Eaves converge at the mast.
+  // Two swept steel blades enclose a level viewing deck. Beyond the railing
+  // the roof climbs into the mast, leaving the lounge deep behind the eaves.
   function section(t){
     const u=2*t-1,x=268*u
-    const radius=159*Math.pow(Math.max(0,1-u*u),.41)*(1-.26*u)
+    const tip=1-t**12
+    const radius=159*Math.pow(Math.max(0,1-u*u),.41)*(1-.26*u)*Math.sqrt(tip)
     const axis=x*(32/268),z=axis-radius,back=axis+radius, w=radius/160
-    const lip=30+477*(1-.16*t-.397*t*t-.443*t**8)
-    const open=Math.max(0,Math.min(1,(t-.15)*170))
-    const deck=lip-32*w,room=axis+radius*.13
-    const rear=deck-(2+open*(96-28*t))*w
-    const aft=axis+radius*.70
-    const roof=rear+2*w,step=roof+w*12*open
-    const p=(a,y)=>[x,y,a,t,y]
+    const lip=24+493*(1-.18*t-.382*t*t-.438*t**8)
+    const end=1-Math.max(0,1-t/.13)**2
+    const plaza=lip+(Math.min(444,lip+46*tip)-lip)*end
+    const room=axis+radius*(.37-.36*t+.48*Math.max(0,1-t/.29)**2)
+    const open=1-Math.max(0,1-t/.23)**2
+    const step=Math.min(plaza,plaza+(lip-(68+46*t)*(1-t**8)-plaza)*open)
+    const rear=step-(2+open*17)*w
+    const canopy=step-6*w*open, aft=axis+radius*.74
+    const p=(a,y,v=y)=>[x,y,a,t,v]
     const path=[
-      p(z,lip+13),p(z,lip+5),p(z-1.6*w,lip+4),p(z-1.6*w,lip+1),
-      p(z,lip),p(z+10*w,lip+.9*w),p(z+14*w,lip+.1*w),
-      p(z+16*w,deck+8*w),p(z+20*w,deck+7*w),p(z+21*w,deck),
-      p(room-5*w,deck),p(room-5*w,deck-2*w),p(room,deck-2*w),
-      p(room,step+5*w*open),p(room-5*w,step+5*w*open),p(room-5*w,step+1*w),
-      p(room-5*w,step),p(room+9*w,step),p(aft,step),p(aft,roof),
-      p(back-9*w,rear+1*w),p(back-4*w,rear),p(back,rear+2*w),
+      p(z,lip+12),p(z,lip+4),p(z-1.6*w,lip+4),p(z-1.6*w,lip+.9),
+      p(z,lip),p(z+12*w,lip+.8*w),p(z+17*w,lip+.2*w),
+      p(z+18*w,plaza+6*w),p(z+21*w,plaza+6*w),p(z+21*w,plaza),
+      p(room-5*w,plaza),p(room-5*w,plaza-2*w),p(room,plaza-2*w,1),
+      p(room,step,0),p(room-13*w,step),p(room-13*w,canopy+1*w),
+      p(room-13*w,canopy),p(room+9*w,canopy-2*w),p(aft,canopy-2*w,1),
+      p(aft,rear+7*w,0),p(back-10*w,rear+1*w),p(back-4*w,rear),p(back,rear+2*w),
       p(back,rear+7)
     ]
-    return {p,t,x,z,back,w,lip,deck,room,rear,path,axis}
+    return {p,t,x,z,back,w,lip,deck:plaza,room,rear,path,axis,step}
   }
   const mats=[4,5,8,5,9,10,16,5,4,13,12,9,11,4,8,5,9,16,11,16,9,5,8]
-  const count=112
+  const count=140
   let L=section(0)
   for(let i=1;i<=count;i++){
     const t=.5-.5*Math.cos(Math.PI*i/count)
-    const R=section(i===28?.15:i===29?.156:t)
+    const R=section(t)
     for(let k=0;k<mats.length;k++)quad(L.path[k],R.path[k],R.path[k+1],L.path[k+1],mats[k])
     for(const side of ['z','back']){
       const a=side==='z'?0:mats.length
@@ -132,21 +137,44 @@ export function geometry(){
         if(i===28)rib(.1,depth+.2,.81,depth+.2,7,h,bottom)
       }
       if(t>=.50&&t<=.855&&front){rail(y0,330);rail(594,2860)}
+      else if(!front&&t>.167&&t<.67){rail(y0,348);rail(576,2860)}
       else rail(y0,2860)
     }
   }
-  // Guardrail on the deck. Lamps are modelled in world space with separate
-  // luminous quads so that the blades correctly occlude them from below.
-  for(let i=2;i<=18;i++){
-    const A=section(i/24),B=section((i+1)/24)
-    const rim=(C,j,height)=>C.p(C.z+C.w*(24+j),C.deck-height*C.w)
-    quad(rim(A,0,13),rim(B,0,13),rim(B,0,14),rim(A,0,14),5)
-    quad(rim(A,0,14),rim(A,1,14),rim(A,1,0),rim(A,0,0),8)
-    if(i%2===0)light(A.x,A.deck-8*A.w,A.room-10*A.w,11)
+  // Freestanding bronze columns and glass rails. Cap and return are separate
+  // faces so the light at the edge travels with the camera.
+  function pillar(x,z,base,top,rx,rz,mat){
+    const p=(k,y)=>[x+(k===0||k===3?-rx:rx),y,z+(k<2?-rz:rz),0,y]
+    for(let j=0;j<4;j++)quad(p(j,top),p((j+1)%4,top),p((j+1)%4,base),p(j,base),mat)
+    quad(p(0,top),p(1,top),p(2,top),p(3,top),mat)
+  }
+  for(let i=0;i<36;i++){
+    const A=section(.038+i*.014),B=section(.038+(i+1)*.014)
+    const rim=(C,j,height)=>C.p(C.z+C.w*(27+j),C.deck-height)
+    quad(rim(A,0,17),rim(B,0,17),rim(B,0,18),rim(A,0,18),5)
+    quad(rim(A,0,18),rim(B,0,18),rim(B,1.8,18),rim(A,1.8,18),8)
+    if(i%3===0)pillar(A.x,A.z+27*A.w,A.deck,A.deck-17,.73,.81,8)
+    if(i%9===3){
+      const z=A.z+34*A.w
+      pillar(A.x,z,A.deck,A.deck-11,2.4,2.5,8)
+      pillar(A.x,z,A.deck-11,A.deck-17,1.9,1.9,18)
+      pillar(A.x,z,A.deck-17,A.deck-18,2.5,2.5,5)
+      light(A.x,A.deck-14,z-2.7,14)
+    }
+  }
+  for(let i=4;i<23;i++){
+    const A=section(i/27)
+    pillar(A.x,A.room-1.6,A.deck-1,A.step,1.2,2.1,8)
+    if(i%3===0&&i<17){
+      const z=A.room-12
+      pillar(A.x,z,A.deck,A.deck-9,1.9,2,4)
+      pillar(A.x,z,A.deck-9,A.deck-13,1.5,1.5,18)
+      light(A.x,A.deck-11,z-2,12)
+    }
   }
   for(let j=0;j<12;j++){
     const m=(angle,y,r)=>[268+r*Math.cos(angle*TAU/12),y,32+r*Math.sin(angle*TAU/12),0,y]
-    quad(m(j,7,1),m(j+1,7,1),m(j+1,2860,3),m(j,2860,3),8)
+    quad(m(j,7,1.6),m(j+1,7,1.6),m(j+1,2860,3.8),m(j,2860,3.8),8)
     quad(m(j,12,2),m(j+1,12,2),m(j+1,15,2),m(j,15,2),5)
   }
   light(268,7,32,38)
@@ -159,13 +187,23 @@ export function geometry(){
     const z=Math.sign(Math.sin(a))*241*Math.pow(Math.abs(Math.sin(a)),.3)
     light(x,2848,z,13)
   }
-  for(const [x,z,top,half] of [
+  const towers=[
     [-600,-230,1860,80],[-1320,648,1566,99],[-765,522,1844,76],[-941,-696,1584,110],
     [620,-673,2014,99],[1057,433,2060,146],[652,205,1868,80],[605,680,2230,98],
     [-561,804,2150,102],[1330,-265,1985,130],[785,998,2250,100],[-64,727,2490,103],
     [270,814,2443,133],[-418,-620,2300,108],[109,-774,2110,80],[-1348,197,2250,106]
-  ]){
-    function B(dx,y,dz){return [x+dx,y,z+dz,x/234.,y]}
+  ]
+  // Shorter, staggered city blocks below the main cluster supply parallax
+  // on the lifted part of the orbit. Static geometry stays in one draw.
+  for(let i=0;i<34;i++){
+    const a=TAU*(i+.22)/34, r=1280+154*(i%4)
+    const x=r*Math.cos(a),z=r*Math.sin(a)
+    if(towers.every(([bx,bz])=>Math.hypot(x-bx,z-bz)>264))
+      towers.push([x,z,2040+(i*179)%608,66+(i*19)%57])
+  }
+  for(const [x,z,top,half] of towers){
+    const aspect=.65+.5*Math.abs(Math.sin(x))
+    function B(dx,y,dz){return [x+dx,y,z+dz*aspect,x/234.,y]}
     for(let j=0;j<4;j++){
       const side=k=>[[-1,-1],[1,-1],[1,1],[-1,1]][k%4]
       const p=(j,y,f=1)=>B(half*side(j)[0]*f,y,half*side(j)[1]*f)
@@ -175,7 +213,9 @@ export function geometry(){
     }
     const deck=(y,f)=>quad(B(-f,y,-f),B(f,y,-f),B(f,y,f),B(-f,y,f),15)
     deck(top,half);deck(top-29,.78*half)
-    light(x,top-32,z,24)
+    const lift=half*.36
+    pillar(x-half*.19,z,top-29,top-29-lift,half*.29,half*.26,14)
+    if(half>90)light(x-half*.19,top-32-lift,z,18)
   }
   tri([-1,-1,0,0,0],[3,-1,0,2,0],[-1,3,0,0,2],0)
   return new Float32Array(v.concat(lights))
@@ -227,47 +267,42 @@ vec3 pano(vec2 tc,float blur){
 vec3 material(vec2 p,vec2 tile){
   return texture(side,.5*(tile+clamp(p,.003,.997))).rgb;
 }
-vec3 skybox(vec2 q,float yaw,float pitch,float t,float f){
-  float pan=sin(yaw-.26);
-  float adj=.27-pitch;
-  float v=q.y-.51*adj;
-  float cloud=.008*sin(12.*v+.13*t)+.020*sin(t*.06);
-  float u=q.x+.62*pan;
-  float h=.551+.51*adj;
-  float shift=.31+yaw*.318309886+(q.x-.69)*.374/max(1.34,f);
-  float panoV=.511+(.5+.4/f)*(q.y-h);
-  if(panoV<.121)panoV=.121*exp((panoV-.121)*7.);
-  if(panoV>.83)panoV=.83+.161*(1.-exp(-(panoV-.83)*6.));
-  vec3 env=pano(vec2(shift+cloud*(1.-smoothstep(.20,.53,panoV)),panoV),.0);
-  env*=vec3(.34,.34,.33);
-  float sector=smoothstep(.57,.98,cos(yaw-.26));
-  float city=smoothstep(.0,.075,u)*(1.-smoothstep(.27,.44,u))*sector;
-  float ground=v>.94?.94+.054*(1.-exp(-(v-.94)*19.)):v;
-  vec3 river=material(vec2(clamp(u,.002,.438),ground),vec2(0));
-  env=mix(env,river,city);
-  float corner=.75+.17*pan;
-  vec3 mist=material(vec2(.698+.235*q.x,.485+(q.y-.41)*.46),vec2(1));
-  env=mix(env,mist,smoothstep(corner-.18,corner+.05,q.x)*smoothstep(h-.13,h+.04,q.y)*sector);
-  float x=q.x-.11+.47*pan+cloud;
-  float y=(q.y-.55)*.76+.47-.18*adj;
-  float limit=.62-.53*smoothstep(.22,.74,x);
-  vec3 dusk=material(vec2(x,y),vec2(0));
-  env=mix(env,dusk,(1.-smoothstep(limit-.195,limit,y))*sector*smoothstep(.01,.20,x));
-  vec2 uv=vec2(q.x-.184-.67*pan+cloud,q.y-.022-.041*adj);
-  float safe=.764-.36*smoothstep(.1,.48,uv.y);
-  float halo=1.-smoothstep(safe-.19,safe,uv.x);
-  float moon=halo*smoothstep(.19,.46,uv.x)*(1.-smoothstep(.28,.50,uv.y))*smoothstep(-.04,.01,uv.y);
-  env=mix(env,material(uv,vec2(0,1)),moon*smoothstep(.23,.89,cos(yaw-.26))*(.83+.14*smoothstep(.1,.7,adj)));
-  env+=vec3(.024,.043,.066)*exp(-abs(q.y-h)*7.);
-  env+=vec3(.019,.032,.05)*smoothstep(.6,1.,q.x)*(1.-smoothstep(.3,.72,q.y));
-  return env;
+// One continuous horizon for the entire 360-degree take. Only the lights
+// below the skyline come from the panorama. The sky has no moving overlays.
+vec3 skybox(vec2 q,float yaw,float pitch,float f){
+  float horizon=.525+.68*(.30-pitch);
+  float zoom=clamp(1.72/f,.90,1.44);
+  float az=yaw+atan((q.x-.59)*zoom*1.51);
+  float v=(q.y-horizon)*zoom;
+  float cityY=.497+(v>.26?.30+.195*(1.-exp(-6.*(v-.26))):1.154*v);
+  vec3 town=pano(vec2(1.543+az*.318309886,cityY),0.);
+  float light=max(town.r,max(town.g,town.b));
+  float amber=smoothstep(.02,.2,town.r-town.b);
+  town*=vec3(.295,.302,.329)+vec3(.197,.155,.095)*amber;
+  town+=vec3(.009,.015,.022);
+  town*=.83+.17*smoothstep(.04,.19,abs(town.r-town.b)+.30*light);
+  // A faint, broad backlight separates wet edges from the night sky.
+  float radiance=pow(.5+.5*cos(az-.49),6.);
+  vec3 night=mix(vec3(.016,.03,.047),vec3(.070,.103,.139),exp(-3.2*abs(v)));
+  night+=vec3(.059,.086,.129)*radiance*exp(-abs(v+.21)*2.8);
+  night+=vec3(.045,.065,.09)*smoothstep(.2,.94,q.x)*(1.-smoothstep(.27,.75,q.y));
+  vec3 fine=material(vec2(.027+.34*q.x,.042+.49*q.y),vec2(1,0));
+  night+=fine*.35-vec3(.011,.018,.028);
+  float blend=smoothstep(-.043,.044,v);
+  // Hold point lights through the skyline fade, without showing the sky tile.
+  blend=max(blend,smoothstep(-.017,.014,v)*smoothstep(.19,.62,light));
+  vec3 skyline=mix(night,town,blend);
+  // A second, more distant row of windows directly on the horizon.
+  vec3 windows=pano(vec2(.73+az*.95493,.484+v*1.76),0.);
+  skyline+=windows*vec3(.205,.182,.151)*smoothstep(.0,.07,v)*(1.-smoothstep(.13,.25,v));
+  return skyline;
 }
 void main(){
   vec4 a=u[0],b=u[1],c=u[2];
   float t=c.w;
   vec3 col=vec3(0.);
   if(face.x==0.){
-    col=skybox(vec2(st.x,1.-st.y),atan(a.x,a.y),b.x,t,c.x);
+    col=skybox(vec2(st.x,1.-st.y),atan(a.x,a.y),b.x,c.x);
   }else if(face.x==6.){
     float r=length(st),blink=face.y<15.?1.:.37+.63*pow(.5+.5*cos(t*3.+pos.x*.018),6.);
     col=(face.y<15.?vec3(.97,.64,.31):vec3(1.,.017,.041))*(2.*exp(-r*7.)+.31*exp(-abs(st.y)*86.-abs(st.x)*3.)+.31*exp(-3.6*r))*blink+vec3(1.,.84,.71)*exp(-r*23.);
@@ -282,16 +317,16 @@ void main(){
     float drive=length(max(edge,0.))+min(0.,max(edge.x,edge.y));
     vec2 block=abs(fract((p-vec2(425.,331.))/vec2(851.,662.)+.5)-.5);
     float road=min(block.x,block.y);
-    vec2 tile=fract((p+vec2(1534.,2490.))/2100.);
+    vec2 tile=fract((p+vec2(1534.,2490.))/2260.);
     vec3 pavement=texture(side,vec2(.51,.80)+tile*vec2(.135,.163)).rgb;
     float lamps=rand(floor(p*.22)), small=rand(floor(p*.051));
-    col=pavement*(.60+.56*small)+vec3(.012,.018,.026);
-    col+=vec3(.38,.25,.124)*exp(-road*28.)*(lamps*.69+small*.46);
-    col+=vec3(.39,.16,.05)*(1.-smoothstep(.0,.004,abs(road-.024)));
-    col+=vec3(.54,.18,.07)*(1.-smoothstep(.0,.088,road))*smoothstep(.79,.91,lamps)*small;
+    col=pavement*(.44+.19*small)+vec3(.008,.015,.023);
+    col+=vec3(.23,.18,.124)*exp(-road*23.)*(lamps*.39+small*.41);
+    col+=vec3(.25,.135,.062)*(1.-smoothstep(.0,.006,abs(road-.038)));
+    col+=vec3(.77,.42,.18)*(1.-smoothstep(.007,.057,road))*smoothstep(.84,.92,small)*lamps;
     col+=vec3(.72,.38,.16)*exp(-abs(drive+32.)*.022)*(.09+lamps*.33);
-    col+=vec3(.54,.41,.26)*(1.-smoothstep(1.,6.,abs(drive)));
-    col=mix(col,skybox(screen,atan(a.x,a.y),b.x,t,c.x),smoothstep(870.,2240.,length(p)));
+    col+=vec3(.45,.32,.18)*(1.-smoothstep(1.,6.,abs(drive)));
+    col=mix(col,skybox(screen,atan(a.x,a.y),b.x,c.x),smoothstep(870.,2240.,length(p)));
   }else{
     // Reflection rays are evaluated in world space. Keep the sky locked to
     // the city while the camera moves, and allow adjacent panes to vary a little.
@@ -315,65 +350,75 @@ void main(){
     float sheen=pow(max(0.,dot(R,normalize(vec3(.32,-.35,.8)))),13.);
     float key=pow(max(0.,dot(R,normalize(vec3(-.2,.23,-.88)))),58.);
     // Fine-scale moisture on the metal samples texture detail from the roof.
-    vec2 deckPoint=vec2(.565,.572)+vec2(.049,.007)*sin(pos.xz*.042+pos.y*.019);
+    vec2 deckPoint=vec2(.522,.565)+vec2(.053,.009)*fract((pos.xz*.011+pos.y*.003));
     float wet=textureLod(side,deckPoint*.5,1.3).r;
     float rain=rand(floor(vec2(pos.x+pos.z,pos.y)*1.62));
     if(face.x==14.){
-      vec2 uv=vec2(dot(pos.xz,face.zy*vec2(-1.,1.))/934.+st.x,pos.y/927.);
+      vec2 uv=vec2(dot(pos.xz,n.zx*vec2(-1.,1.))/543.+st.x,pos.y/701.);
       vec3 blocks=texture(office,uv).rgb;
-      col=blocks*(.13+rand(floor(uv*vec2(4.,13.)))*.35)+ref*.082+vec3(.008,.015,.022);
+      blocks.r=min(blocks.r,.075+blocks.g*1.65);
+      col=blocks*(.09+rand(floor(uv*vec2(7.,19.)))*.49)+ref*.067+vec3(.005,.010,.016);
       col+=.048*steel*step(.77,fract(uv.x*32.));
     }else if(face.x==15.){
       vec2 roof=abs(fract(pos.xz/34.+.5)-.5);
-      col=steel*(.048+.025*rain+.098*step(min(roof.x,roof.y),.04))+ref*.17;
+      col=steel*(.079+.026*rain+.061*step(min(roof.x,roof.y),.04))+ref*.11;
     }
     else if(face.x<3.){
-      // The glass has a second set of deep amber office windows behind it.
-      // Fade the interior lighting as rays become tangent to the envelope.
-      float u=st.x;
-      float v=pos.y;
+      // The glass and window frames stay on the shell. Interior images are
+      // behind the glazing, so desks and downlights shift past the mullions.
+      float u=st.x, v=pos.y;
       float floorY=(v-617.)/83.;
       float level=floor(floorY);
       float a=fract(floorY);
       float line=min(a,1.-a);
-      float warm=.26+.74*step(.21,rand(vec2(level,floor(u*3.))));
-      float zone=smoothstep(.06,.22,u)*(1.-smoothstep(.80,.95,u));
+      float warm=.34+.66*step(.19,rand(vec2(level,floor(u*3.))));
+      float zone=smoothstep(.03,.135,u)*(1.-smoothstep(.80,.94,u));
       float lod=clamp(log2(max(.01,fwidth(floorY)*42.)),.0,2.2);
-      float strip=.06+.84*u;
-      vec2 uv=vec2(.466+.349*strip,.862+.116*a-.052*strip*strip);
+      float tangent=dot(dir.xz,vec2(-n.z,n.x));
+      float depth=.039*tangent/max(.55,g);
+      float strip=clamp(u+depth,.02,.98);
+      float row=clamp((a-.16)*1.12+.11*dir.y,.012,.985);
+      float kind=rand(vec2(level,12.));
+      vec2 uv=vec2(.466+.349*strip,.887+.088*row-.055*strip*strip);
       vec3 room=textureLod(side,uv*.5+vec2(.5,.0),lod).rgb;
-      float windowU=fract(u*2.35+floor(rand(vec2(level,4.))*10.)*.10);
-      vec2 alternate=vec2(.487+.264*windowU,.743+.095*a+.03*windowU*windowU);
-      vec3 room2=textureLod(side,alternate*.5+vec2(0,.5),lod).rgb;
-      room=mix(room,room2,step(.49,rand(vec2(level,12.))));
-      room*=.67+.55*rand(vec2(level,floor(u*30.)));
+      float windowU=fract(strip*1.72+floor(rand(vec2(level,4.))*9.)*.12);
+      vec2 alt=vec2(.425+.345*windowU,.724+.098*row+.042*windowU*windowU);
+      vec3 room2=textureLod(side,alt*.5+vec2(0,.5),lod).rgb;
+      vec2 lit=vec2(.491+.301*strip,.768+.046*row-.025*strip*strip);
+      vec3 room3=textureLod(side,.5*lit,lod).rgb;
+      room=mix(room,room2,step(.44,kind));
+      room=mix(room,room3,step(.72,kind));
+      room*=.81+.38*rand(vec2(level,floor(u*30.)));
       float trace=abs(fract(u*30.+.5)-.5);
       float column=smoothstep(.006,.060+min(.21,fwidth(u*30.)*.28),trace);
-      float opening=smoothstep(.19,.25,a)*(1.-smoothstep(.922,.982,a))*zone;
+      float opening=smoothstep(.22,.255,a)*(1.-smoothstep(.93,.975,a))*zone;
       float dark=smoothstep(613.,624.,v);
-      if(v<617.&&u<.494)dark=.31*smoothstep(508.,541.,v);
+      if(v<617.&&u<.494)dark=.48*smoothstep(508.,541.,v);
       if(face.x==2.)dark=.91*smoothstep(511.,645.,v);
       float faceted=.67+rand(vec2(floor(u*30.),3.))*.33;
-      col=vec3(.017,.023,.040)+steel*(.009+.064*wet+.023*rain);
-      col+=ref*(.074+.29*edge)*faceted;
-      col+=vec3(.53,.61,.72)*exp(-55.*abs(u-.18+.078*R.x))*(.1+.36*wet+.05*rain+.22*key);
-      col+=steel*sheen*.11;
-      col+=red*(.096+.28*wet)*exp(-abs(u-.938)*65.);
-      col+=steel*exp(-abs(u-.98)*170.)*(.105+.60*wet);
+      vec2 streak=vec2((pos.x+pos.z*.57)*.0035,v*.0009);
+      vec3 glass=textureLod(office,vec2(.533,.008)+vec2(.166,.031)*fract(streak),.63).rgb;
+      float glint=exp(-abs(u-.19+.096*R.x)*41.);
+      col=vec3(.011,.014,.025)+steel*(.004+.044*wet+.018*rain);
+      col+=ref*(.081+.28*edge)*faceted+glass*(.082+.28*edge+.095*faceted);
+      col+=(.30*steel+glass)*glint*(.48+.38*wet+.17*rain+.26*key);
+      col+=steel*sheen*.12;
+      col+=red*(.12+.24*wet+glass.r)*exp(-abs(u-.938)*65.);
+      col+=(steel*.23+.52*glass)*exp(-abs(u-.98-.007*R.x)*140.);
       col+=steel*exp(-abs(u-.102)*310.)*(.070+.60*wet);
-      col+=room*warm*dark*opening*(1.-.84*edge)*.87;
-      col*=.53+.47*smoothstep(.0,.034,line);
-      col*=.49+.51*column;
+      col+=room*warm*dark*opening*(1.-.84*edge)*vec3(.99,.88,.79);
+      col*=.70+.30*smoothstep(.0,.034,line);
+      col*=.48+.52*column;
       col+=steel*(.05+.19*key+.12*wet)*exp(-64.*abs(trace-.056));
       if(face.x==1.){
         // Logo from the original monogram. Keep the red acrylic physically
         // attached to the panels. The lower wordmark is outside the UVs.
         vec2 mark=vec2(.5+(u-.702)*1.814,.395+(v-457.)/307.);
         if(mark.x>.01&&mark.x<.99&&mark.y>.023&&mark.y<.758){
-          float ink=texture(front,mark).r;
+          float ink=textureLod(front,mark,clamp(log2(max(1.,fwidth(u)*900.)),0.,2.)).r;
           float halo=textureLod(front,mark,4.35).r;
           float glow=textureLod(front,mark,5.63).r;
-          col+=red*(.37*halo+.118*glow);
+          col+=red*(.37*halo+.118*glow)*smoothstep(.0,.12,min(mark.y-.023,.758-mark.y));
           col=mix(col,vec3(1.,.012,.077)+vec3(.02,.043,.054)*halo+vec3(.04,.080,.045)*wet,ink);
         }
         col+=red*(.034+.058*wet)*exp(-abs(u-.71)*11.-abs(v-450.)*.013);
@@ -388,56 +433,68 @@ void main(){
       }
       // Double-height office lobby and the ground-level canopy.
       if(v>2700.) {
-        col+=lamp*opening*(.17+.28*wet)*smoothstep(2700.,2812.,v);
+        col+=lamp*column*(.20+.28*wet)*smoothstep(2730.,2830.,v);
         col+=lamp*.34*exp(-abs(v-2773.)*.28);
       }
     }else if(face.x==4.)col=vec3(.010,.014,.026)+ref*.08;
     else if(face.x==5.)col=steel*(.46+.33*wet+.18*sin(pos.x*.03))+ref*.41;
-    else if(face.x==7.)col=red*(.35+.56*exp(-abs(474.-pos.y)*.019)+.23*wet);
+    else if(face.x==7.)col=red*(.18+.48*exp(-abs(474.-pos.y)*.019)+.28*wet);
     else if(face.x==8.)col=vec3(.007,.011,.016)+ref*(.075+.27*edge)+steel*(.013+.18*sheen+.124*key);
+    else if(face.x==18.)col=vec3(1.,.79,.49);
     else {
       float u=st.x;
       float x=2.*u-1.;
-      float w=max(.001,159.*pow(max(.00001,1.-x*x),.41)*(1.-.26*x));
-      float dy=30.+477.*(1.-.16*u-.397*u*u-.443*pow(max(u,0.),8.))-pos.y;
-      float local=dy*160./w;
+      float w=max(.001,159.*pow(max(.00001,1.-x*x),.41)*(1.-.26*x)*sqrt(max(0.,1.-pow(u,12.))));
       float z=(pos.z-x*32.)/w;
       float shine=pow(max(0.,dot(R,normalize(vec3(-.25,-.67,.68)))),9.);
       vec3 env=pano(vec2(ru,.46+.32*R.y),1.35);
       float seam=abs(fract(pos.x/19.+.5)-.5);
       if(face.x==11.){
-        // Two recessed observation galleries with individual glass panels.
-        float gallery=clamp((115.-local-28.*u)/(83.-28.*u),.0,1.);
-        if(z>.40)gallery=clamp((128.-local-28.*u)/10.,.0,1.);
-        float l=clamp((u-.15)*1.46,0.,1.);
-        vec2 uv=vec2(.484+.205*l,.465-.152*l+.062*l*l+(.048+.025*l)*gallery);
-        vec3 atrium=material(uv,vec2(1,0));
-        col=atrium*.94+ref*.11+lamp*(.010+.046*wet);
-        if(z>.40)col*=.32;
-        col*=.18+.82*smoothstep(.024,.074,seam);
-        col+=lamp*.16*exp(-32.*abs(gallery-.82));
+        // Recessed lobby: glass specular, relief between the front posts
+        // and the interior, and warmer light at floor level.
+        float gallery=clamp(st.y,0.,1.);
+        float l=clamp((u-.172)*1.87-.065*dir.x,.0,1.);
+        float upper=step(.67,z);
+        float ceiling=.528-.089*l+.014*l*l;
+        float sill=.552-.009*l-.018*l*l;
+        vec2 uv=vec2(.521+.239*l,mix(ceiling,sill,gallery));
+        vec3 atrium=material(uv,vec2(0));
+        vec2 glass=vec2(.491+.201*l,.461-.156*l+.034*l*l+(.036+.048*l)*gallery);
+        vec3 lights=material(glass,vec2(1,0));
+        // The tall end has a mezzanine with a recessed shadow line.
+        float mezzanine=smoothstep(.42,.58,u)*(1.-smoothstep(.79,.95,u));
+        float second=mezzanine*(1.-smoothstep(.40,.42,gallery));
+        col=mix(atrium*vec3(1.20,1.10,1.01),lights*.78,max(upper,second));
+        col*=1.-mezzanine*.78*(1.-smoothstep(.035,.048,abs(gallery-.39)));
+        col+=ref*(.085+.21*edge)+lamp*(.023+.055*wet);
+        col*=.36+.64*smoothstep(.018,.074,seam);
+        col*=.67+.33*smoothstep(.0,.13,gallery);
+        col+=lamp*.24*exp(-39.*abs(gallery-.96));
+        if(upper>.5)col*=.50;
       }else if(face.x==13.){
-        // Jointed polished roof with warm linear lights and reflected moon.
-        vec2 grid=abs(fract(pos.xz/vec2(49.,55.)+.5)-.5);
+        // Rain-darkened plaza, long reflected pools cast by the gallery,
+        // expansion joints and broken highlights in the wet stone.
+        vec2 grid=abs(fract(pos.xz/vec2(47.,39.)+.5)-.5);
         float joint=min(grid.x,grid.y);
-        vec2 uv=vec2(.334+.25*u,.566+.045*(.22-z)-.103*u);
-        vec3 floorLight=material(uv,vec2(1,0));
-        col=floorLight*.60+env*.21+steel*(.051+.061*rain+.31*shine);
-        col+=lamp*(.1+.19*rain)*exp(-seam*24.);
-        col*=.58+.42*smoothstep(.003,.022,joint);
-        col+=steel*.19*exp(-abs(joint-.027)*85.);
+        float s=clamp((u-.034)*1.66,0.,1.);
+        vec2 uv=vec2(.353+.186*s,.551-.065*s-.032*z);
+        vec3 stone=material(uv,vec2(1,0));
+        float glare=exp(-abs(u-.294+.22*R.x)*13.);
+        float pool=abs(fract((pos.x+dir.x*pos.z*.49)/59.55+.02+rain*.04)-.5);
+        col=stone*.61+env*.18+steel*(.033+.042*rain+.17*shine);
+        col+=vec3(.7,.82,.92)*glare*(.32+.31*wet+.09*rain);
+        col+=lamp*(.24+.32*rain)*exp(-pool*18.)*smoothstep(-.92,.17,z);
+        col*=.52+.48*smoothstep(.004,.024,joint);
+        col+=steel*.16*exp(-abs(joint-.027)*85.);
       }else{
-        col=steel*(.077+.16*wet+.24*shine+.038*rain)+env*.26;
-        if(face.x==9.)col=steel*(.37+1.24*wet+.64*shine)+env*.45;
-        if(face.x==10.)col=steel*(.89+.12*wet)+env*.42;
-        if(face.x==12.)col=lamp*(.16+.18*wet);
-        col*=.61+.39*smoothstep(.00,.051,seam);
+        col=steel*(.032+.072*wet+.15*shine+.031*rain)+env*.21;
+        if(face.x==9.)col=steel*(.16+1.04*wet+.53*shine+.16*rain)+env*.4+vec3(.46,.51,.55)*exp(-abs(u-.32+.2*R.x)*13.);
+        if(face.x==10.)col=steel*(.71+.28*wet)+env*.37;
+        if(face.x==12.)col=lamp*(.17+.24*wet);
+        col*=.70+.30*smoothstep(.00,.051,seam);
       }
     }
-    float fog=smoothstep(3270.,7330.,dist)*.14;
-    float cloud=.5+.24*sin(pos.x*.003+pos.z*.005-t*.18)+.18*cos(pos.y*.017+pos.x*.007-t*.16);
-    fog+=.36*cloud*exp(-abs(pos.y-1550.+65.*sin(pos.z*.008+t*.35))* .005);
-    col=mix(col,vec3(.218,.284,.345),min(.88,fog));
+    col=mix(col,vec3(.14,.20,.26),.17*smoothstep(3290.,7190.,dist));
   }
   outPixel=vec4(col,1.);
 }
@@ -446,20 +503,24 @@ void main(){
 // A new swipe carries over angular velocity, including when reversing mid-flight.
 export function flight(from,to,velocity=0,tour=false){
   const dist=Math.abs(to-from)
-  const duration=tour?15:Math.min(.90,.55+.32*Math.sqrt(dist))
-  const v=velocity*duration
+  // About 1.15s for a tap, with more time for a jump across several
+  // accounts. The middle of a long traverse runs at constant rail speed.
+  const duration=tour?15:.41+.94*Math.sqrt(dist)+.53*dist
+  const ramp=tour?.18:Math.max(.20,.43-.14*dist)
+  const cruise=(to-from)/(1-ramp)
+  // Blend out inherited motion in real seconds. A long move or a switch
+  // into the 360° tour must not coast past the roof for several seconds.
+  const decay=Math.max(4,duration/.16)
   return {duration,sample(t){
     if(t>=duration)return [to,0]
     const p=Math.max(0,t/duration),q=1-p
-    // Ease in and out only at the ends of the panorama. In the middle the
-    // camera cruises through all account anchors without braking at each one.
-    if(tour){
-      const ramp=.18, k=Math.min(1,p/ramp,q/ramp), cruise=1/(1-ramp)
-      const length=ramp*k*k*k*(1-k*.5)
-      const s=cruise*(p<ramp?length:q<ramp?1-ramp-length:p-ramp*.5)
-      return [from+(to-from)*s+v*p*q**8,((to-from)*cruise*k*k*(3-2*k)+v*q**7*(1-9*p))/duration]
-    }
-    const e=p*p*p*(10+p*(-15+6*p))
-    return [from+(to-from)*e+v*p*q*q*q*q,((to-from)*30*p*p*q*q+v*q*q*q*(1-5*p))/duration]
+    // Integrate smoothstep velocity so that acceleration also vanishes
+    // at both ends and at both joins with the constant-speed section.
+    const k=Math.min(1,p/ramp,q/ramp)
+    const length=ramp*k*k*k*(1-k*.5)
+    const s=p<ramp?length:q<ramp?1-ramp-length:p-ramp*.5
+    const carry=velocity*q**(decay-1)
+    return [from+cruise*s+carry*p*q*duration,
+      cruise*k*k*(3-2*k)/duration+carry*(q-decay*p)]
   }}
 }
