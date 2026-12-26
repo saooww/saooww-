@@ -1,0 +1,50 @@
+/* Nightfall • cash flow. Geometry shared by journal, forecast and limits. */
+.flow-summary{margin:0 20px 20px;min-width:0}
+.flow-caption,.flow-pair{font-size:var(--text-subhead,14px);line-height:1.4;color:var(--ink-2)}
+.flow-value{display:block;font-size:clamp(30px,9vw,42px);line-height:1.18;margin-block:6px 9px;overflow-wrap:anywhere;font-weight:650;letter-spacing:-.043em;font-variant-numeric:tabular-nums}
+.flow-heading{font-size:clamp(17px,4.9vw,21px);line-height:1.25;font-weight:600;letter-spacing:-.035em;margin:26px 0 10px}
+.flow-pair{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 12px;padding:10px 0;font-variant-numeric:tabular-nums}
+.flow-pair>:last-child{font-weight:550;color:var(--ink);margin-inline-start:auto}
+.flow-pair>.text-positive{color:var(--positive)}
+.flow-pair>.flow-blue{color:var(--flow-blue,#8cbbff)}
+.flow-total,.flow-divider{border-top:1px solid var(--line);margin-top:8px;padding-top:14px}
+.flow-meter{height:5px;border-radius:4px;background:color-mix(in srgb,var(--ink-2) 24%,transparent);overflow:hidden;margin:16px 0 4px}
+.flow-meter>span{display:block;height:100%;border-radius:4px;background:var(--accent)}
+.flow-tabs{display:flex;flex-wrap:wrap;margin:0 20px 23px;border-bottom:1px solid var(--line)}
+.flow-tabs button{flex:1;min-height:44px;font-weight:500;position:relative;color:var(--ink-2);font-size:14px}
+.flow-tabs button[aria-pressed=true]{color:var(--ink);font-weight:600}
+.flow-tabs button[aria-pressed=true]::after{content:"";position:absolute;bottom:-1px;left:34%;right:34%;height:2px;background:var(--accent);border-radius:3px}
+.flow-box{background:linear-gradient(155deg,color-mix(in srgb,var(--ink) 8%,transparent),color-mix(in srgb,var(--ink) 2%,transparent));border:1px solid var(--line);border-radius:20px;padding:17px}
+.flow-main{display:block;width:100%;text-align:left}
+.flow-blue{color:var(--flow-blue,#8cbbff)}
+[data-mode="light"],[data-theme="light"]{--flow-blue:#225bbc}
+.flow-event-tabs{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:12px}
+.flow-event-tabs button{font-size:13px;font-weight:500;min-height:38px;flex:1 0 auto;border-radius:22px;border:1px solid var(--line);background:var(--surface);padding:6px 10px}
+.flow-event-tabs button[aria-pressed=true]{color:var(--ink-inverse);background:var(--ink)}
+.flow-event{position:relative;display:grid;grid-template-columns:24px 9px 1fr minmax(0,max-content);gap:8px;align-items:center;width:100%;min-height:58px;text-align:left;padding-block:6px}
+.flow-event::before{content:"";position:absolute;left:36px;width:1px;background:var(--line);top:0;bottom:0}
+.flow-event:first-child::before{top:50%}
+.flow-event:last-of-type::before{bottom:50%}
+.flow-event i{position:relative;width:7px;height:7px;margin:1px;border-radius:50%;background:currentColor}
+.flow-event>span:last-child{max-width:39vw;overflow-wrap:anywhere}
+.flow-accounts .panel,.nf-root .flow-accounts .panel{border:0;box-shadow:none;background:none;backdrop-filter:none}
+.flow-accounts .panel::before,.flow-accounts .panel::after{display:none}
+.flow-accounts .panel>button{padding-inline:6px;min-height:50px}
+.flow-accounts .panel>button::before{display:none}
+.flow-accounts .section-label{text-transform:none;letter-spacing:-.02em}
+.flow-filters{gap:4px;padding-top:6px}
+.flow-filters .fin-control{min-width:0;min-height:39px;padding:5px 10px;font-size:14px;line-height:1.16;font-weight:500;flex:1}
+.flow-wallet-filter{display:flex;align-items:center;justify-content:center;gap:6px;border-radius:22px}
+.flow-value{white-space:normal!important}
+.flow-summary .fin-donut{display:flex;justify-content:center}
+.flow-summary>button.nf-studio{padding:0;background:none;color:var(--ink);box-shadow:none}
+@media (max-width:375px){.flow-filters .fin-control{font-size:13px;padding:4px 6px}}
+.nf-root .nf-card-pager .fin-mini-actions .fin-control{
+  display:flex;flex-direction:column;justify-content:center;gap:6px;min-height:64px;
+  background:none;border:0;box-shadow:none
+}
+.nf-root .nf-card-pager .fin-mini-actions .fin-control::before,
+.nf-root .nf-card-pager .fin-mini-actions .fin-control::after{display:none}
+.nf-root .nf-card-pager .fin-mini-actions .fin-control>span{font-size:13px}
+.nf-root .nf-card-pager .fin-mini-actions .fin-control svg{width:22px;height:22px}
+.nf-root .nf-card-pager .fin-mini-actions .fin-control.fin-ruby svg{color:var(--ink)}

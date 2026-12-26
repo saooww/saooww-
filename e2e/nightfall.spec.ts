@@ -13,12 +13,20 @@ test("облёт сохраняет выбранный счёт, быстрый 
   const selected = hero.locator(".nf-selection button").first();
   await expect(selected).toHaveText(title!);
   const value = await hero.locator(".nf-balance").textContent();
+  const actor = await page.locator(".nf-view canvas").elementHandle();
   const tour = hero.getByRole("button", { name: /360°/ });
   await tour.click();
+  const cinema = page.getByRole("dialog", {name: "Ardessa Industries"});
+  await expect(cinema).toBeVisible();
+  expect(await actor!.evaluate(el => el === document.querySelector(".nf-cinema canvas"))).toBe(true);
   await expect(tour).toHaveAttribute("aria-pressed", "true");
   await expect(selected).toHaveText(title!);
   await expect(hero.locator(".nf-balance")).toHaveText(value!);
   await tour.click();
+  await expect(cinema).toBeHidden();
+  expect(await actor!.evaluate(el => el === document.querySelector(".nf-view canvas"))).toBe(true);
+  await expect(selected).toHaveText(title!);
+  await expect(hero.locator(".nf-balance")).toHaveText(value!);
   await hero.getByRole("button", { name: "Расход", exact: true }).click();
   await expect(page.getByRole("dialog", { name: "Новая операция" })).toContainText(title!);
 });
@@ -76,7 +84,8 @@ test("единая сцена, переход от категории к сум�
   await first.click();
   const drill = on.locator(".nf-drill");
   const name = await drill.locator("span").first().innerText();
-  const total = await first.locator(".num").first().innerText();
+  const total = await first.locator(".num").innerText();
+  expect(total).toContain("₽");
   await drill.click();
   await expect(on.locator(".fin-filter-lane")).toContainText(name);
   await expect(on.locator(".fin-filter-lane").locator("..")).toContainText(total);
@@ -114,4 +123,109 @@ test("черновик выплат не скрывает сумму и дату
   await sheet.getByRole("tab", {name: "Поступление"}).click();
   await expect(sheet.getByLabel("Сумма выплаты 1")).toHaveValue("15000");
   await expect(save).toBeDisabled();
+});
+
+test("переключатель денег отделён от прокрутки, кнопка создания всегда по центру", async ({page}) => {
+  await page.route(/cbr-xml-daily/, r => r.abort());
+  await page.goto("/");
+  await page.getByRole("button", {name: "Посмотреть на примере"}).click();
+  await page.getByRole("tab", {name: "Деньги", exact: true}).click();
+  const on = page.locator('[data-root-tab][aria-hidden=false]');
+  const area = on.locator(".nf-scroll");
+  await expect(on.locator(".fin-mini-actions")).toBeVisible();
+  for (const width of [320, 375, 402, 430]) {
+    await page.setViewportSize({width, height: 747});
+    await area.evaluate(el => {el.scrollTop = 265;});
+    const rect = await area.boundingBox();
+    const tabs = await on.getByRole("tablist", {name: "Деньги"}).boundingBox();
+    const nav = await page.locator(".nf-nav").boundingBox();
+    const add = await page.locator(".nf-nav .horizon-create").boundingBox();
+    expect(tabs!.y + tabs!.height).toBeLessThanOrEqual(rect!.y + 1);
+    expect(rect!.y + rect!.height).toBeLessThanOrEqual(nav!.y + 1);
+    expect(Math.abs(add!.x + add!.width / 2 - width / 2)).toBeLessThan(1);
+    expect(add!.width).toBeGreaterThanOrEqual(44);
+  }
+  await area.evaluate(el => {el.scrollTop = 0;});
+  await on.locator(".fin-mini-actions").getByRole("button", {name:"Перевод"}).click();
+  await expect(page.getByRole("dialog", {name:"Новая операция"})).toBeVisible();
+});
+
+test("быстрые касания цифр не оставляют подсветку на клавиатуре", async ({page}) => {
+  await page.route(/cbr-xml-daily/, r => r.abort());
+  await page.goto("/");
+  await page.getByRole("button", {name: "Посмотреть на примере"}).click();
+  await page.locator(".nf-head").getByRole("button", {name:"Расход",exact:true}).click();
+  const pad = page.getByRole("group", {name:"Клавиатура суммы"});
+  for (const name of ["5","6","9"]) await pad.getByRole("button", {name,exact:true}).tap();
+  const digits = pad.getByRole("button", {name:/^[0-9]$/});
+  await expect(digits).toHaveCount(10);
+  await expect.poll(() => digits.evaluateAll(keys =>
+    new Set(keys.map(el => getComputedStyle(el).backgroundColor)).size
+  )).toBe(1);
+  expect(await digits.evaluateAll(keys => keys.every(el => !el.style.backgroundColor))).toBe(true);
+});
+
+test("свободный остаток в аналитике и в планах совпадает, прошлый период не показывает текущий прогноз", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.route(/cbr-xml-daily/, r => r.abort());
+  await page.goto("/");
+  await page.getByRole("button", { name: "Посмотреть на примере" }).click();
+  const on = page.locator('[data-root-tab][aria-hidden=false]');
+  const tab = (name:string) => page.getByRole("tab",{name,exact:true}).click();
+  await tab("Деньги");
+  await tab("Аналитика");
+  const cash = on.locator(".nf-cash-link");
+  await expect(cash).toBeVisible();
+  const normalize = (s:string) => s.replace(/\s/g,"");
+  const value = normalize(await cash.locator(".num").first().innerText());
+  expect(value).toContain("₽");
+  await cash.click();
+  const estimate = on.locator(".nf-studio .fin-money-display").last();
+  await expect(estimate).toBeVisible();
+  expect(normalize(await estimate.innerText())).toBe(value);
+  await on.getByRole("button",{name:"Назад",exact:true}).last().click();
+  await on.getByRole("button",{name:"Предыдущий период",exact:true}).click();
+  await expect(cash).toHaveCount(0);
+});
+
+test("горизонтальный жест меняет счёт, отменённый жест оставляет его на месте", async ({ page }) => {
+  await page.route(/cbr-xml-daily/, r => r.abort());
+  await page.goto("/");
+  await page.getByRole("button", { name: "Посмотреть на примере" }).click();
+  const hero = page.locator(".nf-swipe");
+  const rect = (await hero.boundingBox())!;
+  const selected = hero.locator(".nf-dots [aria-pressed=true]");
+  const second = await hero.locator(".nf-dots button").nth(1).getAttribute("aria-label");
+  expect(second).toBeTruthy();
+  const x = rect.x + rect.width * .88, y = rect.y + rect.height * .64;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x - 151, y, { steps: 6 });
+  await page.mouse.up();
+  await expect(selected).toHaveAttribute("aria-label", second!);
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x - 9, y, { steps: 3 });
+  await page.mouse.up();
+  await expect(selected).toHaveAttribute("aria-label", second!);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
+test("перевод показывает остатки обоих счетов без записи до подтверждения", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2026-11-11T14:00:00+03:00"));
+  await page.route(/cbr-xml-daily/, r => r.abort());
+  await page.goto("/");
+  await page.getByRole("button", { name: "Посмотреть на примере" }).click();
+  const hero = page.locator(".nf-head");
+  const balance = hero.locator(".nf-balance");
+  const initial = await balance.innerText();
+  await hero.getByRole("button", {name:"Перевод", exact:true}).click();
+  const entry = page.getByRole("dialog", { name: "Новая операция" });
+  for (const key of "510") await entry.getByRole("button", {name:key, exact:true}).click();
+  const amounts = entry.locator(".optics-composer-well");
+  await expect(amounts).toContainText(/183\s*840/);
+  await expect(amounts).toContainText(/12\s*910/);
+  await page.keyboard.press("Escape");
+  await expect(entry).toHaveCount(0);
+  await expect(balance).toHaveText(initial);
 });

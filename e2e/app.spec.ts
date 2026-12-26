@@ -79,12 +79,13 @@ test("первый запуск: знакомство, счета и сохра�
   await page.getByLabel("Остаток: Наличные").fill("3500");
   await page.getByRole("button", { name: "Готово" }).click();
 
-  await expect(page.getByText("Конор")).toBeVisible();
   await expect(carousel(page)).toContainText("57 700");
 
   await page.reload();
   await expect(page.getByRole("button", { name: "Начать" })).toHaveCount(0);
   await expect(carousel(page)).toContainText("57 700");
+  await page.getByRole("tab", { name: "Профиль", exact: true }).click();
+  await expect(page.getByText("Конор", { exact: true })).toBeVisible();
 });
 
 test("расход уменьшает «можно потратить сегодня» ровно на свою сумму", async ({ page }) => {

@@ -1,9 +1,86 @@
 import assert from 'node:assert/strict'
-import {geometry,pose,flight} from '../src/features/home/nightfall/scene.mjs'
-import {statSync} from 'node:fs'
+import {accountView,geometry,pose,flight} from '../src/features/home/nightfall/scene.mjs'
+import {readFileSync} from 'node:fs'
+
+// The fallback is a continuous ring of sixteen 4 × 3 sheets. Validate the
+// encoded VP8 dimensions so a stale, lower-resolution sheet cannot slip in.
+for(let i=0;i<16;i++){
+  const path=new URL('../src/assets/nightfall/frames/'+i+'.webp',import.meta.url)
+  const frame=readFileSync(path)
+  assert.ok(frame.length>10000)
+  assert.equal(frame.toString('ascii',8,16),'WEBPVP8 ')
+  assert.equal(frame.readUInt16LE(26)&0x3fff,4*512)
+  assert.equal(frame.readUInt16LE(28)&0x3fff,3*512)
+}
+
+// Start above the observation deck, then descend past the sign to street level.
+// More accounts subdivide the next arc without moving these three stops.
+for(let n=1;n<=40;n++){
+  const stops=Array.from({length:n},(_,i)=>accountView(i,n))
+  assert.equal(stops[0],0)
+  assert.ok(stops.every(p=>Number.isFinite(p)&&p>=0&&p<=1.75))
+  for(let i=1;i<n;i++){
+    assert.ok(stops[i-1]<stops[i])
+    const {duration}=flight(stops[i-1],stops[i])
+    assert.ok(duration>=.55&&duration<=.90)
+  }
+  if(n>=3)assert.deepEqual(stops.slice(0,3),[0,.35,.70])
+}
+const overview=pose(accountView(0,4),0)
+const closeUp=pose(accountView(1,4),0)
+const fromBelow=pose(accountView(2,4),0)
+assert.ok(overview[3]<-500&&overview[4]>.2)
+assert.ok(closeUp[3]>0&&closeUp[3]<300&&closeUp[2]<overview[2]*.7)
+assert.ok(fromBelow[3]>1000&&fromBelow[4]<-.64)
+
 const mesh=geometry()
 assert.ok(mesh.length%24===0&&mesh.every(Number.isFinite))
-for(let i=0;i<16;i++)assert.ok(statSync('src/assets/nightfall/frames/'+i+'.webp').size>10000)
+let tip=[0,Infinity,0]
+let seenLight=false
+const sign=[],materials=new Set()
+for(let i=0;i<mesh.length;i+=8){
+  const mat=mesh[i+5]
+  materials.add(mat)
+  if(mat===6){
+    seenLight=true
+    if(mesh[i+1]<tip[1])tip=Array.from(mesh.slice(i,i+3))
+  }else assert.ok(!seenLight,'Opaque surfaces must precede the additive pass')
+  // UV boundaries of the enamel emblem, sampled on the curved curtain wall.
+  if(mat===1&&mesh[i+3]>=.54&&mesh[i+3]<=.86){
+    for(const y of [346,567])sign.push([mesh[i],y,mesh[i+2]])
+  }
+}
+assert.deepEqual(tip,[268,7,32])
+assert.ok(materials.has(11)&&materials.has(13)&&sign.length>12)
+
+function project([X,Y,Z],[s,c,d,h,k,j,x,y,f,r,g]){
+  const z=d+s*X+c*Z, dy=(Y-h)*j-z*k
+  const depth=z*j+(Y-h)*k, dx=c*X-s*Z
+  assert.ok(depth>0)
+  return [x+(g*dx-r*dy)*f/depth,y+(r*dx+g*dy)*f/depth]
+}
+let sweep=0
+for(let i=0;i<=384;i++){
+  const angle=i/96, camera=pose(angle,i/12)
+  const [u,v]=project(tip,camera)
+  assert.ok(u>.60&&u<.91&&v>.14&&v<.22)
+  if(angle<=1.75){
+    assert.ok(u>.82&&v<.21)
+    for(const point of sign){
+      const [x,y]=project(point,camera)
+      assert.ok(x>.58&&x<.9&&y>.20&&y<.77,'Sign overlaps the header or transfer actions')
+    }
+  }
+  if(i){
+    const previous=pose((i-1)/96,(i-1)/12)
+    const step=Math.asin(previous[0]*camera[1]-previous[1]*camera[0])
+    assert.ok(step>0&&step<.05,'Camera reversed or jumped')
+    sweep+=step
+  }
+}
+assert.ok(Math.abs(sweep-2*Math.PI)<.005)
+console.log("Terrace, close-up, low angle and 384 full-screen beacon positions passed")
+
 function check(a,b){
   assert.equal(a.length,b.length)
   for(const [i,n] of a.entries())assert.ok(Math.abs(n-b[i])<1e-6)
@@ -23,3 +100,15 @@ for(let n=-4;n<5;n++){
  }
 }
 console.log('Full circle, inverse motion and 4320 interrupted transitions passed')
+
+const tour=flight(0,4,0,true)
+check(tour.sample(0),[0,0]);check(tour.sample(tour.duration),[4,0])
+for(let n=1;n<600;n++){
+  const t=tour.duration*n/600
+  const [p,speed]=tour.sample(t)
+  assert.ok(speed>0&&p>0&&p<4)
+  const [before]=tour.sample(t-1e-5),[after]=tour.sample(t+1e-5)
+  assert.ok(Math.abs((after-before)/2e-5-speed)<1e-5)
+  check(flight(p,0,speed).sample(0),[p,speed])
+}
+console.log("Continuous orbit and retargeting passed")

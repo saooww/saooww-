@@ -1,8 +1,9 @@
-import { FinanceKicker } from "../../ui/FinanceOptics";
+import "../../styles/nightfall-money.css";
+import { amountQuery, amountMatches } from "../search/amount";
+import { journalSummary } from "../../lib/analytics";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowUpDown, CalendarRange, Plus, Search, SearchX, Shapes, Wallet as WalletIcon, X, ReceiptText, ListFilter } from "../../ui/glyphs";
-import { WEEKDAYS_LONG, WEEKDAYS_SHORT, addDays, addMonths, capitalize, dayOf, diffDays, endOfMonth, formatDate, monthTitle, parseDay, startOfMonth, weekdayIndex } from "../../lib/dates";
-import { toBase } from "../../lib/finance";
+import { WEEKDAYS_LONG, addDays, addMonths, capitalize, dayOf, diffDays, endOfMonth, formatDate, parseDay, startOfMonth, weekdayIndex } from "../../lib/dates";
 import { haptic } from "../../lib/haptics";
 import { pluralN } from "../../lib/dates";
 import { useData } from "../../store/store";
@@ -26,7 +27,7 @@ const PAGE = 80;
 export function periodBounds(f: TxFilter, today: string): { from?: string; to?: string } {
   switch (f.period) {
     case "month":
-      return { from: startOfMonth(today), to: endOfMonth(today) };
+      return { from: startOfMonth(today), to: today };
     case "prev": {
       const from = addMonths(startOfMonth(today), -1, 1);
       return { from, to: endOfMonth(from) };
@@ -63,7 +64,7 @@ export function TransactionsScreen() {
     const { from, to } = periodBounds(filter, today);
     const catName = new Map(categories.map((c) => [c.id, c.name.toLowerCase()]));
     const wName = new Map(wallets.map((w) => [w.id, w.name.toLowerCase()]));
-    const digits = q.replace(/[^\d]/g, "");
+    const parsed = amountQuery(q);
     const list = transactions.filter((t) => {
       const day = dayOf(t.date);
       if (from && day < from) return false;
@@ -75,7 +76,7 @@ export function TransactionsScreen() {
         const hay = [t.note ?? "", t.categoryId ? catName.get(t.categoryId) ?? "" : "", t.walletId ? wName.get(t.walletId) ?? "" : "", t.toWalletId ? wName.get(t.toWalletId) ?? "" : "", t.tags.map((x) => `#${x}`).join(" ")]
           .join(" ")
           .toLowerCase();
-        const amountHit = digits.length >= 2 && String(Math.round(t.amount / 100)).includes(digits);
+        const amountHit = amountMatches(t.amount,parsed);
         if (!hay.includes(q) && !amountHit) return false;
       }
       return true;
@@ -89,22 +90,20 @@ export function TransactionsScreen() {
     return list.sort(sorters[filter.sort]);
   }, [transactions, filter, categories, wallets, today]);
 
-  const totals = useMemo(() => {
-    const cur = new Map(wallets.map((w) => [w.id, w.currency]));
-    let income = 0;
-    let expense = 0;
-    for (const t of filtered) {
-      if (t.kind !== "income" && t.kind !== "expense") continue;
-      const v = toBase(t.amount, (t.walletId && cur.get(t.walletId)) || settings.baseCurrency, settings);
-      if (v === null) continue;
-      if (t.kind === "income") income += v;
-      else expense += v;
-    }
-    return { income, expense };
-  }, [filtered, wallets, settings]);
+  const { entries } = useLedger();
+  const totals = useMemo(() => journalSummary(entries, new Set(filtered.map(t => t.id)), periodBounds(filter,today),today), [filtered,filter,entries,today]);
+  const categoryLimit = useData(s => filter.categoryId ? s.budgets.find(b => b.categoryId === filter.categoryId)?.limit : undefined);
+  const bounds = periodBounds(filter,today);
+  const cap = categoryLimit && bounds.from === startOfMonth(today) && (bounds.to === today || bounds.to === endOfMonth(today)) &&
+    !filter.walletId && !filter.query && filter.kind === "expense" ? categoryLimit : undefined;
+  const [picked,setPicked] = useState<number | null>(null);
+  const shown = picked === null ? null : totals.bars[picked];
+  const base = settings.baseCurrency;
+  const incomeOnly = filter.kind === "income" || (totals.income > 0 && !totals.expense);
 
   useEffect(() => {
     setLimit(PAGE);
+    setPicked(null);
     if (filter.period === "custom" && filter.kind === "expense" && !filter.query) scrollRef.current?.scrollTo({ top: 0 });
   }, [filter]);
 
@@ -129,15 +128,6 @@ export function TransactionsScreen() {
     }
     return out;
   }, [visible, byDate]);
-
-  // the day's total is shown in the base currency: every operation is converted from its own wallet's currency
-  const dayNet = (items: Transaction[]) =>
-    items.reduce((s, t) => {
-      if (t.kind !== "income" && t.kind !== "expense") return s;
-      const cur = wallets.find((w) => w.id === t.walletId)?.currency ?? settings.baseCurrency;
-      const v = toBase(t.amount, cur, settings) ?? 0;
-      return s + (t.kind === "income" ? v : -v);
-    }, 0);
 
   const active = filter.period !== "all" || filter.kind !== "all" || !!filter.walletId || !!filter.categoryId || filter.sort !== "date-desc";
   const cat = filter.categoryId === "none" ? {name: tr("Без категории")} : filter.categoryId ? categories.find((c) => c.id === filter.categoryId) : undefined;
@@ -173,7 +163,6 @@ export function TransactionsScreen() {
       className="optics-view fin-view"
       scrollRef={scrollRef}
     >
-      {!active && !filter.query && <MonthSpend />}
       {(searching || filter.query) && (
       <div className="mt-4 px-4">
         <label className="flex h-11 items-center gap-2 rounded-full tile px-4">
@@ -198,6 +187,20 @@ export function TransactionsScreen() {
       <div className="fin-filter-lane scroll-x mt-4 flex gap-2 px-4 pb-1">
         <Chip icon={CalendarRange} selected={filter.period !== "all"} onClick={pickPeriod}>
           {filter.period === "custom" && filter.from && filter.to ? `${formatDate(filter.from)} – ${formatDate(filter.to)}` : PERIOD_LABEL[filter.period]}
+        </Chip>
+        <Chip
+          icon={WalletIcon}
+          selected={!!wal}
+          onClick={() =>
+            nav.sheet("picker", {
+              title: tr("Кошелёк"),
+              value: filter.walletId ?? "",
+              options: [{ value: "", label: tr("Все кошельки") }, ...wallets.map((w) => ({ value: w.id, label: w.name, sub: w.archived ? tr("В архиве") : undefined }))],
+              onSelect: (v: string) => setFilter({ walletId: v || undefined })
+            })
+          }
+        >
+          {wal?.name ?? tr("Все счета")}
         </Chip>
         <Chip
           icon={ListFilter}
@@ -231,20 +234,6 @@ export function TransactionsScreen() {
           {cat?.name ?? tr("Категория")}
         </Chip>
         <Chip
-          icon={WalletIcon}
-          selected={!!wal}
-          onClick={() =>
-            nav.sheet("picker", {
-              title: tr("Кошелёк"),
-              value: filter.walletId ?? "",
-              options: [{ value: "", label: tr("Все кошельки") }, ...wallets.map((w) => ({ value: w.id, label: w.name, sub: w.archived ? tr("В архиве") : undefined }))],
-              onSelect: (v: string) => setFilter({ walletId: v || undefined })
-            })
-          }
-        >
-          {wal?.name ?? tr("Кошелёк")}
-        </Chip>
-        <Chip
           icon={ArrowUpDown}
           selected={filter.sort !== "date-desc"}
           onClick={() =>
@@ -260,15 +249,33 @@ export function TransactionsScreen() {
         </Chip>
       </div>
 
-      {filtered.length > 0 && (
-        <div className="flex items-center justify-between px-5 pb-1 pt-3 text-footnote text-ink-2">
+      {filtered.length > 0 && <section className="flow-summary mt-5">
+        {totals.count > 0 && <>
+          <div className="flex flex-wrap items-end justify-between gap-2">
+            <div className="min-w-0">
+              <div className="flow-caption">{shown ? shown.tip : cat?.name ?? (incomeOnly ? tr("Доходы за период") : tr("Расходы за период"))}</div>
+              {cat ? <Money value={incomeOnly ? totals.income : totals.expense} currency={base} className="flow-value" /> : <AnimatedMoney value={incomeOnly ? (shown ?? totals).income : (shown ?? totals).expense} currency={base} variant="hero" privacy className="flow-value" />}
+            </div>
+            {!incomeOnly && filter.kind === "all" && <div className="mb-3 text-right text-footnote text-ink-2">
+              {tr("Доходы")}<br/><Money value={(shown ?? totals).income} currency={base} sign="always" tone="positive" className="text-headline" />
+            </div>}
+          </div>
+          {cap ? <button type="button" className="flow-main" onClick={() => nav.push("budgets")}>
+            {!settings.hideAmounts && <div className="flow-meter"><span style={{ width: Math.min(1,totals.expense/cap)*100 + "%",background:totals.expense > cap ? "var(--negative)" : "var(--warning)" }} /></div>}
+            <div className="flow-pair"><span>{settings.hideAmounts ? tr("Лимит") : tr("{0}% бюджета", Math.round(totals.expense/cap*100))}</span><Money value={cap} currency={base}/></div>
+            <div className="flow-pair"><span>{tr("Осталось в бюджете")} ›</span><Money value={cap-totals.expense} currency={base} /></div>
+          </button> : !settings.hideAmounts && !cat && totals.bars.length > 1 && <BarChart
+            data={totals.bars.map((bar,i) => ({label: totals.step === 1 || i%4 === 0 ? bar.label : "",value: incomeOnly ? bar.income : bar.expense}))}
+            height={116} selected={picked} onSelect={i => setPicked(i === picked ? null : i)}
+            emphasis={totals.bars.length-1} color="color-mix(in srgb,var(--ink-2) 60%,var(--line))"
+            formatValue={v => formatMoney(v,{currency:base})} ariaLabel={incomeOnly ? tr("Доходы за период") : tr("Расходы за период")}
+          />}
+        </>}
+        <div className="flow-pair flow-total">
           <span>{pluralN(filtered.length, ["операция", "операции", "операций"])}</span>
-          <span className="flex gap-3">
-            {totals.income > 0 && <Money value={totals.income} sign="always" tone="positive" currency={settings.baseCurrency} />}
-            {totals.expense > 0 && <Money value={-totals.expense} currency={settings.baseCurrency} />}
-          </span>
+          {(active || filter.query) && <button className="text-accent-ink" type="button" onClick={() => setFilter(DEFAULT_FILTER,true)}>{tr("Сбросить фильтры")}</button>}
         </div>
-      )}
+      </section>}
 
       {transactions.length === 0 ? (
         <EmptyState
@@ -292,7 +299,7 @@ export function TransactionsScreen() {
         <div className="pt-1">
           {groups.map((g) => (
             <section key={g.day || "all"} className="mt-6">
-              {g.day && <DayHeader day={g.day} net={dayNet(g.items)} today={today} currency={settings.baseCurrency} />}
+              {g.day && <DayHeader day={g.day} net={totals.net.get(g.day) ?? 0} today={today} currency={settings.baseCurrency} />}
               <div className="fin-group mx-4 overflow-hidden [&>*+*]:hairline-t">
                 {g.items.map((t) => (
                   <TxRow key={t.id} tx={t} ctx={ctx} onOpen={(x) => { haptic(); nav.sheet("tx", { id: x.id }); }} onDelete={remove} />
@@ -323,48 +330,5 @@ function DayHeader({ day, net, today, currency }: { day: string; net: number; to
       </span>
       <Money value={net} sign="always" currency={currency} tone={net > 0 ? "positive" : "muted"} className="text-subhead font-semibold" />
     </div>
-  );
-}
-
-/** «Потрачено» this month in large figures and the last seven days as bars, today glowing. */
-function MonthSpend() {
-  const { entries } = useLedger();
-  const today = useToday();
-  const base = useData((s) => s.settings.baseCurrency);
-  const [sel, setSel] = useState<number | null>(null);
-  const { month, week } = useMemo(() => {
-    const from = startOfMonth(today);
-    const start = addDays(today, -6);
-    let month = 0;
-    const byDay = new Map<string, number>();
-    for (const e of entries) {
-      if (e.tx.kind !== "expense") continue;
-      if (e.day >= from && e.day <= today) month += e.base;
-      if (e.day >= start && e.day <= today) byDay.set(e.day, (byDay.get(e.day) ?? 0) + e.base);
-    }
-    const week = Array.from({ length: 7 }, (_, i) => {
-      const d = addDays(start, i);
-      return { day: d, label: WEEKDAYS_SHORT[weekdayIndex(d)], value: byDay.get(d) ?? 0 };
-    });
-    return { month, week };
-  }, [entries, today]);
-  const shown = sel !== null ? week[sel] : null;
-  return (
-    <section className="signature-panel fin-rim fin-chart-grid fin-chart-surface mx-4 mt-3 px-4 pb-2 pt-4">
-      <FinanceKicker icon="history">{shown ? capitalize(formatDate(shown.day)) : tr("{0} · потрачено", monthTitle(today))}</FinanceKicker>
-      <AnimatedMoney value={shown ? shown.value : month} currency={base} variant="hero" privacy className="fin-money-display mt-0.5 block text-[clamp(34px,10.8vw,46px)] leading-[1.05]" />
-      <div className="mt-3">
-        <BarChart
-          data={week.map((d) => ({ label: d.label, value: d.value }))}
-          height={126}
-          selected={sel}
-          onSelect={(i) => setSel(i === sel ? null : i)}
-          emphasis={6}
-          color="color-mix(in srgb,var(--ink) 70%,var(--ink-3))"
-          formatValue={(v) => formatMoney(v, { currency: base })}
-          ariaLabel={tr("Траты за 7 дней")}
-        />
-      </div>
-    </section>
   );
 }

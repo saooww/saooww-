@@ -1,6 +1,6 @@
 import { fragment, geometry, pose, vertex } from "./scene.mjs";
 import storm from "../../../assets/nightfall/storm.webp";
-import front from "../../../assets/nightfall/front.webp";
+import insignia from "../../../assets/nightfall/insignia.webp";
 import atrium from "../../../assets/nightfall/atrium.webp";
 import offices from "../../../assets/nightfall/offices.webp";
 
@@ -64,21 +64,25 @@ function world(gl: WebGL2RenderingContext, images: HTMLImageElement[]): Draw {
 function cached(canvas: HTMLCanvasElement, repaint: () => void): Draw {
   const ctx = canvas.getContext("2d");
   const tiles = new Map<number, HTMLImageElement>();
-  let requested = -1;
-  canvas.width = canvas.height = 372;
+  let requested = -1, adjacent = -1;
+  canvas.width = canvas.height = 1;
   function strip(index: number) {
     const k = (index + 16) % 16;
     const known = tiles.get(k);
     if (known) return known;
     const img = new Image();
     tiles.set(k, img);
-    img.onload = () => { if (requested === k) repaint(); };
+    img.onload = () => { if (requested === k || adjacent === k) repaint(); };
     img.onerror = () => tiles.delete(k);
     img.src = strips[`../../../assets/nightfall/frames/${k}.webp`];
     return img;
   }
   return (angle, _, speed) => {
-    const i = ((Math.round(angle * 48) % 192) + 192) % 192;
+    const pos = ((angle * 48 % 192) + 192) % 192;
+    const i = speed ? Math.floor(pos) : Math.round(pos) % 192;
+    const j = (i + 1) % 192;
+    const weight = pos - i;
+    adjacent = weight > .001 ? Math.floor(j / 12) : -1;
     const k = Math.floor(i / 12);
     requested = k;
     const img = strip(k);
@@ -87,7 +91,22 @@ function cached(canvas: HTMLCanvasElement, repaint: () => void): Draw {
     }
     if (speed) strip(k + Math.sign(speed));
     if (!ctx || !img.complete || !img.naturalWidth) return;
-    ctx.drawImage(img, (i % 4) * 372, Math.floor((i % 12) / 4) * 372, 372, 372, 0, 0, 372, 372);
+    const show = (frame: HTMLImageElement, index: number) => {
+      const size = frame.naturalWidth / 4;
+      if (canvas.width !== size) canvas.width = canvas.height = size;
+      ctx.drawImage(frame, (index % 4) * size, Math.floor((index % 12) / 4) * size, size, size, 0, 0, size, size);
+    };
+    show(img, i);
+    // Blend adjacent frames only while the camera is moving. No ghosted
+    // lettering at rest, and no discontinuity between sheets 15 and 0.
+    if (speed && adjacent !== -1) {
+      const next = strip(adjacent);
+      if (next.complete && next.naturalWidth) {
+        ctx.globalAlpha = weight;
+        show(next, j);
+        ctx.globalAlpha = 1;
+      }
+    }
     canvas.style.opacity = "1";
   };
 }
@@ -108,7 +127,7 @@ export function mountRenderer(host: HTMLElement, motion: boolean, start: (draw: 
   }
   if (gl) {
     canvas.addEventListener("webglcontextlost", fallback);
-    Promise.all([storm, front, atrium, offices].map(async (url) => {
+    Promise.all([storm, insignia, atrium, offices].map(async (url) => {
       const img = new Image();
       img.src = url;
       await img.decode();

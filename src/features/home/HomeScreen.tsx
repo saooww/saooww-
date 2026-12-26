@@ -1,3 +1,4 @@
+import { goalPercent } from "../goals/presentation";
 import { useMemo, useState } from "react";
 import { ListChecks, ReceiptText, Search, SlidersHorizontal, Sparkles, Target, type LucideIcon } from "../../ui/glyphs";
 import { formatDate } from "../../lib/dates";
@@ -131,6 +132,7 @@ function RecentOperations() {
 }
 
 function PrimaryGoal() {
+  const hidden = useData(s => s.settings.hideAmounts);
   const goals = useData((s) => s.goals);
   const balances = useBalances();
   const env = useEnvelopes();
@@ -157,14 +159,13 @@ function PrimaryGoal() {
               <div className="truncate text-body font-medium">{goal.name}</div>
               <div className="text-footnote text-ink-2">
                 {info.done ? tr("Цель достигнута") : goal.deadline ? tr("до {0}", formatDate(goal.deadline, { year: "auto" })) : tr("без срока")}
-                {info.monthly && !info.done ? tr(" · {0} в месяц", formatMoney(info.monthly, { currency: goal.currency })) : ""}
+                {!hidden && info.monthly && !info.done ? tr(" · {0} в месяц", formatMoney(info.monthly, { currency: goal.currency })) : ""}
               </div>
             </div>
             <div className="target-percent text-right">
               <Insignia />
               <div className="text-title-3 font-semibold tracking-[-0.03em] tnum">
-                {Math.floor(info.progress * 100)}
-                <span className="text-footnote font-medium text-ink-2">%</span>
+                {goalPercent(info.progress)}
               </div>
             </div>
           </div>

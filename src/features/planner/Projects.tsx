@@ -1,3 +1,4 @@
+import { isTravel } from "./travel";
 import { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Archive, ArchiveRestore, CheckCheck, ChevronDown, Inbox, NotebookPen, Pencil, Plus, Sunrise, Trash2 } from "../../ui/glyphs";
@@ -58,7 +59,7 @@ export function ProjectScreen({ id }: { id: ID }) {
 
   return (
     <Screen title={project.name} ownTitle actions={<IconButton icon={Pencil} label={tr("Изменить список")} onClick={() => nav.sheet("project", { editId: id })} />}>
-      <div className="px-5 pb-5">
+      <div className={cn("px-5 pb-5 [overflow-wrap:anywhere]",isTravel(project.name) && "personal-trip")}>
         <IconChip name={project.icon} color={project.color} size={52} />
         <h1 className="mt-3 text-title-1 font-display">{project.name}</h1>
         {project.note && <p className="mt-1 text-callout text-ink-2">{project.note}</p>}

@@ -1,7 +1,7 @@
 import { locale } from "../../i18n/i18n";
 import { useMemo } from "react";
 import { CalendarCheck, CircleCheckBig, ReceiptText } from "../../ui/glyphs";
-import { capitalize, dayOf, startOfWeek } from "../../lib/dates";
+import { capitalize, dayOf, startOfWeek, pluralN } from "../../lib/dates";
 import { safeToSpend } from "../../lib/safeToSpend";
 import { monthDots, type DayMark } from "../../lib/monthRing";
 import { dayPlan } from "../../lib/tasks";
@@ -32,7 +32,7 @@ export function DaySheet() {
   const todays = useMemo(() => transactions.filter((t) => dayOf(t.date) === today && (t.kind === "expense" || t.kind === "income")).sort((a, b) => (a.date < b.date ? 1 : -1)), [transactions, today]);
   const dots = useMemo(() => monthDots(entries, today, s?.allowance ?? 0), [entries, today, s]);
   const count = (m: DayMark) => dots.filter((d) => d.mark === m).length;
-  const title = capitalize(new Intl.DateTimeFormat(locale(), { weekday: "long", day: "numeric", month: "long" }).format(new Date()));
+  const title = capitalize(new Intl.DateTimeFormat(locale(), { weekday: "long", day: "numeric", month: "long" }).format(new Date(today+"T12:00")));
 
   const go = (fn: () => void) => {
     close();
@@ -43,37 +43,21 @@ export function DaySheet() {
     <Sheet title={tr("Ваш день")} ariaLabel={tr("Ваш день")} tall>
       <div className="px-5 pb-4 text-center text-subhead text-ink-2">{title}</div>
 
-      {s && s.allowance > 0 && (
-        <Group header={tr("Деньги")}>
-          <div className="grid grid-cols-3 gap-2 p-3">
-            <Stat label={s.today < 0 ? tr("Сверх нормы") : tr("Можно ещё")}>
-              <Money value={Math.abs(s.today)} currency={base} tone={s.today < 0 ? "negative" : "default"} privacy />
-            </Stat>
-            <Stat label={tr("Потрачено")}>
-              <Money value={s.spentToday} currency={base} privacy />
-            </Stat>
-            <Stat label={tr("Норма")}>
-              <Money value={s.allowance} currency={base} privacy />
-            </Stat>
-          </div>
-          <div className="px-4 pb-4">
-            <ProgressBar value={s.allowance ? Math.min(1, s.spentToday / s.allowance) : 0} tone={s.today < 0 ? "negative" : "ink"} />
-            <div className="mt-2 text-footnote text-ink-2">
-              {s.daysLeft === 1 ? tr("Последний день месяца") : tr("До конца месяца {0} дн.", s.daysLeft)}{" "}{tr("· норма пересчитывается каждое утро")}</div>
-          </div>
-        </Group>
-      )}
-
-      {s && s.allowance > 0 && (
-        <div className="mt-4">
-          <Group header={tr("Дни этого месяца")} footer={tr("Норма — сегодняшняя сумма на день.")}>
-            <div className="grid grid-cols-3 gap-2 p-3">
-              <Legend color="var(--positive)" label={tr("без трат")} n={count("free")} />
-              <Legend color="color-mix(in srgb, var(--ink) 62%, transparent)" label={tr("в норме")} n={count("ok")} />
-              <Legend color="var(--accent)" label={tr("сверх нормы")} n={count("over")} />
-            </div>
-          </Group>
-        </div>
+      {s && (
+        <section className="flow-summary">
+          <div className="flow-caption">{s.today < 0 ? tr("Сегодня сверх нормы") : s.allowance ? tr("Ещё можно потратить сегодня") : tr("На сегодня лимит исчерпан")}</div>
+          <Money value={Math.abs(s.today)} currency={base} variant="hero" tone={s.today < 0 ? "negative" : "default"} className="flow-value" />
+          {!data.settings.hideAmounts && <div className="flow-meter"><span style={{ width: (s.allowance ? Math.min(1, s.spentToday / s.allowance) : 1) * 100 + "%" }} /></div>}
+          <div className="flow-pair text-caption"><span>{tr("Потрачено")} <Money value={s.spentToday} currency={base} /></span><span>{tr("Лимит")} <Money value={s.allowance} currency={base} /></span></div>
+          <h2 className="flow-heading">{tr("Как получился лимит")}</h2>
+          <div className="flow-pair"><span>{s.basis === "budget" ? tr("Бюджет на месяц") : tr("На расходных счетах до трат")}</span><Money value={s.start} currency={base} /></div>
+          {s.basis === "budget" && <div className="flow-pair"><span>{tr("До сегодняшнего дня")}</span><Money value={-s.prior} currency={base} /></div>}
+          {!!s.income && <div className="flow-pair"><span>{tr("Поступления по плану")}</span><Money value={s.income} currency={base} sign="always" tone="positive" /></div>}
+          <div className="flow-pair"><span>{tr("Платежи по плану")}</span><Money value={-s.planned} currency={base} /></div>
+          {!!s.transfers && <div className="flow-pair"><span>{tr("Между счетами")}</span><Money value={s.transfers} currency={base} sign="always" className="flow-blue" /></div>}
+          <div className="flow-pair flow-total"><span>{tr("На {0}", pluralN(s.daysLeft, ["день","дня","дней"]))}</span><Money value={s.pool} currency={base} /></div>
+          <p className="text-footnote text-ink-2">{s.pool < 0 ? tr("После запланированных расходов свободных денег не останется.") : tr("Делим на {0} и округляем вниз до целой суммы.", s.daysLeft)}</p>
+        </section>
       )}
 
       {todays.length > 0 && (
@@ -82,6 +66,19 @@ export function DaySheet() {
             {todays.slice(0, 6).map((tx) => (
               <TxRow key={tx.id} tx={tx} ctx={ctx} onOpen={(t) => go(() => nav.sheet("tx", { id: t.id }))} />
             ))}
+          </Group>
+        </div>
+      )}
+
+      <div className="mx-4 mt-4"><Button block onClick={() => go(() => nav.sheet("composer", { kind: "expense" }))}>{tr("Добавить расход")}</Button></div>
+      {s && s.allowance > 0 && (
+        <div className="mt-4">
+          <Group header={tr("Дни этого месяца")} footer={tr("Норма — сегодняшняя сумма на день.")}>
+            <div className="grid grid-cols-3 gap-2 p-3">
+              <Legend color="var(--positive)" label={tr("без трат")} n={count("free")} />
+              <Legend color="color-mix(in srgb, var(--ink) 62%, transparent)" label={tr("в норме")} n={count("ok")} />
+              <Legend color="var(--accent)" label={tr("сверх нормы")} n={count("over")} />
+            </div>
           </Group>
         </div>
       )}
@@ -107,15 +104,6 @@ export function DaySheet() {
         <Button variant="secondary" icon={CalendarCheck} onClick={() => go(() => nav.sheet("weekReview", { from: startOfWeek(today) }))}>{tr("Итоги недели")}</Button>
       </div>
     </Sheet>
-  );
-}
-
-function Stat({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div className="tile rounded-[14px] px-3 py-2.5">
-      <div className="text-caption text-ink-2">{label}</div>
-      <div className="mt-0.5 truncate text-subhead font-semibold tnum text-ink">{children}</div>
-    </div>
   );
 }
 

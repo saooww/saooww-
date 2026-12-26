@@ -1,15 +1,14 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { Plus, Search } from "../../ui/glyphs";
 import { useData } from "../../store/store";
 import { nav, useUI, type PlannerView } from "../../store/ui";
-import { TasksTitle } from "../../nav/NightTitle";
 import { usePhone } from "../home/nightfall/City";
 import { useOpticalMotion } from "../../ui/useOpticalMotion";
 import { useRoute } from "../../nav/Screen";
 import { LifeScreen as Screen } from "./LifeScreen";
 import { IconButton, Segmented } from "../../ui/primitives";
-import { NotesView, createNote } from "../notes/Notes";
+import { NotesView, createNote, type Filter } from "../notes/Notes";
 import { ListsView } from "./ListsView";
 import { TodayView } from "./TodayView";
 import { WeekView } from "./WeekView";
@@ -29,6 +28,18 @@ export function PlannerScreen() {
   const animated = useOpticalMotion();
   const view = useUI((s) => s.plannerView);
   const setView = useUI((s) => s.setPlannerView);
+  const noteFilter = useRef<{q:string;filter:Filter}>({q:"",filter:{kind:"all"}});
+  const [offset,setOffset] = useState(0);
+  const positions = useRef<Partial<Record<PlannerView, number>>>({});
+  const scroll = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const element = scroll.current;
+    if (!mobile || !element) return;
+    element.scrollTop = positions.current[view] ?? 0;
+    const save = () => {positions.current[view] = element.scrollTop;};
+    element.addEventListener("scroll", save, {passive: true});
+    return () => element.removeEventListener("scroll", save);
+  }, [mobile, view]);
   const today = useToday();
 
   const add = () => {
@@ -39,19 +50,21 @@ export function PlannerScreen() {
   return (
     <div className="absolute inset-0">
       <IntroOnFirstVisit />
-      <Screen title={tr("Дела")} large wide actions={
+      <Screen title={tr("Дела")} large wide scrollRef={scroll} pinned={<>
+          <div aria-hidden className="personal-office" />
+          <div className="nf-switch"><Segmented value={view} onChange={setView} options={VIEWS} /></div>
+        </>} actions={
           <>
             <IconButton icon={Search} label={tr("Поиск")} onClick={() => nav.sheet("search")} />
             <IconButton icon={Plus} label={view === "notes" ? tr("Новая заметка") : tr("Новое дело")} onClick={add} />
           </>
         }>
-        {mobile && <TasksTitle />}
-        <div className={mobile ? "nf-switch" : "px-4 pb-5"}>
+        {!mobile && <div className="px-4 pb-5">
           <Segmented value={view} onChange={setView} options={VIEWS} />
-        </div>
+        </div>}
 
-          <motion.div key={view} initial={animated ? { opacity: 0, y: 14 } : false} animate={{ opacity: 1, y: 0, transition: { duration: animated ? .32 : 0, ease: [0.22, 1, 0.36, 1] } }} className="nf-planner-page pb-16">
-            {view === "today" ? <TodayView /> : view === "week" ? <WeekView /> : view === "lists" ? <ListsView /> : <NotesView />}
+          <motion.div key={view} initial={animated ? { opacity: 0 } : false} animate={{ opacity: 1, transition: { duration: animated ? .32 : 0, ease: [0.22, 1, 0.36, 1] } }} className="nf-planner-page pb-16">
+            {view === "today" ? <TodayView /> : view === "week" ? <WeekView offset={offset} setOffset={setOffset} /> : view === "lists" ? <ListsView /> : <NotesView memory={noteFilter} />}
           </motion.div>
 
       </Screen>
@@ -70,10 +83,13 @@ function IntroOnFirstVisit() {
 
   useEffect(() => {
     if (!active || introSeen || asked.current) return;
-    asked.current = true;
+
     const t = window.setTimeout(() => {
       const ui = useUI.getState();
-      if (!ui.locked && !ui.onboarding && ui.tab === "planner") nav.sheet("plannerIntro", {});
+      if (!ui.locked && !ui.onboarding && !ui.sheets.length && ui.tab === "planner") {
+        asked.current = true;
+        nav.sheet("plannerIntro", {});
+      }
     }, 450);
     return () => window.clearTimeout(t);
   }, [active, introSeen]);

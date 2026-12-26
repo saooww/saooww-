@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 import { motion } from "framer-motion";
-import { X, ArrowDownLeft, CircleCheckBig, HandCoins, NotebookPen, Target, type LucideIcon } from "../../ui/glyphs";
+import { X, CalendarDays, ArrowDownLeft, CircleCheckBig, HandCoins, NotebookPen, Target, type LucideIcon } from "../../ui/glyphs";
 import { haptic } from "../../lib/haptics";
 import { useData } from "../../store/store";
 import { nav } from "../../store/ui";
@@ -38,6 +38,7 @@ const MORE: Array<{ label: string; icon: LucideIcon; run: () => void }> = [
       else nav.sheet("goal", {});
     }
   },
+  { label: tr("Запланировать расход"), icon: CalendarDays, run: () => nav.sheet("plan", { kind: "expense" }) },
   { label: tr("Долг"), icon: HandCoins, run: () => nav.sheet("debt", {}) },
   { label: tr("Дело"), icon: CircleCheckBig, run: () => nav.sheet("quickAdd", {}) },
   { label: tr("Ожидаемый доход"), icon: ArrowDownLeft, run: () => nav.sheet("plan", { kind: "income" }) },

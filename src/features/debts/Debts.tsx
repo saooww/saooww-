@@ -71,6 +71,10 @@ export function DebtsScreen() {
   const [showClosed, setShowClosed] = useState(false);
   const people = useMemo(() => debtPeople(debts, transactions, today), [debts, transactions, today]);
   const open = people.filter((p) => !p.closed).sort((a, b) => Math.abs(b.net) - Math.abs(a.net));
+  const due = open.flatMap(person => person.debts
+    .filter(({debt, info}) => debt.dueDate && info.status !== "closed")
+    .map(({debt, info}) => ({debt, info, person})))
+    .sort((a,b) => a.debt.dueDate!.localeCompare(b.debt.dueDate!))[0];
   const closed = people.filter((p) => p.closed);
   const inBase = open.filter((p) => p.currency === base);
   const owedToMe = inBase.reduce((s, p) => s + p.toMe, 0);
@@ -116,7 +120,19 @@ export function DebtsScreen() {
               </div>
             )}
           </section>
-
+          {inBase.length < open.length && <p className="mx-5 mt-2 text-caption text-ink-2">{tr("В итоге только долги в {0}", base)}</p>}
+          {due && (
+            <button type="button" className="nf-next" onClick={() => nav.push("debt", {id:due.debt.id})}>
+              <span className="min-w-0">
+                <span className={cn("mb-1 block text-caption", due.debt.dueDate! < today ? "text-warning" : "text-ink-2")}>
+                  {due.debt.dueDate! < today ? tr("Срок прошёл") : tr("Ближайший срок")} · {formatDate(due.debt.dueDate!)}
+                </span>
+                <span className="block truncate text-callout font-semibold">{due.person.name}</span>
+                <span className="text-caption text-ink-2">{due.debt.direction === "i_owe" ? tr("Нужно вернуть") : tr("Вам вернут")}</span>
+              </span>
+              <Money value={due.info.remaining} currency={due.debt.currency} className="text-callout font-semibold" />
+            </button>
+          )}
           <div className="flex items-baseline justify-between px-5 pb-2.5 pt-6">
             <h2 className="text-title-3 font-semibold">{tr("Люди")}</h2>
             <span className="text-footnote text-ink-3">{tr("по сумме")}</span>
@@ -447,12 +463,13 @@ export function DebtPaySheet({ personKey: key, direction }: { personKey: string;
   const [moveMoney, setMoveMoney] = useState(true);
   const [walletId, setWalletId] = useState(live.find((w) => w.id === defaultWalletId)?.id ?? live[0]?.id ?? "");
   const [date, setDate] = useState(todayKey());
+  const hideSums = useData(s => s.settings.hideAmounts);
   if (!person) return null;
   const value = parseAmount(amount);
   const tooMuch = value > remaining;
   const mine = direction === "owed_to_me";
   const { parts } = splitRepayment(person, direction, Math.min(value, remaining));
-  const fmt = (v: number) => formatMoney(v, { currency: person.currency });
+  const fmt = (v: number) => hideSums ? "••••" : formatMoney(v, { currency: person.currency });
 
   const save = () => {
     if (!value || tooMuch) return;
@@ -466,7 +483,7 @@ export function DebtPaySheet({ personKey: key, direction }: { personKey: string;
   return (
     <Sheet title={mine ? tr("{0} вернул часть", person.name) : tr("Платёж: {0}", person.name)} ariaLabel={mine ? tr("Возврат долга") : tr("Платёж по долгу")} left={<SheetAction onClick={close}>{tr("Отмена")}</SheetAction>} right={<SheetAction strong disabled={!value || tooMuch} onClick={save}>{tr("Готово")}</SheetAction>}>
       <div className="flex flex-col gap-4 pt-1">
-        <Group footer={tooMuch ? tr("Больше остатка ({0})", fmt(remaining)) : tr("Остаток: {0}", fmt(remaining))}>
+        <Group footer={tooMuch ? tr("Больше остатка ({0})", fmt(remaining)) : value > 0 ? tr("После возврата останется {0}", fmt(remaining - value)) : tr("Остаток: {0}", fmt(remaining))}>
           <FormRow label={tr("Сумма")}>
             <input autoFocus inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^\d.,]/g, ""))} placeholder="0" className={cn(inputCls, "text-right tnum", tooMuch && "text-negative")} />
           </FormRow>

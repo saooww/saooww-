@@ -1,0 +1,78 @@
+/* Locally bundled Cyrillic, Latin, numerals and currency symbols. */
+@font-face {font-family:"Ardessa Text";src:url("../assets/fonts/Inter_400Regular.woff2") format("woff2");font-display:swap;font-weight:400}
+@font-face {font-family:"Ardessa Text";src:url("../assets/fonts/Inter_700Bold.woff2") format("woff2");font-display:swap;font-weight:700}
+@font-face {font-family:"Ardessa Heading";src:url("../assets/fonts/Manrope_700Bold.woff2") format("woff2");font-display:swap;font-weight:700}
+:root {--ard-text:"Ardessa Text",-apple-system,system-ui,sans-serif;--ard-heading:"Ardessa Heading",var(--ard-text)}
+body,body .font-sans {font-family:var(--ard-text);letter-spacing:-.014em}
+body :is(.font-display,h1,h2,.nf-section-name,.text-title-3,.font-semibold:not(.num,.num-display)) {font-family:var(--ard-heading);letter-spacing:-.026em}
+[data-num="bold"] {--font-num-display:var(--ard-text);--font-num:var(--ard-text);--num-display-tracking:-.042em}
+[data-num="bold"] .num-display {font-weight:700;letter-spacing:-.048em}
+.nf-tools .nf-section-name,[data-root-tab=more] .nf-tools .nf-section-name {font-size:calc(29px * var(--text-scale));letter-spacing:-.04em}
+.nf-nav .horizon-glider::after {width:27px;border-radius:4px;height:2px}
+.nf-nav .horizon-glider::before {opacity:.55}
+.nf-nav .horizon-create {box-shadow:inset 0 1px 2px #ffc3c1b0,0 6px 19px #ee12352b}
+@media(min-width:360px) {
+  .nf-swipe {padding-top:calc(var(--safe-top) + 60px)}
+}
+.nf-month {font-size:calc(12px * var(--text-scale));margin-top:5px}
+.nf-dots {margin:0 0 0 -7px}
+.nf-dots button {width:33px}
+.nf-head .nf-tour {position:relative;display:block;bottom:auto;right:auto;padding-left:0;margin-top:auto;width:max-content}
+.nf-swipe {display:flex;flex-direction:column;align-items:flex-start;padding-bottom:18px}
+.nf-swipe .nf-balance {width:100%}
+.nf-actions.grid {margin:0 5% 19px;gap:0;isolation:isolate;border-radius:20px;overflow:hidden;
+  background:linear-gradient(155deg,#232e4091,#10192791 46%,#101521de);
+  box-shadow:inset 0 1px 0 #f1f8ff52,inset 0 0 0 1px #e6ecff13,0 8px 26px #0001;
+  -webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+.nf-actions .horizon-action {position:relative;border-radius:0;min-height:58px;background:transparent;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+.nf-actions .horizon-action + .horizon-action:before {content:"";position:absolute;left:0;top:29%;height:42%;width:1px;background:#d3dfff26}
+.nf-actions .horizon-action:active {background:#dcecff12}
+@media(max-width:1023px) {
+  .nf-stage {height:calc(var(--safe-top) + clamp(288px,85vw,408px) + 115px)}
+  .nf-stage .nf-view {width:min(100%,500px);top:calc(var(--safe-top) + clamp(17px,4.7vw,22px));mask-image:linear-gradient(transparent,black 9%,black 77%,transparent 95%)}
+  .nf-stage .nf-world {background:var(--hz-night);mask-image:linear-gradient(black 74%,transparent)}
+  .nf-stage .nf-world::after {background:radial-gradient(ellipse 66% 56% at 8% 43%,#060914b8,transparent)}
+  .nf-swipe {min-height:calc(var(--safe-top) + clamp(288px,85cqw,408px))}
+}
+@media(min-width:600px) and (max-width:1023px) {
+  .nf-stage .nf-view {top:var(--safe-top);mask-image:linear-gradient(90deg,transparent 0%,black 37%)}
+}
+@media(prefers-reduced-motion:no-preference) {
+  [data-motion=on] .app-main > [data-root-tab][aria-hidden=false],
+  [data-motion=on] .nf-stage[data-scene=home] {animation-duration:.24s}
+}
+
+/* Operation form: keep long account names readable without a horizontal pan. */
+.nf-flow {margin:0 5%;padding:0;gap:0;flex-direction:column;border-radius:17px;overflow:hidden;
+  background:color-mix(in srgb,var(--ink) 5%,transparent);box-shadow:inset 0 1px 0 var(--line-strong)}
+body .nf-flow > button {display:flex;flex-direction:row;width:100%;height:auto;min-height:53px;flex:auto;background:none;
+  box-shadow:none;border:0;border-radius:0;padding:7px 13px}
+.nf-flow > span {display:none}
+body .nf-flow > button + span + button {border-top:1px solid var(--line)}
+.nf-flow > button > span:last-child {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.nf-flow > button > span:last-child > span {font-size:calc(14px * var(--text-scale));line-height:1.26}
+.nf-flow > button > span:last-child > span:last-child {margin-left:auto;text-align:right}
+.nf-flow > button::after {content:"";flex:none;width:7px;height:7px;transform:rotate(45deg);border:solid var(--ink-3);border-width:1.5px 1.5px 0 0}
+body .nf-flow > button:active {background:var(--line)}
+.nf-entry .nf-favorites button:not([aria-pressed=true]) {background:var(--surface-2)}
+@media(max-height:755px) {
+  body .nf-flow > button {padding-block:5px;min-height:44px}
+  .nf-entry .optics-composer-well {min-height:98px}
+}
+.nf-goal-preview {margin:0 5%;padding:10px 0;border-block:1px solid var(--line);font-size:calc(14px * var(--text-scale))}
+.nf-goal-preview > div {display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;line-height:1.9}
+.nf-goal-preview > div:first-child .num {color:var(--saving)}
+.nf-goal[data-travel] {background:linear-gradient(180deg,#04081400,#070b1399 14%,#070b13 49%),var(--nf-travel) center top / 100% auto no-repeat,#070b13!important}
+.nf-goal[data-travel] > button:first-child {padding-top:clamp(72px,21vw,146px);text-shadow:0 1px 8px #03050b}
+.nf-goal button > span:first-child {font-size:calc(23px * var(--text-scale))}
+.nf-goal button > span:nth-child(3) {margin-top:16px}
+.nf-pace {margin-top:15px}
+.nf-pace svg {max-height:105px}
+.nf-next .num {max-width:51%;overflow-wrap:anywhere;white-space:normal;text-align:right}
+[data-theme=dark] .nf-studio > .on-dark,[data-theme=dark] .signature-debts,[data-theme=dark] .signature-person {
+ background:linear-gradient(90deg,#090f19fa,#090f19b8 50%,#090f193b),linear-gradient(transparent,#090f19d9),url("../assets/nightfall/office.webp") center / cover!important}
+.signature-card[data-material=obsidian][data-pattern=sail],.nf-wallet-thumb[data-material=obsidian][data-pattern=sail] {
+ background:linear-gradient(100deg,#03071078,transparent),url("../assets/nightfall/metal.webp") center / cover}
+.signature-card[data-material=obsidian][data-pattern=sail] .ardessa-insignia {display:none}
+.nf-wallet-thumb[data-material=ardessa][data-pattern=sail] {background:linear-gradient(105deg,#990522bb,transparent),url("../assets/nightfall/metal.webp") center/cover}
+

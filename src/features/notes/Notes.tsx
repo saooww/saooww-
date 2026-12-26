@@ -1,3 +1,5 @@
+import { isTravel } from "../planner/travel";
+import { useOpticalMotion } from "../../ui/useOpticalMotion";
 import { useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { OpticalGlyph } from "../../ui/OpticalGlyph";
@@ -52,14 +54,17 @@ const FONTS: Array<{ id: NonNullable<Note["font"]>; label: string; cls: string }
   { id: "mono", label: "Aa", cls: "font-mono" }
 ];
 
-type Filter = { kind: "all" } | { kind: "journal" } | { kind: "tag"; tag: string };
+export type Filter = { kind: "all" } | { kind: "journal" } | { kind: "tag"; tag: string };
 
 /** Notes as cards in two columns, with search, the diary and tags. */
-export function NotesView() {
+export function NotesView({memory}:{memory?: React.MutableRefObject<{q:string; filter:Filter}>}) {
   const notes = useData((s) => s.notes);
   const today = useToday();
-  const [q, setQ] = useState("");
-  const [filter, setFilter] = useState<Filter>({ kind: "all" });
+  const [q, setQ] = useState(memory?.current.q ?? "");
+  const [filter, setFilter] = useState<Filter>(memory?.current.filter ?? {kind:"all"});
+  useEffect(() => {
+    if (memory) memory.current = {q, filter};
+  }, [q, filter, memory]);
   const tags = useMemo(() => [...new Set(notes.flatMap((n) => n.tags))].sort(), [notes]);
   const hasJournal = notes.some((n) => n.journal);
   const filtered = useMemo(() => {
@@ -69,6 +74,9 @@ export function NotesView() {
       .filter((n) => !query || `${n.title} ${n.body} ${n.tags.join(" ")} ${(n.checklist ?? []).map((c) => c.title).join(" ")}`.toLowerCase().includes(query))
       .sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.updatedAt.localeCompare(a.updatedAt));
   }, [notes, q, filter]);
+  useEffect(() => {
+    if ((filter.kind === "tag" && !tags.includes(filter.tag)) || (filter.kind === "journal" && !hasJournal)) setFilter({kind:"all"});
+  }, [tags, filter, hasJournal]);
   const todayEntry = notes.find((n) => n.journal === today);
 
   return (
@@ -128,7 +136,7 @@ export function NotesView() {
       ) : filtered.length === 0 ? (
         <EmptyState icon={Search} title={tr("Ничего не найдено")} />
       ) : (
-        <div className="mt-4 columns-2 gap-2.5 px-4 lg:columns-3">
+        <div className="personal-notes mt-4 columns-2 gap-2.5 px-4 lg:columns-3">
           {filtered.map((n, i) => (
             <NoteCard key={n.id} note={n} index={i} />
           ))}
@@ -152,6 +160,7 @@ function NoteCover({ id }: { id: string }) {
 }
 
 function NoteCard({ note: n, index }: { note: Note; index: number }) {
+  const animate = useOpticalMotion();
   const list = n.checklist ?? [];
   const done = list.filter((c) => c.done).length;
   const cover = photoIdsOf(n.html)[0];
@@ -159,10 +168,12 @@ function NoteCard({ note: n, index }: { note: Note; index: number }) {
   return (
     <motion.button
       type="button"
-      initial={{ opacity: 0, y: 6 }}
+      data-featured={n.pinned || undefined}
+      data-trip={n.pinned && !cover && isTravel(n.title + " " + n.tags.join(" ")) || undefined}
+      initial={animate ? { opacity: 0, y: 6 } : false}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: Math.min(index, 10) * 0.025, duration: 0.24 }}
-      whileTap={{ scale: 0.97 }}
+      whileTap={animate ? { scale: 0.98 } : undefined}
       onClick={() => nav.push("note", { id: n.id })}
       className="af-life-note panel relative mb-2.5 block w-full break-inside-avoid overflow-hidden rounded-[22px] p-3.5 text-left"
       style={tint ? ({ ["--k" as string]: tint } as React.CSSProperties) : undefined}
@@ -170,6 +181,7 @@ function NoteCard({ note: n, index }: { note: Note; index: number }) {
       {tint && <span aria-hidden className="pointer-events-none absolute inset-0" style={{ background: "radial-gradient(110% 80% at 0% 0%, color-mix(in srgb, var(--k) 16%, transparent), transparent 70%)" }} />}
       <div className="relative">
         {cover && <NoteCover id={cover} />}
+        {n.pinned && <p className="personal-kicker">{tr("Закреплено")}</p>}
         {n.journal && (
           <div className="mb-1 flex items-center gap-1.5 text-caption font-medium text-[var(--plan)]">
             <BookOpen size={12} strokeWidth={2.2} />{tr("Дневник")}</div>
@@ -296,7 +308,7 @@ export function NoteEditor({ id, isNew }: { id: ID; isNew?: boolean }) {
 
   return (
     <Screen
-      title=""
+      title={tr("Заметка")}
       actions={
         <>
           <IconButton icon={note.pinned ? PinOff : Pin} label={note.pinned ? tr("Открепить") : tr("Закрепить")} onClick={() => { haptic(); update({ pinned: !note.pinned }); }} />
@@ -311,6 +323,7 @@ export function NoteEditor({ id, isNew }: { id: ID; isNew?: boolean }) {
         </>
       }
     >
+      {!photoIdsOf(note.html).length && isTravel(note.title + " " + note.tags.join(" ")) && <div className="personal-note-cover" aria-hidden />}
       <div className={cn("relative px-5", note.font === "serif" && "font-note-serif", note.font === "mono" && "font-note-mono")}>
         <span aria-hidden className="pointer-events-none absolute -top-24 left-0 right-0 h-56" style={{ background: `radial-gradient(70% 100% at 20% 0%, color-mix(in srgb, ${note.color && /^#[0-9a-fA-F]{3,8}$/.test(note.color) ? note.color : "var(--plan)"} 20%, transparent), transparent 70%)` }} />
         <div className="relative">
@@ -334,7 +347,7 @@ export function NoteEditor({ id, isNew }: { id: ID; isNew?: boolean }) {
               />
             </>
           )}
-          <div className="mt-3 flex items-center gap-2" role="group" aria-label={tr("Оформление заметки")}>
+          <div className="mt-3 flex flex-wrap items-center gap-2" role="group" aria-label={tr("Оформление заметки")}>
             {NOTE_COLORS.map((c) => (
               <button key={c} type="button" aria-label={c} aria-pressed={note.color === c} onClick={() => { haptic(); update({ color: note.color === c ? undefined : c }); }} className="grid h-6 w-6 place-items-center rounded-full transition-transform active:scale-90" style={{ background: c, boxShadow: note.color === c ? `0 0 0 2px var(--bg), 0 0 0 3.5px ${c}` : "inset 0 0 0 1px rgba(255,255,255,0.18)" }} />
             ))}
@@ -405,6 +418,9 @@ export function NoteEditor({ id, isNew }: { id: ID; isNew?: boolean }) {
             })
           )}
         </section>
+        <div className="px-4">
+          <Button block variant="secondary" icon={ListPlus} onClick={() => nav.sheet("quickAdd", {noteId:id, projectId:note.links.find(l=>l.type === "project")?.id})}>{tr("Создать дело из заметки")}</Button>
+        </div>
       </div>
     </Screen>
   );

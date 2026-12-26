@@ -15,7 +15,7 @@ import { spring } from "../../ui/motion";
 import { Button, Chip, FormRow, Group, IconChip, Row, Segmented, Toggle } from "../../ui/primitives";
 import { Sheet, SheetAction, useSheet } from "../../ui/Sheet";
 import { PhotoStrip } from "../transactions/Photos";
-import { deleteTask, toggleFocus } from "./actions";
+import { deleteTask, toggleFocus, toggleDone } from "./actions";
 import { QuickAddSheet } from "./QuickAdd";
 import { TaskCheck } from "./TaskRow";
 import { tr } from "../../i18n/i18n";
@@ -97,9 +97,12 @@ function TaskDetails({ task }: { task: Task }) {
   };
 
   return (
-    <Sheet ariaLabel={tr("Дело")} left={<span />} right={<SheetAction strong onClick={close}>{tr("Готово")}</SheetAction>} title={tr("Дело")}>
+    <Sheet className="personal-task" ariaLabel={tr("Дело")} left={<span />} right={<SheetAction strong onClick={close}>{tr("Готово")}</SheetAction>} title={tr("Дело")}>
       <div className="flex flex-col gap-5 pt-1">
         <div className="mx-4 panel rounded-lg px-4 py-3.5">
+          <button type="button" className="min-h-11 pb-1 text-left text-footnote text-ink-2 [overflow-wrap:anywhere]" onClick={pickDate}>
+            {[project?.name ?? tr("Входящие"), task.due ? dueLabel(task.due,today) : tr("Без даты"), task.time].filter(Boolean).join(" · ")}
+          </button>
           <div className="flex items-start gap-3">
             <div className="pt-[3px]">
               <TaskCheck task={task} seal={task.focus === today} size={26} />
@@ -128,8 +131,9 @@ function TaskDetails({ task }: { task: Task }) {
           />
         </div>
 
-        <Checklist items={subs} onChange={(subtasks) => update({ subtasks })} />
+        <Checklist header={tr("Шаги")} items={subs} onChange={(subtasks) => update({ subtasks })} />
 
+        <div className="px-4"><Button block variant={task.done?"secondary":"primary"} onClick={()=>{toggleDone(task); close();}}>{task.done ? tr("Вернуть в работу") : tr("Завершить дело")}</Button></div>
         <section>
           <div className="section-label px-5 pb-0.5">{tr("Фото")}</div>
           <PhotoStrip ids={task.photos ?? []} onChange={(photos) => update({ photos: photos.length ? photos : undefined })} />
@@ -229,6 +233,7 @@ export function Checklist({ items, onChange, header = tr("Пункты"), placeh
         <span className="section-label">{header}</span>
         {items.length > 0 && <span className="num text-footnote text-ink-3">{done}{" "}{tr("из")}{" "}{items.length}</span>}
       </div>
+      {items.length > 0 && <div className="mb-2 h-1 overflow-hidden rounded-full bg-[var(--line)]"><div className="h-full bg-[var(--plan)]" style={{width:100*done/items.length+"%"}} /></div>}
       <div className="panel overflow-hidden rounded-lg [&>*+*]:hairline-t">
         <AnimatePresence initial={false}>
           {items.map((it) => (

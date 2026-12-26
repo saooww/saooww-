@@ -1,6 +1,13 @@
 import "../../styles/optics-aux.css";
 import { OpticalGlyph } from "../../ui/OpticalGlyph";
-import { useMemo, useState } from "react";
+import "../../styles/nightfall-personal.css";
+import { amountMatches, amountQuery } from "./amount";
+import { taximeter } from "../../lib/analytics";
+import { budgetStates } from "../../lib/insights";
+import { useLedger, useToday } from "../../store/hooks";
+import { Money } from "../../ui/Money";
+import { ProgressBar } from "../../ui/primitives";
+import { useMemo, useEffect, useRef, useState } from "react";
 import { BookOpen, CalendarCheck, HandCoins, ListTodo, NotebookPen, Repeat, Target } from "../../ui/glyphs";
 import { dayOf, formatDate, pluralN } from "../../lib/dates";
 import { useData } from "../../store/store";
@@ -25,23 +32,35 @@ interface Hit {
 export function SearchSheet() {
   const { close } = useSheet();
   const [q, setQ] = useState("");
+  const input = useRef<HTMLInputElement>(null);
+  const [scope,setScope] = useState(0);
+  const [expanded,setExpanded] = useState<string[]>([]);
+  useEffect(()=>{
+    const frame = requestAnimationFrame(()=>input.current?.focus({preventScroll:true}));
+    return ()=>cancelAnimationFrame(frame);
+  },[]);
   const s = useData();
+  const today = useToday();
+  const {entries, skipped} = useLedger();
   const ctx = usePresentCtx();
   const query = q.trim().toLowerCase();
 
   const res = useMemo(() => {
-    if (query.length < 2) return null;
+    if (!query) return null;
     const has = (...parts: Array<string | undefined>) => parts.some((p) => p && p.toLowerCase().includes(query));
-    const digits = query.replace(/[^\d]/g, "");
+    const amount = amountQuery(query);
     const cat = new Map(s.categories.map((c) => [c.id, c.name]));
     const go = (fn: () => void) => () => {
       close();
       setTimeout(fn, 60);
     };
-    const tx = s.transactions
-      .filter((t) => has(t.note, t.categoryId ? cat.get(t.categoryId) : undefined, ...t.tags) || (digits.length >= 2 && String(Math.round(t.amount / 100)).includes(digits)))
+    const tx = scope > 1 ? [] : s.transactions
+      .filter((t) => has(t.note, t.categoryId ? cat.get(t.categoryId) : undefined, ...t.tags) || amountMatches(t.amount,amount) || (t.toAmount !== undefined && amountMatches(t.toAmount,amount)))
       .sort((a, b) => (a.date < b.date ? 1 : -1))
       .slice(0, 12);
+    const example = tx.find(t=>t.kind === "expense" && t.categoryId && amountMatches(t.amount,amount)
+      && s.wallets.find(w=>w.id === t.walletId)?.currency === s.settings.baseCurrency);
+    const budget = example && !skipped && !s.settings.hideAmounts ? budgetStates(s, entries, today).find(b=>b.categoryId === example.categoryId) : undefined;
     const groups: Array<{ title: string; hits: Hit[] }> = [
       { title: tr("Кошельки"), hits: s.wallets.filter((w) => has(w.name, w.ident)).map((w) => ({ key: w.id, iconName: walletKindInfo(w.kind).icon, title: w.name, sub: w.archived ? tr("В архиве") : walletKindInfo(w.kind).label, open: go(() => nav.push("wallet", { id: w.id }, "wallets")) })) },
       { title: tr("Цели"), hits: s.goals.filter((g) => has(g.name)).map((g) => ({ key: g.id, icon: Target, title: g.name, sub: g.deadline ? tr("до {0}", formatDate(g.deadline)) : undefined, open: go(() => nav.push("goal", { id: g.id }, "more")) })) },
@@ -66,22 +85,27 @@ export function SearchSheet() {
             })
           }))
       }
-    ].filter((g) => g.hits.length);
-    return { tx, groups, total: tx.length + groups.reduce((n, g) => n + g.hits.length, 0) };
-  }, [query, s, close]);
+    ].filter((g) => g.hits.length && (scope===0 || (scope===2 && [tr("Дела"),tr("Списки")].includes(g.title)) || (scope===3 && g.title===tr("Заметки"))));
+    return { tx, groups, budget, amount, total: tx.length + groups.reduce((n, g) => n + g.hits.length, 0) };
+  }, [query, s, close, scope, today, entries, skipped]);
 
   return (
-    <Sheet tall className="aux-search" ariaLabel={tr("Поиск")}>
+    <Sheet tall className="aux-search personal-search" title={tr("Поиск")}
+      right={<button type="button" className="grid h-11 w-11 place-items-center" aria-label={tr("Закрыть")} onClick={close}><OpticalGlyph name="close" size={18}/></button>}>
       <div className="px-4 pb-3">
         <label className="aux-search-field flex min-h-12 items-center gap-2 rounded-[16px] px-3">
           <OpticalGlyph name="search" size={20} className="shrink-0 text-accent-ink" />
-          <input aria-label={tr("Поиск")} autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr("Операции, дела, заметки, люди…")} enterKeyHint="search" className="h-full min-w-0 flex-1 bg-transparent text-body outline-none placeholder:text-ink-3" />
+          <input ref={input} aria-label={tr("Поиск")} value={q} onChange={(e) => {setQ(e.target.value); setExpanded([]);}} placeholder={tr("Операции, дела, заметки, люди…")} enterKeyHint="search" className="h-full min-w-0 flex-1 bg-transparent text-body outline-none placeholder:text-ink-3" />
           {q && (
             <button type="button" aria-label={tr("Очистить")} onClick={() => setQ("")} className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink-2">
               <OpticalGlyph name="close" size={18} />
             </button>
           )}
         </label>
+      </div>
+      <div className="personal-scope scroll-x mb-5 flex gap-1 px-4" role="group" aria-label={tr("Поиск")}>
+        {[tr("Все"),tr("Операции"),tr("Дела"),tr("Заметки")].map((label,index)=>
+          <button type="button" key={label} aria-pressed={scope===index} onClick={()=>setScope(index)}>{label}</button>)}
       </div>
       {!res ? (
         <div className="aux-search-empty">
@@ -99,7 +123,7 @@ export function SearchSheet() {
             <section key={g.title}>
               <h3 className="section-label px-5 pb-2.5">{g.title}</h3>
               <div className="aux-search-results mx-4 overflow-hidden panel rounded-lg [&>*+*]:hairline-t">
-                {g.hits.slice(0, 6).map((h) => (
+                {g.hits.slice(0, expanded.includes(g.title) ? undefined : 6).map((h) => (
                   <button key={h.key} type="button" onClick={h.open} className="flex min-h-[52px] w-full items-center gap-3 px-4 py-2 text-left active:bg-surface-press">
                     <IconChip icon={h.icon} name={h.iconName} size={32} />
                     <div className="min-w-0 flex-1">
@@ -109,6 +133,11 @@ export function SearchSheet() {
                   </button>
                 ))}
               </div>
+              {g.hits.length > 6 && <button type="button" className="mx-5 min-h-11 text-subhead font-semibold text-accent-ink"
+                aria-expanded={expanded.includes(g.title)}
+                onClick={()=>setExpanded(old=>old.includes(g.title) ? old.filter(x=>x!==g.title) : [...old,g.title])}>
+                {expanded.includes(g.title) ? tr("Свернуть") : tr("Показать все") + " · " + g.hits.length}
+              </button>}
             </section>
           ))}
           {res.tx.length > 0 && (
@@ -122,6 +151,14 @@ export function SearchSheet() {
                   </div>
                 ))}
               </div>
+              {res.budget && !!res.amount && <section className="mx-5 border-t border-line py-5">
+                <h3 className="text-headline font-semibold">{tr("Бюджет")} · {s.categories.find(c=>c.id === res.budget?.categoryId)?.name}</h3>
+                <div className="mt-4 text-footnote text-ink-2">{res.budget.remaining < 0 ? tr("Превышение") : tr("До конца месяца осталось")}</div>
+                <Money value={Math.abs(res.budget.remaining)} currency={s.settings.baseCurrency} className="mb-3 mt-1 block text-title-1" />
+                <ProgressBar value={res.budget.progress} tone={res.budget.remaining<0?"negative":"warning"} />
+                {res.budget.remaining>=0 && <p className="mt-3 text-footnote text-ink-2">{tr("Ещё по этой цене")} · {taximeter(res.budget.remaining,res.amount).count}</p>}
+                <button type="button" className="mt-4 min-h-11 text-callout font-semibold text-accent-ink" onClick={()=>{setQ(""); input.current?.focus();}}>{tr("Проверить другую сумму")}</button>
+              </section>}
               <button
                 type="button"
                 onClick={() => {

@@ -16,6 +16,8 @@ import { Sheet, SheetAction, useSheet } from "../../ui/Sheet";
 import { tr } from "../../i18n/i18n";
 
 export interface QuickAddProps {
+  /** Attach each task to this note only after submission. */
+  noteId?: ID;
   /** Day the new tasks go to unless the text says otherwise */
   due?: DayKey;
   projectId?: ID;
@@ -47,7 +49,7 @@ interface Draft {
  * repeat, list and priority are recognised while typing and shown as chips.
  * The sheet stays open, so a whole head of thoughts can be emptied in one go.
  */
-export function QuickAddSheet({ due: ctxDue, projectId: ctxProject, focus }: QuickAddProps) {
+export function QuickAddSheet({ due: ctxDue, projectId: ctxProject, focus, noteId }: QuickAddProps) {
   const { close } = useSheet();
   const today = useToday();
   const projects = useData((s) => s.projects);
@@ -123,6 +125,10 @@ export function QuickAddSheet({ due: ctxDue, projectId: ctxProject, focus }: Qui
         focus: focus && d.due === today ? today : undefined
       });
       made.push({ id, title: d.title, sub: whereLabel(d) });
+    }
+    if (noteId) {
+      const current = useData.getState().notes.find(note => note.id === noteId);
+      if (current) st.updateNote(noteId, {links:[...current.links, ...made.map(t=>({type:"task" as const, id:t.id}))]});
     }
     haptic("success");
     setAdded((a) => [...made.reverse(), ...a].slice(0, 6));

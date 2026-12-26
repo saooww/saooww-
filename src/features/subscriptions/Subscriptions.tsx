@@ -28,6 +28,7 @@ export function SubscriptionsScreen() {
   const base = settings.baseCurrency;
   const defaultWalletId = settings.defaultWalletId;
   const walletCur = (id: ID) => wallets.find((x) => x.id === id)?.currency ?? base;
+  const missingRates = recurring.some(r => r.active && r.kind === "expense" && toBase(monthlyEquivalent(r), walletCur(r.walletId), settings) === null);
   const monthlyBase = (r: Recurring) => toBase(monthlyEquivalent(r), walletCur(r.walletId), settings) ?? 0;
 
   const groups = useMemo(() => {
@@ -85,6 +86,7 @@ export function SubscriptionsScreen() {
                 <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-caption font-semibold text-ink-2">{tr("в месяц")}</span>
               </div>
               <Money value={monthlyAll} currency={base} variant="hero" privacy className="fin-money-display mt-2 block text-[34px] leading-none" />
+              {missingRates && <p className="mt-2 text-footnote text-warning">{tr("Без платежей, для которых нет курса валюты")}</p>}
               {monthlyAll > 0 && monthlySubs < monthlyAll && <ProgressBar value={monthlySubs / monthlyAll} height={3} className="mt-3.5" />}
               <div className="mt-3.5 grid grid-cols-2 gap-3 border-t border-white/10 pt-3">
                 <div>
@@ -106,11 +108,15 @@ export function SubscriptionsScreen() {
             </span>
             <Money privacy value={-next.amount} currency={walletCur(next.walletId)} className="text-callout font-semibold" />
           </button>}
-          {!settings.hideAmounts && unused.length > 0 && (
+          {!settings.hideAmounts && !missingRates && unused.length > 0 && (
             <div className="mx-4 mt-3 flex items-start gap-3 rounded-lg border border-line-strong px-4 py-3">
               <Zap size={18} className="mt-0.5 shrink-0 text-warning" />
-              <p className="text-subhead">
-                {unused.length === 1 ? `«${unused[0].title}»` : tr("{0} подписки", unused.length)}{" "}{tr("вы почти не используете. Отмена сэкономит")}{" "}<span className="font-semibold">{formatMoney(unusedYear, { currency: base })}</span>{" "}{tr("в год.")}</p>
+              <div className="text-subhead">
+                {unused.length === 1 ? `«${unused[0].title}»` : tr("{0} подписки", unused.length)}{" "}{tr("вы почти не используете. Отмена сэкономит")}{" "}<span className="font-semibold">{formatMoney(unusedYear, { currency: base })}</span>{" "}{tr("в год.")}
+                <button type="button" className="mt-1 block min-h-11 text-left font-semibold text-warning" onClick={() => nav.sheet("subscription", {id:unused[0].id})}>
+                  {tr("Посмотреть платёж")} · {unused[0].title}
+                </button>
+              </div>
             </div>
           )}
 

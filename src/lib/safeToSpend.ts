@@ -1,6 +1,6 @@
-import { addDays, diffDays, endOfMonth, startOfMonth, type DayKey } from "./dates";
-import { pendingPlans, scheduledBetween } from "./analytics";
-import { rateOf, totalWallets, type LedgerEntry } from "./finance";
+import { diffDays, endOfMonth, startOfMonth, type DayKey } from "./dates";
+import { forecastMovements, spendableBalance, spendingWallets } from "./analytics";
+import { type LedgerEntry } from "./finance";
 import type { Minor } from "./money";
 import type { AppData, ID } from "../store/types";
 
@@ -16,6 +16,13 @@ export interface SafeToSpend {
   obligations: Minor;
   /** Which limit is tighter: money in everyday wallets or the monthly budget */
   basis: "cash" | "budget";
+  /** Reproducible calculation for the detail view. */
+  pool: Minor;
+  start: Minor;
+  prior: Minor;
+  planned: Minor;
+  income: Minor;
+  transfers: Minor;
 }
 
 /**
@@ -28,20 +35,13 @@ export interface SafeToSpend {
  *          what is already scheduled.
  * The tighter of the two wins. Today's spending is added back to get the
  * start-of-day pool, so spending X today lowers the figure by exactly X.
- * Transfers between your own wallets don't change it.
+ * Transfers inside the spending pool don't change it.
  */
 export function safeToSpend(data: AppData, balances: Record<ID, Minor>, entries: LedgerEntry[], today: DayKey): SafeToSpend | null {
-  const everyday = totalWallets(data.wallets).filter((w) => w.kind !== "savings" && w.kind !== "investment");
+  const everyday = spendingWallets(data);
   if (!everyday.length) return null;
-  const everydayIds = new Set(everyday.map((w) => w.id));
-
-  let available = 0;
-  for (const w of everyday) {
-    const r = rateOf(w.currency, data.settings);
-    if (r === null) continue;
-    available += Math.round((balances[w.id] ?? 0) * r);
-  }
-
+  const everydayIds = new Set(everyday.map(w => w.id));
+  const available = spendableBalance(data, balances).total;
   const mFrom = startOfMonth(today);
   const mTo = endOfMonth(today);
   const daysLeft = diffDays(mTo, today) + 1;
@@ -57,28 +57,22 @@ export function safeToSpend(data: AppData, balances: Record<ID, Minor>, entries:
     } else spentBeforeToday += e.base;
   }
 
-  // Plans due today or overdue that haven't happened yet still count; regular
-  // payments due today were already posted when the app opened.
-  const sch = scheduledBetween(data, today, mTo);
-  const overdue = pendingPlans(data, addDays(today, -1));
-  const overdueIn = overdue.filter((i) => i.kind === "income").reduce((s, i) => s + i.amount, 0);
-  const overdueOut = overdue.filter((i) => i.kind === "expense").reduce((s, i) => s + i.amount, 0);
-  const pool = available + spentTodayEveryday + sch.income + overdueIn - sch.expense - overdueOut;
-  const cashAllowance = Math.floor(pool / daysLeft);
-
-  let allowance = cashAllowance;
-  let basis: SafeToSpend["basis"] = "cash";
-  const overall = data.budgets.find((b) => b.categoryId === null);
-  if (overall) {
-    const scheduledSpend = scheduledBetween(data, today, mTo, false).expense + overdueOut;
-    const budgetAllowance = Math.floor((overall.limit - spentBeforeToday - scheduledSpend) / daysLeft);
-    if (budgetAllowance < cashAllowance) {
-      allowance = budgetAllowance;
-      basis = "budget";
-    }
-  }
-  allowance = Math.floor(allowance / 100) * 100;
-  const spent = basis === "budget" ? spentToday : spentTodayEveryday;
-  return { today: allowance - spent, allowance, spentToday: spent, daysLeft, obligations: sch.expense + overdueOut, basis };
+  const { cash, plannedSpend } = forecastMovements(data, today, mTo);
+  const start = available + spentTodayEveryday;
+  const cashPool = start + cash.income + cash.transferNet - cash.expense;
+  const overall = data.budgets.find(b => b.categoryId === null);
+  const budgetPool = overall ? overall.limit - spentBeforeToday - plannedSpend : Infinity;
+  const budget = budgetPool < cashPool;
+  const pool = Math.min(budgetPool, cashPool);
+  const allowance = Math.max(0, Math.floor(pool / daysLeft / 100) * 100);
+  const spent = budget ? spentToday : spentTodayEveryday;
+  return {
+    today: allowance - spent, allowance, spentToday: spent, daysLeft, obligations: cash.expense,
+    basis: budget ? "budget" : "cash", pool,
+    start: budget ? overall!.limit : start,
+    prior: budget ? spentBeforeToday : 0,
+    planned: budget ? plannedSpend : cash.expense,
+    income: budget ? 0 : cash.income,
+    transfers: budget ? 0 : cash.transferNet
+  };
 }
-

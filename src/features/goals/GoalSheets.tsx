@@ -206,6 +206,7 @@ export function GoalMoneySheet({ goalId, direction: d0, amount: preset }: { goal
   const balances = useBalances();
   const env = useEnvelopes();
   const [direction, setDirection] = useState(d0);
+  const hidden = useData(s => s.settings.hideAmounts);
   const [buf, setBuf] = useState(preset ? amountToInput(preset) : "");
   const live = activeWallets(wallets).filter((w) => w.id !== goal?.walletId && (!goal || w.currency === goal.currency));
   const [walletId, setWalletId] = useState<ID | undefined>(live.find((w) => w.id === defaultWalletId)?.id ?? live[0]?.id);
@@ -213,6 +214,10 @@ export function GoalMoneySheet({ goalId, direction: d0, amount: preset }: { goal
   const saved = goalSaved(goal, env, balances);
   const amount = parseAmount(buf);
   const tooMuch = direction === "withdraw" && amount > saved;
+  const delta = direction === "deposit" ? amount : -amount;
+  const inGoal = goal.walletId ? balances[goal.walletId] ?? 0 : env[goal.id] ?? 0;
+  const preview = Math.max(0, inGoal + delta);
+
   const info = goalInfo(goal, saved, todayKey());
   const fmt = (v: number) => formatMoney(v, { currency: goal.currency });
   const quick: Array<{ label: string; amount: number }> =
@@ -250,7 +255,7 @@ export function GoalMoneySheet({ goalId, direction: d0, amount: preset }: { goal
         </div>
         {/* ready-made amounts: the monthly instalment, what's left, round sums */}
         <div className="scroll-x flex gap-2 px-4">
-          {quick.map((q) => (
+          {(hidden ? [] : quick).map((q) => (
             <Chip key={q.label} selected={amount === q.amount} onClick={() => setBuf(amountToInput(q.amount).replace(/\s/g, ""))}>
               {q.label}
             </Chip>
@@ -269,6 +274,13 @@ export function GoalMoneySheet({ goalId, direction: d0, amount: preset }: { goal
               </Chip>
             ))}
             </div>
+          </div>
+        )}
+        {walletId && amount > 0 && !tooMuch && !hidden && (
+          <div className="nf-goal-preview" aria-live="polite">
+            <div>{tr("Будет в цели")} <Money value={preview} currency={goal.currency} className="font-semibold" /></div>
+            <div>{tr("До цели останется")} <Money value={Math.max(0, goal.target - preview)} currency={goal.currency} /></div>
+            <div>{tr("На счёте после операции")} <Money value={(balances[walletId] ?? 0) - delta} currency={goal.currency} /></div>
           </div>
         )}
         <Keypad compact onKey={(k: KeypadKey) => setBuf((b) => applyKey(b, k))} />

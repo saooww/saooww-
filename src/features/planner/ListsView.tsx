@@ -38,7 +38,8 @@ export function ListsView() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="grid grid-cols-2 gap-2.5 px-4">
+      <div className="personal-lists grid grid-cols-2 gap-2.5 px-4">
+        <h2 className="hidden text-headline font-semibold">{tr("Мои списки")}</h2>
         <Tile icon="planner" tone="accent" label={tr("Входящие")} count={counts.inbox} onClick={() => nav.push("taskList", { kind: "inbox" })} />
         <Tile icon="task" tone="warning" label={tr("Сегодня")} count={counts.today} onClick={() => useUI.getState().setPlannerView("today")} />
         <Tile icon="calendar" tone="positive" label={tr("Скоро")} count={counts.upcoming} onClick={() => nav.push("taskList", { kind: "upcoming" })} />
@@ -46,7 +47,7 @@ export function ListsView() {
       </div>
 
       <section>
-        <Heading title={tr("Списки")} action={{ label: tr("Новый"), onClick: () => nav.sheet("project", {}) }} />
+        <Heading title={tr("Проекты")} action={{ label: tr("Новый"), onClick: () => nav.sheet("project", {}) }} />
         {live.length ? (
           <Group>
             {live.map((p) => (

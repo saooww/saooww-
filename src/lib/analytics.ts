@@ -17,7 +17,7 @@ import {
   weekdayIndex,
   type DayKey
 } from "./dates";
-import { balanceSeries, debtInfo, rateOf, toBase, totalWallets, type LedgerEntry, type Range } from "./finance";
+import { balanceSeries, sumWallets, debtInfo, rateOf, toBase, totalWallets, type LedgerEntry, type Range } from "./finance";
 import type { Minor } from "./money";
 import { planItems } from "./plans";
 import { occurrencesInRange } from "./recurrence";
@@ -206,7 +206,7 @@ function walletCurrency(data: AppData, walletId?: ID): string {
 export interface Scheduled {
   income: Minor;
   expense: Minor;
-  items: Array<{ date: DayKey; title: string; amount: Minor; kind: "income" | "expense"; source: "recurring" | "plan" | "debt" }>;
+  items: Array<{ date: DayKey; title: string; amount: Minor; kind: "income" | "expense"; source: "recurring" | "plan" | "debt"; walletId?: ID }>;
 }
 
 /** Known future money movements between two days (inclusive). */
@@ -216,14 +216,14 @@ export function scheduledBetween(data: AppData, from: DayKey, to: DayKey, includ
     if (!r.active || r.kind === "transfer") continue;
     const amt = toBase(r.amount, walletCurrency(data, r.walletId), data.settings);
     if (amt === null) continue;
-    for (const d of occurrencesInRange(r, from, to)) items.push({ date: d, title: r.title, amount: amt, kind: r.kind, source: "recurring" });
+    for (const d of occurrencesInRange(r, from, to)) items.push({ date: d, title: r.title, amount: amt, kind: r.kind, source: "recurring", walletId: r.walletId });
   }
   for (const p of data.plans) {
     for (const piece of planItems(p, data.transactions)) {
       if (piece.date < from || piece.date > to) continue;
       const amt = toBase(piece.amount, walletCurrency(data, p.walletId), data.settings);
       if (amt === null) continue;
-      items.push({ date: piece.date, title: p.title, amount: amt, kind: p.kind, source: "plan" });
+      items.push({ date: piece.date, title: p.title, amount: amt, kind: p.kind, source: "plan", walletId: p.walletId });
     }
   }
   if (includeDebts) {
@@ -251,10 +251,60 @@ export function pendingPlans(data: AppData, today: DayKey): Scheduled["items"] {
     for (const piece of planItems(p, data.transactions)) {
       if (piece.date > today) continue;
       const amt = toBase(piece.amount, walletCurrency(data, p.walletId), data.settings);
-      if (amt) out.push({ date: today, title: p.title, amount: amt, kind: p.kind, source: "plan" });
+      if (amt) out.push({ date: today, title: p.title, amount: amt, kind: p.kind, source: "plan", walletId: p.walletId });
     }
   }
   return out;
+}
+
+/** Cash the user can spend without drawing on savings or investments. */
+export function spendingWallets(data: AppData) {
+  return totalWallets(data.wallets).filter(w => w.kind !== "savings" && w.kind !== "investment");
+}
+export function spendableBalance(data: AppData, balances: Record<ID, Minor>) {
+  return sumWallets(spendingWallets(data), balances, data.settings);
+}
+
+type TransferEvent = { recurringId: ID; date: DayKey; title: string; cash: Minor; total: Minor; savings: Minor; investment: Minor };
+/**
+ * A transfer crossing a scope boundary changes its balance, never income or spending.
+ * Inside a scope both legs cancel at the common base value (including FX).
+ */
+export function forecastMovements(data: AppData, today: DayKey, until: DayKey) {
+  const allIds = new Set(totalWallets(data.wallets).map(w => w.id));
+  const cashIds = new Set(spendingWallets(data).map(w => w.id));
+  const savingsIds = new Set(totalWallets(data.wallets).filter(w => w.kind === "savings").map(w => w.id));
+  const investmentIds = new Set(totalWallets(data.wallets).filter(w => w.kind === "investment").map(w => w.id));
+  // Process today's unpaid instalments via pendingPlans only. Debt and recurring
+  // events on the same date must remain visible until actually recorded.
+  const due = scheduledBetween(data, today, until).items.filter(i => i.date !== today || i.source !== "plan");
+  const items = [...pendingPlans(data, today), ...due];
+  const transfers: TransferEvent[] = [];
+  for (const r of data.recurring) {
+    if (!r.active || r.kind !== "transfer" || !r.toWalletId) continue;
+    const source = data.wallets.find(w => w.id === r.walletId);
+    const dest = data.wallets.find(w => w.id === r.toWalletId);
+    if (!source || !dest) continue;
+    const base = toBase(r.amount, source.currency, data.settings);
+    if (base === null || rateOf(dest.currency, data.settings) === null) continue;
+    const effect = (ids: Set<ID>) => base * (Number(ids.has(dest.id)) - Number(ids.has(source.id)));
+    const cash = effect(cashIds), total = effect(allIds);
+    const savings = effect(savingsIds), investment = effect(investmentIds);
+    if (!cash && !total && !savings && !investment) continue;
+    for (const date of occurrencesInRange(r, today, until)) transfers.push({ recurringId: r.id, date, title: r.title, cash, total, savings, investment });
+  }
+  const scope = (ids: Set<ID>, key: "cash" | "total") => {
+    const events = items.filter(i => !i.walletId || ids.has(i.walletId));
+    const moves = transfers.filter(t => t[key]);
+    const income = events.reduce((s, i) => s + (i.kind === "income" ? i.amount : 0), 0);
+    const expense = events.reduce((s, i) => s + (i.kind === "expense" ? i.amount : 0), 0);
+    const transferNet = moves.reduce((s, t) => s + t[key], 0);
+    return { events, moves, income, expense, transferNet };
+  };
+  // The monthly spending limit follows all booked expenses, even when a wallet
+  // is excluded from the total. Paying back debt does not consume that limit.
+  const plannedSpend = items.reduce((s, i) => s + (i.kind === "expense" && i.source !== "debt" ? i.amount : 0), 0);
+  return { cash: scope(cashIds, "cash"), total: scope(allIds, "total"), plannedSpend, transfers };
 }
 
 export interface MonthForecast {
@@ -299,7 +349,7 @@ export function monthForecast(data: AppData, entries: LedgerEntry[], today: DayK
   const rateMonth = variableThisMonth / Math.max(1, dom);
   const dailyRate = Math.round((dom >= 10 ? 0.5 * rate60 + 0.5 * rateMonth : rate60) / 100) * 100;
   const daysLeft = diffDays(mTo, today);
-  const scheduled = daysLeft > 0 ? scheduledBetween(data, addDays(today, 1), mTo, false).expense : 0;
+  const scheduled = forecastMovements(data, today, mTo).plannedSpend;
   return {
     spent,
     projected: spent + dailyRate * daysLeft + scheduled,
@@ -317,6 +367,8 @@ export interface FreeCash {
   obligations: Minor;
   everyday: Minor;
   free: Minor;
+  transferNet?: Minor;
+  minimum?: Minor;
   until: DayKey;
 }
 
@@ -325,27 +377,16 @@ export interface FreeCash {
  * (savings and investments excluded) after known payments and typical spending.
  */
 export function freeCash(data: AppData, balances: Record<ID, Minor>, entries: LedgerEntry[], today: DayKey): FreeCash {
-  const until = endOfMonth(today);
-  let available = 0;
-  for (const w of totalWallets(data.wallets)) {
-    if (w.kind === "savings" || w.kind === "investment") continue;
-    const r = rateOf(w.currency, data.settings);
-    if (r === null) continue;
-    available += Math.round((balances[w.id] ?? 0) * r);
-  }
-  const sch = scheduledBetween(data, addDays(today, 1), until);
-  const late = pendingPlans(data, today);
-  const income = sch.income + late.filter((i) => i.kind === "income").reduce((s, i) => s + i.amount, 0);
-  const obligations = sch.expense + late.filter((i) => i.kind === "expense").reduce((s, i) => s + i.amount, 0);
-  const fc = monthForecast(data, entries, today);
-  const everyday = fc.dailyRate * fc.daysLeft;
+  const f = capitalForecast(data, balances, entries, today);
   return {
-    available,
-    income,
-    obligations,
-    everyday,
-    free: available + income - obligations - everyday,
-    until
+    available: f.cashNow,
+    income: f.cashIncome,
+    obligations: f.cashObligations,
+    transferNet: f.cashTransferNet,
+    everyday: f.everyday,
+    free: f.cashEnd,
+    minimum: Math.min(...f.cashPath.map(p => p.value)),
+    until: f.until
   };
 }
 
@@ -441,6 +482,18 @@ export interface CapitalForecast {
   end: Minor;
   /** The way there, day by day from today: payments and income on their dates, everyday spending evenly */
   path: Array<{ day: DayKey; value: Minor }>;
+  transferNet: Minor;
+  transfers: TransferEvent[];
+  savingsEnd: Minor;
+  investmentEnd: Minor;
+  missingRates: string[];
+  cashTransferNet: Minor;
+  cashEnd: Minor;
+  cashIncome: Minor;
+  cashObligations: Minor;
+  cashItems: ForecastItem[];
+  /** Identical scheduled payments but with no additional inflows. */
+  withoutIncome: Array<{ day: DayKey; value: Minor }>;
   /** Every dated payment and income behind the path */
   items: ForecastItem[];
   /** Money in the everyday wallets (without savings and investments) and the way it goes: the one that can run out */
@@ -458,51 +511,63 @@ export interface CapitalForecast {
  * month, 7/30/90 days and the year.
  */
 export function capitalForecast(data: AppData, balances: Record<ID, Minor>, entries: LedgerEntry[], today: DayKey, until: DayKey = endOfMonth(today)): CapitalForecast {
-  let now = 0;
-  let cashNow = 0;
-  for (const w of totalWallets(data.wallets)) {
-    const r = rateOf(w.currency, data.settings);
-    if (r === null) continue;
-    const v = Math.round((balances[w.id] ?? 0) * r);
-    now += v;
-    if (w.kind !== "savings" && w.kind !== "investment") cashNow += v;
-  }
+  const included = totalWallets(data.wallets);
+  const {total: now, missing: missingRates} = sumWallets(included, balances, data.settings);
+  const cashNow = spendableBalance(data, balances).total;
   const dailyRate = monthForecast(data, entries, today).dailyRate;
   const daysLeft = Math.max(0, diffDays(until, today));
-  const future = daysLeft > 0 ? scheduledBetween(data, addDays(today, 1), until) : { items: [] as ForecastItem[] };
-  // plans dated today or earlier that are not closed yet still count: the money has not come in
-  const items = [...future.items.map((i) => ({ ...i })), ...pendingPlans(data, today)];
-  const incomeLeft = items.filter((i) => i.kind === "income").reduce((s, i) => s + i.amount, 0);
-  const obligations = items.filter((i) => i.kind === "expense").reduce((s, i) => s + i.amount, 0);
+  const { total, cash, transfers } = forecastMovements(data, today, until);
   const everyday = dailyRate * daysLeft;
-
-  const path: CapitalForecast["path"] = [{ day: today, value: now }];
-  const cashPath: CapitalForecast["path"] = [{ day: today, value: cashNow }];
-  let run = now;
-  let cash = cashNow;
-  let shortfall: CapitalForecast["shortfall"];
-  for (let d = addDays(today, 1); d <= until; d = addDays(d, 1)) {
-    for (const i of items) {
-      if (i.date === d || (d === addDays(today, 1) && i.date === today)) {
-        const v = i.kind === "income" ? i.amount : -i.amount;
-        run += v;
-        cash += v;
-      }
+  const path = [{ day: today, value: now }];
+  const cashPath = [{ day: today, value: cashNow }];
+  const withoutIncome = [{ day: today, value: cashNow }];
+  // Show the composition of all accounts at the horizon, not their current
+  // balances. Internal transfers between savings and investments also count.
+  const projected = (kind:"savings" | "investment") => {
+    const wallets = included.filter(w => w.kind === kind);
+    const ids = new Set(wallets.map(w=>w.id));
+    let balance = sumWallets(wallets, balances, data.settings).total;
+    for (const e of total.events) if (e.walletId && ids.has(e.walletId)) balance += e.kind === "income" ? e.amount : -e.amount;
+    for (const t of transfers) balance += t[kind];
+    return balance;
+  };
+  // Aggregate first. Even a year's worth of daily payments is linear in events.
+  function changes(scope: typeof cash, key: "cash" | "total") {
+    const byDay = new Map<DayKey, { change: Minor; income: Minor }>();
+    function add(date: DayKey, value: Minor, income: Minor) {
+      const row = byDay.get(date) ?? { change: 0, income: 0 };
+      row.change += value;
+      row.income += income;
+      byDay.set(date, row);
     }
-    run -= dailyRate;
-    cash -= dailyRate;
+    for (const i of scope.events) add(i.date, i.kind === "income" ? i.amount : -i.amount, i.kind === "income" ? i.amount : 0);
+    for (const t of scope.moves) add(t.date, t[key], 0);
+    return byDay;
+  }
+  const totals = changes(total, "total"), spending = changes(cash, "cash");
+  let run = now, liquid = cashNow, cautious = cashNow;
+  let shortfall: CapitalForecast["shortfall"];
+  // Keep the live starting point. When there are unpaid events today add a
+  // second point at the same date for tonight's expected closing balance.
+  for (let d = today; d <= until; d = addDays(d, 1)) {
+    if (d === today && !totals.has(d) && !spending.has(d)) continue;
+    const rate = d === today ? 0 : dailyRate;
+    const cashDelta = spending.get(d);
+    run += (totals.get(d)?.change ?? 0) - rate;
+    liquid += (cashDelta?.change ?? 0) - rate;
+    cautious += (cashDelta?.change ?? 0) - (cashDelta?.income ?? 0) - rate;
     path.push({ day: d, value: run });
-    cashPath.push({ day: d, value: cash });
-    if (!shortfall && cash < 0) shortfall = { day: d, value: cash, inDays: diffDays(d, today) };
+    cashPath.push({ day: d, value: liquid });
+    withoutIncome.push({ day: d, value: cautious });
+    if (!shortfall && liquid < 0) shortfall = { day: d, value: liquid, inDays: diffDays(d, today) };
   }
-  if (daysLeft === 0 && (incomeLeft !== 0 || obligations !== 0)) {
-    run += incomeLeft - obligations;
-    cash += incomeLeft - obligations;
-    path.push({ day: today, value: run });
-    cashPath.push({ day: today, value: cash });
-    if (!shortfall && cash < 0) shortfall = { day: today, value: cash, inDays: 0 };
-  }
-  return { until, now, incomeLeft, obligations, everyday, dailyRate, daysLeft, end: now + incomeLeft - obligations - everyday, path, items, cashNow, cashPath, shortfall };
+  return {
+    until, now, incomeLeft: total.income, obligations: total.expense, everyday, dailyRate, daysLeft,
+    end: run, path, items: total.events, transfers, transferNet: total.transferNet,
+    savingsEnd: projected("savings"), investmentEnd: projected("investment"), missingRates,
+    cashNow, cashPath, shortfall, cashEnd: liquid, cashIncome: cash.income, cashObligations: cash.expense,
+    cashTransferNet: cash.transferNet, cashItems: cash.events, withoutIncome
+  };
 }
 
 export interface CapitalChange {
@@ -637,4 +702,42 @@ export function treemap(items: Array<{ id: string; value: number }>, width: numb
   };
   place(sorted, 0, 0, width, height);
   return out;
+}
+
+/** What-if only: amounts in base minor units. No posted transaction. */
+export function taximeter(remaining: Minor, price: Minor) {
+  const count = price > 0 && Number.isSafeInteger(price) ? Math.max(0, Math.floor(remaining / price)) : 0;
+  const cost = count ? count * price : 0;
+  return { count, cost, left: remaining - cost };
+}
+
+/** Journal totals, bars and day headings share the same complete filtered ledger,
+ * independently of row sort order, pagination or transfer visibility. */
+export function journalSummary(entries: LedgerEntry[], ids: Set<ID>, bounds: {from?: DayKey; to?: DayKey}, today: DayKey) {
+  const rows = entries.filter(e => ids.has(e.tx.id) && e.day <= today && (!bounds.from || e.day >= bounds.from) && (!bounds.to || e.day <= bounds.to));
+  const from = bounds.from ?? rows[0]?.day ?? today;
+  const to = bounds.to && bounds.to < today ? bounds.to : today;
+  const count = diffDays(to,from) + 1;
+  const step = count > 31 ? Math.ceil(count / 15) : 1;
+  const bars = Array.from({length: Math.max(0, Math.ceil(count / step))}, (_, i) => {
+    const day = addDays(from, i * step);
+    const last = i * step + step >= count ? to : addDays(day, step-1);
+    const label = step === 1 ? String(Number(day.slice(-2))) : formatDate(day);
+    return { day, last, label, tip: day === last ? formatDate(day) : formatDate(day) + " – " + formatDate(last), income: 0, expense: 0 };
+  });
+  const net = new Map<DayKey, Minor>();
+  let income = 0, expense = 0;
+  for (const e of rows) {
+    const bar = bars[Math.floor(diffDays(e.day,from) / step)];
+    if (e.tx.kind === "expense") {
+      expense += e.base;
+      bar.expense += e.base;
+      net.set(e.day,(net.get(e.day) ?? 0) - e.base);
+    } else {
+      income += e.base;
+      bar.income += e.base;
+      net.set(e.day,(net.get(e.day) ?? 0) + e.base);
+    }
+  }
+  return { income, expense, net, bars, step, count: rows.length };
 }

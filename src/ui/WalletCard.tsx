@@ -1,3 +1,4 @@
+import metal from "../assets/nightfall/metal.webp";
 import { memo, useId, type ReactNode } from "react";
 import { motion, useMotionValue, useTransform, type MotionValue } from "framer-motion";
 import { Eye, EyeOff, type LucideIcon } from "./glyphs";
@@ -249,7 +250,7 @@ export const WalletCard = memo(function WalletCard({
       className={cn("relative w-full overflow-hidden rounded-[22px]", className)}
       style={{
         aspectRatio: String(CARD_RATIO),
-        background: material.background,
+        background: material.id === "ardessa" ? `linear-gradient(90deg, #03090ec2, transparent), url(${metal}) center / cover` : material.background,
         color: material.ink,
         boxShadow: [
           material.light ? "inset 0 0 0 0.5px rgba(0,0,0,0.09)" : "inset 0 0 0 0.5px rgba(255,255,255,0.13)",
@@ -259,10 +260,10 @@ export const WalletCard = memo(function WalletCard({
         ].join(", ")
       }}
     >
-      <div className="signature-card" data-material={material.id} data-light={!!material.light} data-compact={stacked || final.int.length > 8}>
+      {material.id !== "ardessa" && <div className="signature-card" data-pattern={material.pattern ?? "sail"} data-material={material.id} data-light={!!material.light} data-compact={stacked || final.int.length > 8}>
         {(material.pattern ?? "sail") === "sail" && <Engraving metal />}
         <Insignia silver={!material.light && material.id !== "obsidian" && material.id !== "graphite"} />
-      </div>
+      </div>}
       {material.pattern === "waves" && <Waves color={material.line} />}
       {material.pattern === "dots" && <Dots color={material.line} />}
 

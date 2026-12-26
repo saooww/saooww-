@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { useOpticalMotion } from "../../ui/useOpticalMotion";
+import { useMemo, useState, type Dispatch, type SetStateAction } from "react";
 import { CalendarCheck, ChevronLeft, ChevronRight, Plus } from "../../ui/glyphs";
 import { cn } from "../../lib/cn";
 import { MONTHS_GEN, WEEKDAYS_LONG, WEEKDAYS_SHORT, addDays, capitalize, parseDay, startOfWeek, weekdayIndex, type DayKey } from "../../lib/dates";
@@ -21,11 +22,12 @@ function rangeTitle(from: DayKey, to: DayKey): string {
   return `${a.getDate()} ${MONTHS_GEN[a.getMonth()]} – ${b.getDate()} ${MONTHS_GEN[b.getMonth()]}`;
 }
 
-export function WeekView() {
+export function WeekView({offset, setOffset}:{offset:number; setOffset:Dispatch<SetStateAction<number>>}) {
   const today = useToday();
   const tasks = useData((s) => s.tasks);
   const keep = useLingering();
-  const [offset, setOffset] = useState(0);
+  const [selected, setSelected] = useState<DayKey>();
+  const animate = useOpticalMotion();
   const from = addDays(startOfWeek(today), offset * 7);
   const to = addDays(from, 6);
   const days = useMemo(() => Array.from({ length: 7 }, (_, i) => addDays(from, i)), [from]);
@@ -47,11 +49,12 @@ export function WeekView() {
   }, [tasks, keep, days, events]);
 
   const label = offset === 0 ? tr("Эта неделя") : offset === 1 ? tr("Следующая неделя") : offset === -1 ? tr("Прошлая неделя") : "";
-  const max = Math.max(1, ...days.map((d) => byDay.get(d)!.open.length + byDay.get(d)!.done.length));
+  const max = Math.max(1, ...days.map((d) => byDay.get(d)!.open.length));
 
   const jump = (d: DayKey) => {
     haptic();
-    document.getElementById(`wk-${d}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    setSelected(d);
+    document.getElementById(`wk-${d}`)?.scrollIntoView({ behavior: animate ? "smooth" : "auto", block: "start" });
   };
 
   return (
@@ -66,37 +69,39 @@ export function WeekView() {
       </div>
 
       {/* the week as a heat map: the busier the day, the deeper its colour */}
-      <div className="af-life-week mt-3 grid grid-cols-7 gap-1.5 px-4">
+      <div className="af-life-week personal-week mt-3 grid grid-cols-7 gap-1.5 px-4">
         {days.map((d, i) => {
           const slot = byDay.get(d)!;
-          const n = slot.open.length + slot.done.length;
+          const n = slot.open.length;
           const isToday = d === today;
-          const heat = n ? 14 + 56 * (n / max) : 0;
-          const deep = heat > 45;
+          const heat = n ? 5 + 17 * (n / max) : 0;
           return (
             <button
               key={d}
               type="button"
               aria-current={isToday ? "date" : undefined}
               onClick={() => jump(d)}
-              aria-label={tr("{0}: {1} дел", capitalize(WEEKDAYS_LONG[i]), n)}
+              aria-label={[tr("{0}: {1} дел", capitalize(WEEKDAYS_LONG[i]), n), tr("Платежи"), slot.money.length].join(" ")}
+              aria-pressed={d === (selected ?? today)}
               className="flex flex-col items-center gap-1 rounded-[14px] pb-2 pt-2 transition-colors active:opacity-80"
               style={{
-                background: deep ? `color-mix(in srgb, var(--plan) ${heat}%, #20101b)` : n ? `color-mix(in srgb, var(--plan) ${heat * 0.35}%, var(--surface))` : "var(--surface)",
-                boxShadow: isToday ? "inset 0 0 0 1.5px var(--plan)" : "inset 0 0 0 0.5px var(--line)"
+                background: `color-mix(in srgb, var(--transfer) ${heat}%, var(--surface))`,
+                boxShadow: "inset 0 0 0 0.5px var(--line)"
               }}
             >
-              <span className={cn("text-caption font-medium", deep ? "text-white/80" : "text-ink-3")}>{WEEKDAYS_SHORT[i]}</span>
-              <span className={cn("num text-headline", deep ? "text-white" : d < today ? "text-ink-3" : "text-ink")}>{parseDay(d).getDate()}</span>
-              <span className={cn("num text-[11px] font-semibold", deep ? "text-white/85" : "text-ink-3")}>{n || "·"}</span>
+              <span className="text-caption font-medium text-ink-2">{WEEKDAYS_SHORT[i]}</span>
+              <span className={cn("num text-headline", d < today ? "text-ink-3" : "text-ink")}>{parseDay(d).getDate()}</span>
+              <span className="num text-[11px] font-semibold text-ink-2">{n || "·"}</span>
+              <span aria-hidden className={cn("h-1.5 w-1.5 rounded-full",slot.money.length > 0 && "bg-warning")} />
             </button>
           );
         })}
       </div>
       <div className="mt-2 flex items-center justify-end gap-1.5 px-5 text-[11px] text-ink-3">
+        <span className="mr-auto flex items-center gap-1"><span className="h-1.5 w-1.5 rounded-full bg-warning" />{tr("Платежи")}</span>
         {tr("свободно")}
-        {[0, 25, 45, 70].map((h) => (
-          <span key={h} className="h-2.5 w-2.5 rounded-[3px]" style={{ background: h ? `color-mix(in srgb, var(--plan) ${h}%, var(--surface))` : "var(--surface)", boxShadow: "inset 0 0 0 0.5px var(--line)" }} />
+        {[0, 5, 12, 22].map((h) => (
+          <span key={h} className="h-2.5 w-2.5 rounded-[3px]" style={{ background: h ? `color-mix(in srgb, var(--transfer) ${h}%, var(--surface))` : "var(--surface)", boxShadow: "inset 0 0 0 0.5px var(--line)" }} />
         ))}
         {tr("загружено")}
       </div>
