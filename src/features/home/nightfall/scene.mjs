@@ -154,6 +154,7 @@ export function geometry(){
     quad(rim(A,0,17),rim(B,0,17),rim(B,0,18),rim(A,0,18),5)
     quad(rim(A,0,18),rim(B,0,18),rim(B,1.8,18),rim(A,1.8,18),8)
     if(i%3===0)pillar(A.x,A.z+27*A.w,A.deck,A.deck-17,.73,.81,8)
+    if(i%3===1)light(A.x,A.deck-2,A.z+27*A.w,6.8)
     if(i%9===3){
       const z=A.z+34*A.w
       pillar(A.x,z,A.deck,A.deck-11,2.4,2.5,8)
@@ -215,6 +216,12 @@ export function geometry(){
     deck(top,half);deck(top-29,.78*half)
     const lift=half*.36
     pillar(x-half*.19,z,top-29,top-29-lift,half*.29,half*.26,14)
+    // Real points along the cornice, concealed by the depth buffer on
+    // the opposite side. They share the existing additive light pass.
+    if(half>80)for(const edge of [-1,1]){
+      light(x+edge*half,top-5,z-half*aspect,11)
+      light(x-edge*half,top-5,z+half*aspect,11)
+    }
     if(half>90)light(x-half*.19,top-32-lift,z,18)
   }
   tri([-1,-1,0,0,0],[3,-1,0,2,0],[-1,3,0,0,2],0)
@@ -249,6 +256,7 @@ export const fragment=`#version 300 es
 precision highp float;
 uniform vec4 u[3];
 uniform sampler2D sky,front,side,office;
+uniform int lighting;
 in vec2 st;
 in vec3 pos;
 flat in vec3 face;
@@ -288,6 +296,14 @@ vec3 skybox(vec2 q,float yaw,float pitch,float f){
   night+=vec3(.045,.065,.09)*smoothstep(.2,.94,q.x)*(1.-smoothstep(.27,.75,q.y));
   vec3 fine=material(vec2(.027+.34*q.x,.042+.49*q.y),vec2(1,0));
   night+=fine*.35-vec3(.011,.018,.028);
+  // Light the sky in world coordinates. Leave the red beacon and sail untouched.
+  float dusk=smoothstep(-.66,.018,v);
+  if(lighting==1) night=night*vec3(.11,.97,.74)+vec3(.0,.08,.063)*dusk;
+  if(lighting==2) night=night*vec3(1.48,.94,1.63)+vec3(.18,.062,.27)*dusk;
+  if(lighting==3) night=mix(vec3(.81,.73,.695),vec3(.98,.65,.41),dusk)+night*.35;
+  town+=vec3(.66,.38,.16)*amber*light;
+  town+=vec3(.23,.115,.045)*smoothstep(.42,.91,light);
+  if(lighting==3) town+=vec3(.24,.114,.064)*(1.-smoothstep(.0,.14,v));
   float blend=smoothstep(-.043,.044,v);
   // Hold point lights through the skyline fade, without showing the sky tile.
   blend=max(blend,smoothstep(-.017,.014,v)*smoothstep(.19,.62,light));
@@ -357,7 +373,9 @@ void main(){
       vec2 uv=vec2(dot(pos.xz,n.zx*vec2(-1.,1.))/543.+st.x,pos.y/701.);
       vec3 blocks=texture(office,uv).rgb;
       blocks.r=min(blocks.r,.075+blocks.g*1.65);
-      col=blocks*(.09+rand(floor(uv*vec2(7.,19.)))*.49)+ref*.067+vec3(.005,.010,.016);
+      float suite=rand(floor(uv*vec2(7.,19.)));
+      vec3 tint=mix(vec3(.64,.83,1.19),vec3(1.19,.97,.78),step(.43,rand(vec2(st.x,3.))));
+      col=blocks*tint*(.09+suite*.51+.48*smoothstep(.86,.95,suite))+ref*.089+vec3(.005,.010,.016);
       col+=.048*steel*step(.77,fract(uv.x*32.));
     }else if(face.x==15.){
       vec2 roof=abs(fract(pos.xz/34.+.5)-.5);
@@ -400,13 +418,31 @@ void main(){
       vec3 glass=textureLod(office,vec2(.533,.008)+vec2(.166,.031)*fract(streak),.63).rgb;
       float glint=exp(-abs(u-.19+.096*R.x)*41.);
       col=vec3(.011,.014,.025)+steel*(.004+.044*wet+.018*rain);
-      col+=ref*(.081+.28*edge)*faceted+glass*(.082+.28*edge+.095*faceted);
+      // Sky and traffic share a reflected ray. At grazing angles a faint
+      // second ridge follows the varying bevels of the laminated panes.
+      float fresnel=.10+.78*edge;
+      float horizon=1.-smoothstep(.0,.32,abs(R.y));
+      float ribbon=max(0.,dot(R.xz,vec2(.686,-.728)));
+      vec3 rim=lighting==3?vec3(1.,.74,.50):lighting==2?vec3(.78,.60,1.):
+                lighting==1?vec3(.34,.91,.85):vec3(.51,.76,1.);
+      vec3 skyGlow=rim*(.15+.36*horizon)*smoothstep(-.40,.33,-R.y);
+      vec3 roadGlow=ref*max(0.,ref.r-.19)*(.56+.36*horizon);
+      col+=((ref+skyGlow)*fresnel+roadGlow)*faceted+glass*(.082+.28*edge+.095*faceted);
+      col+=rim*pow(ribbon,34.)*(.06+.10*wet)*faceted;
+      col+=rim*pow(max(0.,dot(R.xz,vec2(-.909,-.416))),45.)*(.04+.06*wet);
       col+=(.30*steel+glass)*glint*(.48+.38*wet+.17*rain+.26*key);
       col+=steel*sheen*.12;
       col+=red*(.12+.24*wet+glass.r)*exp(-abs(u-.938)*65.);
       col+=(steel*.23+.52*glass)*exp(-abs(u-.98-.007*R.x)*140.);
       col+=steel*exp(-abs(u-.102)*310.)*(.070+.60*wet);
-      col+=room*warm*dark*opening*(1.-.84*edge)*vec3(.99,.88,.79);
+      // Slender recessed strips follow real floor boundaries instead of
+      // tracking the camera. Integrate their width at distant zoom levels.
+      float zoneLight=smoothstep(.26,.65,rand(vec2(level,floor(u*5.)+5.)));
+      float litPane=zoneLight*dark*zone*warm*(1.-.84*edge);
+      float band=max(.012,.64*fwidth(floorY));
+      float stripLight=(1.-smoothstep(0.,band,abs(a-.254)))*(.012/band);
+      col+=lamp*litPane*(.56*stripLight+.105*exp(-abs(a-.27)*22.));
+      col+=room*warm*dark*opening*(1.-.84*edge)*vec3(1.34,1.10,.85);
       col*=.70+.30*smoothstep(.0,.034,line);
       col*=.48+.52*column;
       col+=steel*(.05+.19*key+.12*wet)*exp(-64.*abs(trace-.056));
@@ -438,7 +474,7 @@ void main(){
       }
     }else if(face.x==4.)col=vec3(.010,.014,.026)+ref*.08;
     else if(face.x==5.)col=steel*(.46+.33*wet+.18*sin(pos.x*.03))+ref*.41;
-    else if(face.x==7.)col=red*(.18+.48*exp(-abs(474.-pos.y)*.019)+.28*wet);
+    else if(face.x==7.)col=red*(.36+.48*exp(-abs(474.-pos.y)*.019)+.28*wet);
     else if(face.x==8.)col=vec3(.007,.011,.016)+ref*(.075+.27*edge)+steel*(.013+.18*sheen+.124*key);
     else if(face.x==18.)col=vec3(1.,.79,.49);
     else {
@@ -469,8 +505,9 @@ void main(){
         col+=ref*(.085+.21*edge)+lamp*(.023+.055*wet);
         col*=.36+.64*smoothstep(.018,.074,seam);
         col*=.67+.33*smoothstep(.0,.13,gallery);
-        col+=lamp*.24*exp(-39.*abs(gallery-.96));
-        if(upper>.5)col*=.50;
+        col+=lamp*.34*exp(-39.*abs(gallery-.96));
+        col+=lamp*vec3(.38,.28,.13)*smoothstep(.037,.129,seam)*(.32+.68*gallery);
+        if(upper>.5)col*=.62;
       }else if(face.x==13.){
         // Rain-darkened plaza, long reflected pools cast by the gallery,
         // expansion joints and broken highlights in the wet stone.
@@ -500,14 +537,28 @@ void main(){
 }
 `
 
+// A rail unit moves the image fastest when the camera drops past the
+// sign and when it climbs back. Integrate two smooth, finite bumps in
+// travel time to give the lens longer on those arcs. This leaves every
+// still pose and the baked frame addresses exactly where they were.
+function travel(p, rate=false){
+  const turn=Math.floor(p/4), angle=p-turn*4
+  const down=Math.max(0,Math.min(1,(angle-.224)/.56))
+  const up=Math.max(0,Math.min(1,(angle-.66)/.48))
+  if(rate)return 1+.256/.56*30*(down*(1-down))**2+.148/.48*30*(up*(1-up))**2
+  const smooth=x=>x*x*x*(10+x*(6*x-15))
+  return p+(.256+.148)*turn+.256*smooth(down)+.148*smooth(up)
+}
+
 // A new swipe carries over angular velocity, including when reversing mid-flight.
 export function flight(from,to,velocity=0,tour=false){
   const dist=Math.abs(to-from)
   // About 1.15s for a tap, with more time for a jump across several
-  // accounts. The middle of a long traverse runs at constant rail speed.
+  // accounts. The middle of a long traverse follows the optical pacing above.
   const duration=tour?15:.41+.94*Math.sqrt(dist)+.53*dist
   const ramp=tour?.18:Math.max(.20,.43-.14*dist)
-  const cruise=(to-from)/(1-ramp)
+  const origin=travel(from), cruise=(travel(to)-origin)/(1-ramp)
+  const incoming=velocity*travel(from,true)
   // Blend out inherited motion in real seconds. A long move or a switch
   // into the 360° tour must not coast past the roof for several seconds.
   const decay=Math.max(4,duration/.16)
@@ -519,8 +570,17 @@ export function flight(from,to,velocity=0,tour=false){
     const k=Math.min(1,p/ramp,q/ramp)
     const length=ramp*k*k*k*(1-k*.5)
     const s=p<ramp?length:q<ramp?1-ramp-length:p-ramp*.5
-    const carry=velocity*q**(decay-1)
-    return [from+cruise*s+carry*p*q*duration,
-      cruise*k*k*(3-2*k)/duration+carry*(q-decay*p)]
+    const carry=incoming*q**(decay-1)
+    const lengthAtTime=origin+cruise*s+carry*p*q*duration
+    // Derivative is bounded below by one. Seed the inverse with the
+    // corresponding physical position and converge in a few scalar steps.
+    let at=from+(to-from)*s/(1-ramp)
+    for(let i=0;i<6;i++){
+      const delta=lengthAtTime-travel(at)
+      if(Math.abs(delta)<1e-12)break
+      at+=delta/travel(at,true)
+    }
+    const tangent=cruise*k*k*(3-2*k)/duration+carry*(q-decay*p)
+    return [at,tangent/travel(at,true)]
   }}
 }

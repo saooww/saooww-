@@ -1,13 +1,16 @@
 import "../../styles/nightfall-money.css";
-import { taximeter } from "../../lib/analytics";
+import "../analytics/finance33.css";
+import "../analytics/report.css";
+import { rateOf } from "../../lib/finance";
+import { forecastMovements, taximeter } from "../../lib/analytics";
 import { useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { Gauge, Pencil, Plus, ReceiptText } from "../../ui/glyphs";
 import { cn } from "../../lib/cn";
 import { addMonths, diffDays, endOfMonth, monthTitle, pluralN, startOfMonth } from "../../lib/dates";
 import { haptic } from "../../lib/haptics";
-import { budgetStates, type BudgetState } from "../../lib/insights";
-import { amountToInput, formatMoney, parseAmount } from "../../lib/money";
+import { budgetProjection, budgetStates, type BudgetState } from "../../lib/insights";
+import { amountToInput, formatMoney, parseBalance } from "../../lib/money";
 import { useAppData, useCategoryMap, useLedger, useToday } from "../../store/hooks";
 import { useData } from "../../store/store";
 import type { ID } from "../../store/types";
@@ -16,25 +19,24 @@ import { undoable } from "../../store/undo";
 import { Screen } from "../../nav/Screen";
 import { NamedIcon } from "../../ui/icons";
 import { Money } from "../../ui/Money";
+import { usePrivateText } from "../../ui/privateText";
 import { useOpticalMotion } from "../../ui/useOpticalMotion";
 import { Button, EmptyState, FormRow, Group, IconButton, IconChip, ProgressBar, inputCls } from "../../ui/primitives";
 import { Sheet, SheetAction, useSheet } from "../../ui/Sheet";
 import { tr } from "../../i18n/i18n";
 
 
-/** Spending noticeably ahead of the calendar: more than 15 points past the share of the month gone. */
-const isFast = (b: BudgetState, monthShare: number) => b.level === "ok" && b.progress > monthShare + 0.15 && b.projected > b.limit;
-const toneOf = (b: BudgetState, monthShare: number) => (b.level === "over" ? "negative" : b.level === "near" || isFast(b, monthShare) ? "warning" : "ink");
+const toneOf = (b: BudgetState) => (b.level === "over" ? "negative" : b.level === "near" || b.risk ? "warning" : "ink");
 
-function statusOf(b: BudgetState, monthShare: number, daysLeft: number, currency: string): { text: string; cls: string } {
+function statusOf(b: BudgetState, daysLeft: number, currency: string, free: number): { text: string; cls: string } {
   if (b.level === "over") return { text: tr("Превышен на {0}", formatMoney(-b.remaining, { currency })), cls: "text-negative" };
+  if (b.risk) return { text: tr("Риск превысить лимит · прогноз {0}", budgetProjection(b, currency)), cls: "text-warning" };
   if (b.level === "near") return { text: tr("Почти исчерпан · осталось {0}", formatMoney(b.remaining, { currency })), cls: "text-warning" };
-  if (isFast(b, monthShare)) return { text: tr("Быстрее плана · к концу месяца ~{0}", formatMoney(Math.round(b.projected / 10_000) * 10_000, { currency })), cls: "text-warning" };
-  return { text: tr("≈ {0} в день до конца месяца", formatMoney(Math.floor(b.remaining / daysLeft / 100) * 100, { currency })), cls: "text-ink-2" };
+  return { text: tr("≈ {0} в день до конца месяца", formatMoney(Math.floor(free / daysLeft), { currency })), cls: "text-ink-2" };
 }
 
 function BudgetMeter({ state, monthShare, overall }: { state: BudgetState; monthShare: number; overall?: boolean }) {
-  const tone = toneOf(state, monthShare);
+  const tone = toneOf(state);
   if (state.progress <= 1) return (
     <ProgressBar value={state.progress} tone={overall && tone === "ink" ? "positive" : tone}
       height={overall ? 6 : 5} className="fin-meter mt-3" marker={monthShare} />
@@ -52,40 +54,63 @@ export function BudgetsScreen({focusId,scenarioId}:{focusId?:ID;scenarioId?:ID})
   const data = useAppData();
   const base = data.settings.baseCurrency;
   const hidden = data.settings.hideAmounts;
+  const display = usePrivateText();
   const { entries } = useLedger();
   const today = useToday();
   const cats = useCategoryMap();
   const states = useMemo(() => budgetStates(data, entries, today), [data, entries, today]);
+  const reserved = useMemo(() => {
+    const { plannedExpenses, plannedSpend } = forecastMovements(data, today, endOfMonth(today));
+    const totals = new Map<string | null, number>([[null, plannedSpend]]);
+    for (const item of plannedExpenses) if (item.categoryId) {
+      totals.set(item.categoryId, (totals.get(item.categoryId) ?? 0) + item.amount);
+    }
+    return totals;
+  }, [data,today]);
+  const missing = data.wallets.some(w => !rateOf(w.currency,data.settings) && (!w.archived || data.transactions.some(t => t.walletId === w.id && t.kind === "expense" && t.date.slice(0,7) === today.slice(0,7))));
+  const inspect = (categoryId: string | null) => {
+    const ui = useUI.getState();
+    ui.setTxFilter({ kind:"expense", categoryId:categoryId ?? undefined, period:"month" }, true);
+    ui.popToRoot("transactions");
+    ui.setTab("transactions");
+  };
   const overall = states.find((b) => b.categoryId === null);
   const items = states.filter((b) => b.categoryId !== null).sort((a, b) => a.id === focusId ? -1 : b.id === focusId ? 1 : b.progress - a.progress);
   const daysLeft = diffDays(endOfMonth(today), today) + 1;
   const monthShare = (diffDays(today, startOfMonth(today)) + 1) / (diffDays(endOfMonth(today), startOfMonth(today)) + 1);
-  const calm = items.filter((b) => toneOf(b, monthShare) === "ink").length;
+  const [riskOnly,setRiskOnly] = useState(false);
+  const calm = items.filter((b) => toneOf(b) === "ink").length;
+  const filtered = !hidden && !missing && riskOnly && calm < items.length;
+  const visible = filtered ? items.filter(b=>toneOf(b)!=="ink") : items;
   // where money goes this month without a limit — candidates for one
   const unbudgeted = useMemo(() => {
     const has = new Set(states.map((b) => b.categoryId));
+    const valid = new Set(data.categories.filter(c=>c.kind==="expense" && !c.archived).map(c=>c.id));
     const from = startOfMonth(today);
     const by = new Map<string, number>();
     for (const e of entries) {
-      if (e.tx.kind !== "expense" || e.day < from || e.day > today || !e.tx.categoryId || has.has(e.tx.categoryId)) continue;
+      if (e.tx.kind !== "expense" || e.day < from || e.day > today || !e.tx.categoryId || !valid.has(e.tx.categoryId) || has.has(e.tx.categoryId)) continue;
       by.set(e.tx.categoryId, (by.get(e.tx.categoryId) ?? 0) + e.base);
     }
     return [...by.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3);
-  }, [states, entries, today]);
+  }, [states, entries, today,data.categories]);
 
   const scenario = items.find(b => b.id === scenarioId);
-  if (scenario?.categoryId && !hidden) {
+  const overallFree = (overall?.remaining ?? 0) - (reserved.get(null) ?? 0);
+  const available = (b:BudgetState) => b.remaining - (reserved.get(b.categoryId) ?? 0);
+  if (scenario?.categoryId && !hidden && !missing && available(scenario) > 0) {
     const category = cats.get(scenario.categoryId);
     return <Screen title={category?.name ?? tr("Бюджет")} className="optics-view fin-view" actions={<IconButton icon={Pencil} label={tr("Изменить лимит")} onClick={()=>nav.sheet("budget",{editId:scenario.id})} />}>
-      <section className="flow-summary mt-3">
+      <section className="flow-summary a34-scenario mt-3">
         <p className="flow-caption">{tr("Остаток на {0}",pluralN(daysLeft,["день","дня","дней"]))}</p>
-        <Money value={scenario.remaining} currency={base} variant="hero" className="flow-value" />
+        <Money value={available(scenario)} currency={base} variant="hero" className="flow-value" />
         <BudgetMeter state={scenario} monthShare={monthShare}/>
         <div className="flow-pair">
           <span>{tr("Потрачено")} <Money value={scenario.spent} currency={base} /></span>
           <span>{tr("Лимит")} <Money value={scenario.limit} currency={base} /></span>
         </div>
-        <WhatIf travel={scenario.categoryId === "c-taxi" || category?.icon === "CarTaxiFront"} budget={scenario} currency={base} onClose={nav.pop} />
+        {!!reserved.get(scenario.categoryId) && <div className="flow-pair"><span>{tr("Запланировано")}</span><Money value={reserved.get(scenario.categoryId)!} currency={base} /></div>}
+        <WhatIf travel={scenario.categoryId === "c-taxi" || category?.icon === "CarTaxiFront"} budget={{...scenario,remaining:available(scenario)}} currency={base} onClose={nav.pop} />
       </section>
     </Screen>;
   }
@@ -93,56 +118,76 @@ export function BudgetsScreen({focusId,scenarioId}:{focusId?:ID;scenarioId?:ID})
     <Screen title={tr("Бюджеты")} className="optics-view fin-view" large actions={<IconButton icon={Plus} label={tr("Новый бюджет")} onClick={() => nav.sheet("budget")} />}>
       <div className="-mt-2 px-5 pb-4 text-subhead text-ink-2">
         {monthTitle(today)}{" "}{tr("· осталось")}{" "}{pluralN(daysLeft, ["день", "дня", "дней"])}
-        {items.length > 0 && <>{" "}{tr("· в норме")}{" "}{calm}{" "}{tr("из")}{" "}{items.length}</>}
+        {!hidden && !missing && items.length > 0 && <>{" "}{tr("· в норме")}{" "}{calm}{" "}{tr("из")}{" "}{items.length}</>}
       </div>
 
+      {!hidden && missing && <button type="button" className="mx-5 mb-4 min-h-11 text-left text-footnote text-warning" onClick={()=>nav.push("currencies")}>
+        {tr("Без курса валюты итог может быть неполным. Проверить курсы")} ›
+      </button>}
       {states.length === 0 ? (
-        <EmptyState icon={Gauge} title={tr("Бюджетов пока нет")} text={tr("Задайте месячный лимит для категории — например, «Продукты — 30 000 ₽». Мы подскажем, когда он будет близок.")} action={<Button size="md" icon={Plus} onClick={() => nav.sheet("budget")}>{tr("Создать бюджет")}</Button>} />
+        <EmptyState icon={Gauge} title={tr("Бюджетов пока нет")} text={display(tr("Задайте месячный лимит для категории — например, «Продукты — 30 000 ₽». Мы подскажем, когда он будет близок."))} action={<Button size="md" icon={Plus} onClick={() => nav.sheet("budget")}>{tr("Создать бюджет")}</Button>} />
       ) : (
-        <div className="flex flex-col gap-3 px-4">
+        <div className="a34-budget flex flex-col gap-3 px-4">
           {overall && (
-            <button type="button" className="flow-main px-1 pb-2" onClick={() => nav.sheet("budget",{editId:overall.id})}>
-              <span className="flow-caption">{overall.remaining < 0 ? tr("Превышение общего бюджета") : tr("Осталось в бюджете")}</span>
-              <Money value={Math.abs(overall.remaining)} currency={base} variant="hero" tone={overall.remaining < 0 ? "negative" : "inherit"} className="flow-value" />
-              <span className="flow-caption">{tr("из")} <Money value={overall.limit} currency={base} /></span>
-              {!hidden && <>
+            <button type="button" className="a34-hero on-dark flow-main" onClick={() => nav.sheet("budget",{editId:overall.id})}>
+              <span className="flow-caption">{missing ? tr("Общий лимит") : !hidden && overall.remaining < 0 ? tr("Превышение общего бюджета") : tr("Осталось в бюджете")}</span>
+              <Money value={missing?overall.limit:Math.abs(overall.remaining)} currency={base} variant="hero" tone={!missing && !hidden && overall.remaining < 0 ? "negative" : "inherit"} className="flow-value" />
+              {!missing && <span className="flow-caption">{tr("из")} <Money value={overall.limit} currency={base} /></span>}
+              {!hidden && !missing && <>
                 <BudgetMeter state={overall} monthShare={monthShare} overall />
                 <div className="flow-pair"><span>{tr("Потрачено")} <Money value={overall.spent} currency={base} /></span><span>{Math.round(overall.progress*100)}%</span></div>
-                {overall.remaining > 0 && overall.projected > overall.limit && <p className="text-footnote text-warning">{tr("При текущем темпе за месяц выйдет около")} <Money value={overall.projected} currency={base} /></p>}
+                {!missing && !!reserved.get(null) && <div className="flow-pair"><span>{tr("Запланировано")}</span><Money value={reserved.get(null)!} currency={base}/></div>}
+                {!missing && overall.remaining > 0 && <div className="fin33-remainder">
+                  <span>{overallFree < 0 ? tr("Не хватает на планы") : tr("В день после планов")}</span>
+                  <Money value={overallFree < 0 ? -overallFree : Math.floor(overallFree / daysLeft)} currency={base} tone={overallFree < 0 ? "negative" : "inherit"} />
+                </div>}
+                {!missing && overall.risk && <p className="text-footnote text-warning">{tr("При текущем темпе за месяц выйдет около")} <Money value={overall.projected} currency={base} /></p>}
               </>}
             </button>
           )}
-          {items.map((b, i) => {
+          {!hidden && !missing && overall && <div className="flex flex-wrap items-center justify-between gap-x-3 px-1">
+            <button type="button" className="fin33-link" onClick={()=>inspect(null)}>{tr("Операции за месяц")} ›</button>
+            <button type="button" className="fin33-link" onClick={()=>nav.push("plans")}>{tr("Планы")} ›</button>
+          </div>}
+          {!overall && <button type="button" className="fin33-link" onClick={()=>nav.sheet("budget",{categoryId:"__all"})}>＋ {tr("Общий лимит")}</button>}
+          {!hidden && !missing && items.length>1 && calm<items.length && <div className="a34-switch">
+            <button type="button" aria-pressed={!filtered} onClick={()=>setRiskOnly(false)}>{tr("Все")} · {items.length}</button>
+            <button type="button" aria-pressed={filtered} onClick={()=>setRiskOnly(true)}>{tr("Требуют внимания")} · {items.length-calm}</button>
+          </div>}
+          {visible.map((b, i) => {
             const c = b.categoryId ? cats.get(b.categoryId) : undefined;
-            const st = statusOf(b, monthShare, daysLeft, base);
-            const travel = b.categoryId === "c-taxi" || c?.icon === "CarTaxiFront";
+            const free = available(b);
+            const st = statusOf(b, daysLeft, base, free);
             return (
               <motion.section key={b.id}
                 initial={animated ? { opacity: 0, y: 6 } : false} animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: animated ? 0.3 : 0, ease: [0.22, 1, 0.36, 1], delay: animated ? Math.min(i * 0.035, 0.16) : 0 }}
-                className={cn("text-left", b.id === focusId || i === 0 ? "flow-box" : "px-1 pt-3")}>
+                className="fin33-budget fin33-panel text-left" data-focus={b.id === focusId} data-budget-id={b.id}>
                 <button type="button" onClick={() => nav.sheet("budget", { editId:b.id })} className="flow-main">
                   <div className="flex items-center gap-2">
                     <IconChip name={c?.icon} color={c?.color} size={29} />
-                    <span className="min-w-0 flex-1 text-body font-medium [overflow-wrap:anywhere]">{c?.name ?? tr("Категория")}</span>
-                    {!hidden && <span className={cn("text-subhead font-semibold tnum", st.cls)}>{Math.round(b.progress*100)}%</span>}
+                    <span className="min-w-0 flex-1 text-body font-medium [overflow-wrap:anywhere]">{display(c?.name ?? tr("Категория"))}</span>
+                    {!hidden && !missing && <span className={cn("text-subhead font-semibold tnum", st.cls)}>{Math.round(b.progress*100)}%</span>}
                   </div>
-                  {!hidden && <BudgetMeter state={b} monthShare={monthShare} />}
+                  {!hidden && !missing && <BudgetMeter state={b} monthShare={monthShare} />}
+                  {missing ? <div className="flow-pair">{tr("Лимит")} <Money value={b.limit} currency={base}/></div> :
                   <div className="flow-pair">
                     <span><Money value={b.spent} currency={base} /> {tr("из")} <Money value={b.limit} currency={base} /></span>
-                    <span>{b.remaining < 0 ? tr("Сверх") : tr("Ещё")} <Money value={Math.abs(b.remaining)} currency={base} /></span>
-                  </div>
-                  {!hidden && <p className={cn("text-footnote",st.cls)}>{st.text}</p>}
+                    <span>{!hidden && b.remaining < 0 ? tr("Сверх") : tr("Ещё")} <Money value={Math.abs(b.remaining)} currency={base} /></span>
+                  </div>}
+                  {!hidden && !missing && !!reserved.get(b.categoryId) && <div className="flow-pair"><span>{tr("Запланировано")}</span><Money value={reserved.get(b.categoryId)!} currency={base} /></div>}
+                  {!hidden && !missing && <p className={cn("text-footnote",st.cls)}>{free < 0 && b.remaining >= 0 ? tr("Не хватает на планы") + " · " + formatMoney(-free,{currency:base}) : st.text}</p>}
                 </button>
-                {!hidden && b.remaining > 0 && (travel || toneOf(b,monthShare) === "warning") && <>
-                  <button type="button" className="flow-main mt-1 min-h-11 text-subhead font-semibold text-warning" onClick={() => nav.push("budgets",{scenarioId:b.id})}>
+                <div className="flex flex-wrap justify-between gap-x-3">
+                  <button type="button" className="fin33-link" onClick={() => inspect(b.categoryId)}>{tr("Операции")} ›</button>
+                  {!hidden && !missing && free > 0 && <button type="button" className="fin33-link" onClick={() => nav.push("budgets",{scenarioId:b.id})}>
                     {tr("Как уложиться в лимит")} ›
-                  </button>
-                </>}
+                  </button>}
+                </div>
               </motion.section>
             );
           })}
-          {unbudgeted.length > 0 && (
+          {!hidden && !missing && !filtered && unbudgeted.length > 0 && (
             <div className="mt-3">
               <div className="section-label px-1 pb-2.5">{tr("Без лимита в этом месяце")}</div>
               <Group className="!mx-0">
@@ -152,7 +197,7 @@ export function BudgetsScreen({focusId,scenarioId}:{focusId?:ID;scenarioId?:ID})
                     <button key={id} type="button" onClick={() => nav.sheet("budget", { categoryId: id })} className="flex min-h-[54px] w-full items-center gap-3 px-4 py-2.5 text-left active:bg-surface-press">
                       <IconChip name={c?.icon} color={c?.color} size={30} />
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-body text-ink">{c?.name ?? tr("Категория")}</span>
+                        <span className="block truncate text-body text-ink">{display(c?.name ?? tr("Категория"))}</span>
                         <span className="block text-footnote text-ink-2">{tr("потрачено")}{" "}<Money privacy value={spent} currency={base} /></span>
                       </span>
                       <span className="tile flex h-8 shrink-0 items-center gap-1 rounded-full px-3 text-footnote font-semibold text-ink">
@@ -163,7 +208,7 @@ export function BudgetsScreen({focusId,scenarioId}:{focusId?:ID;scenarioId?:ID})
               </Group>
             </div>
           )}
-          <p className="px-1 pt-1 text-caption text-ink-3">{tr("Метка показывает, сколько месяца прошло. Штриховка показывает траты сверх лимита.")}</p>
+          {!hidden && <p className="px-1 pt-1 text-caption text-ink-3">{tr("Метка показывает, сколько месяца прошло. Штриховка показывает траты сверх лимита.")} {tr("Расчёт по категории учитывает её планы. Проверьте также общий бюджет и остаток на счёте.")}</p>}
         </div>
       )}
     </Screen>
@@ -208,17 +253,20 @@ export function BudgetSheet({ editId, categoryId: presetCategory }: { editId?: I
   const { close } = useSheet();
   const existing = useData((s) => (editId ? s.budgets.find((b) => b.id === editId) : undefined));
   const base = useData((s) => s.settings.baseCurrency);
+  const hidden = useData((s) => s.settings.hideAmounts);
+  const display = usePrivateText();
   const budgets = useData((s) => s.budgets);
   const categories = useData((s) => s.categories);
   const today = useToday();
-  const { entries } = useLedger();
+  const { entries, skipped } = useLedger();
+  const data = useAppData();
   const [categoryId, setCategoryId] = useState<string>(existing ? existing.categoryId ?? "__all" : presetCategory ?? "");
   const [limit, setLimit] = useState(existing ? amountToInput(existing.limit).replace(",", ".") : "");
   const taken = new Set(budgets.filter((b) => b.id !== existing?.id).map((b) => b.categoryId ?? "__all"));
   const options = [{ id: "__all", name: tr("Все расходы"), icon: "Gauge" }, ...categories.filter((c) => c.kind === "expense" && !c.archived)].filter((c) => !taken.has(c.id));
 
   const typical = useMemo(() => {
-    if (!categoryId) return 0;
+    if (hidden || skipped || !categoryId) return 0;
     const from = addMonths(startOfMonth(today), -3, 1);
     const to = startOfMonth(today);
     let sum = 0;
@@ -228,10 +276,16 @@ export function BudgetSheet({ editId, categoryId: presetCategory }: { editId?: I
       sum += e.base;
     }
     return Math.round(sum / 3);
-  }, [categoryId, entries, today]);
+  }, [hidden, skipped, categoryId, entries, today]);
 
-  const amount = parseAmount(limit);
-  const valid = !!categoryId && amount > 0;
+  const amount = parseBalance(limit) ?? 0; // Reject ambiguous pasted separators and negative limits.
+  const valid = !!categoryId && !taken.has(categoryId) && amount > 0 && (!editId || !!existing)
+    && (categoryId === "__all" || categories.some(c=>c.kind === "expense" && c.id === categoryId && (!c.archived || existing?.categoryId === c.id)));
+  const draft = useMemo(()=>{
+    if (!valid || hidden || skipped || data.wallets.some(w=>!w.archived && !rateOf(w.currency,data.settings))) return null;
+    const candidate = {id:"preview", categoryId:categoryId==="__all"?null:categoryId,limit:amount,createdAt:today};
+    return budgetStates({...data,budgets:[candidate]},entries,today)[0];
+  },[valid,hidden,skipped,categoryId,amount,data,entries,today]);
 
   const save = () => {
     if (!valid) return;
@@ -249,15 +303,24 @@ export function BudgetSheet({ editId, categoryId: presetCategory }: { editId?: I
       <div className="flex flex-col gap-5 pt-1">
         <Group footer={typical > 0 ? tr("Обычно вы тратите здесь около {0} в месяц.", formatMoney(typical, { currency: base })) : undefined}>
           <FormRow label={tr("Лимит в месяц")}>
-            <input autoFocus inputMode="decimal" value={limit} onChange={(e) => setLimit(e.target.value.replace(/[^\d.,]/g, ""))} placeholder="0" className={cn(inputCls, "text-right tnum")} />
+            <input aria-label={tr("Лимит в месяц")} autoFocus inputMode="decimal" value={limit} aria-invalid={!!limit && amount <= 0} onChange={(e) => setLimit(e.target.value)} placeholder="0" className={cn(inputCls, "text-right tnum")} />
           </FormRow>
-          {typical > 0 && !limit && (
+          {!!limit && amount <= 0 && <p className="px-4 pb-3 text-footnote text-negative" role="alert">{tr("Укажите положительную сумму с точностью до двух знаков.")}</p>}
+          {typical > 0 && typical !== amount && (
             <div className="px-4 pb-3">
-              <button type="button" onClick={() => setLimit(String(Math.ceil(typical / 100 / 1000) * 1000))} className="text-subhead font-medium text-accent-ink">{tr("Подставить")}{" "}{formatMoney(Math.ceil(typical / 100 / 1000) * 100_000, { currency: base })}
+              <button type="button" onClick={() => setLimit(amountToInput(typical))} className="text-subhead font-medium text-accent-ink">{tr("Подставить")}{" "}{formatMoney(typical, { currency: base })}
               </button>
             </div>
           )}
         </Group>
+        {draft && <section className="fin33-panel a34-scenario mx-4" aria-live="polite">
+          <div className="text-headline font-semibold">{tr("Если сохранить лимит")}</div>
+          <div className="flow-pair"><span>{tr("Потрачено")}</span><Money value={draft.spent} currency={base} /></div>
+          <div className="flow-pair"><span>{draft.remaining<0 ? tr("Сверх лимита") : tr("Осталось в бюджете")}</span>
+            <Money value={Math.abs(draft.remaining)} tone={draft.remaining<0?"negative":"positive"} currency={base} /></div>
+          <div className="flow-pair"><span>{tr("Прогноз до конца месяца")}</span>
+            <Money value={draft.projected} currency={base} tone={draft.projected>draft.limit?"negative":"inherit"}/></div>
+        </section>}
         <Group header={tr("Категория")}>
           <div className="grid grid-cols-2 gap-1.5 p-2">
             {(existing ? [...options, ...(existing.categoryId ? categories.filter((c) => c.id === existing.categoryId) : [{ id: "__all", name: tr("Все расходы"), icon: "Gauge" }])].filter((v, i, a) => a.findIndex((x) => x.id === v.id) === i) : options).map((c) => (
@@ -269,7 +332,7 @@ export function BudgetSheet({ editId, categoryId: presetCategory }: { editId?: I
                 className={cn("flex h-11 items-center gap-2 rounded-md px-3 text-left text-subhead transition-colors", categoryId === c.id ? "bg-ink text-ink-inverse" : "tile")}
               >
                 <NamedIcon name={c.icon} size={16} strokeWidth={1.9} className="shrink-0" />
-                <span className="truncate">{c.name}</span>
+                <span className="truncate">{display(c.name)}</span>
               </button>
             ))}
           </div>
@@ -283,6 +346,7 @@ export function BudgetSheet({ editId, categoryId: presetCategory }: { editId?: I
               onClick={() => {
                 close();
                 useUI.getState().setTxFilter({ kind: "expense", categoryId: existing.categoryId ?? undefined, period: "month" }, true);
+                useUI.getState().popToRoot("transactions");
                 nav.tab("transactions");
               }}
             >{tr("Операции за месяц")}</Button>

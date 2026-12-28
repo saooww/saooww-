@@ -1,0 +1,176 @@
+{0} por semana
+La app ARDESSA para iPhone admite actualizaciones automáticas. Desde el navegador puedes enviar el resumen manualmente. El archivo sin cifrar es válido durante un máximo de dos horas.
+Activos
+El saldo cambiará cuando marques el ingreso como recibido.
+Tomamos el mismo número de días justo antes del periodo.
+Próximos 7 días
+Acciones rápidas
+Monedas excluidas por falta de tipo de cambio: {0}
+Los totales solo incluyen metas en {0}
+Por semana
+Por semana · {0}
+Este periodo
+En curso
+Programado
+Te han devuelto
+Introduce el importe total del contrato. Los intereses no se suman automáticamente.
+Introduce un importe positivo para cada cuenta.
+Introduce un importe positivo con dos decimales como máximo.
+Introduce un importe mayor que cero
+Widgets
+Villa
+Activa las actualizaciones desde esta app o elige un archivo del navegador.
+Todas las fechas
+Todos los cambios
+Todos los préstamos pendientes
+Todo
+Has devuelto
+Elige una cuenta disponible en {0}
+Elige un registro, revisa el importe y confirma.
+Elige una cuenta
+Elige una cuenta.
+Elegir idioma
+Pantalla de inicio
+Fechas de pago y lecciones de la semana. Los importes son válidos hasta medianoche. iOS puede tardar en mostrar los cambios.
+La fecha de pago debe estar entre la fecha del préstamo y hoy.
+El dinero se abonará en la cuenta seleccionada.
+Podrás revisar las operaciones antes de guardarlas. Las tareas se guardan al instante.
+Añade tu próximo cobro. Podrás cambiar la fecha y el importe después.
+Si mantienes el límite
+Con pagos
+Se aplicarán otros {0} a otros cobros.
+Pendiente
+Termina el cálculo
+Préstamos
+Cerrado sin pago adicional
+Cerrados
+¿Cerrar sin pagar?
+Anota a quién prestaste dinero o quién te lo prestó. Añade una fecha de devolución para controlar el plazo.
+Préstamo
+De mis planes
+Cambios por categoría. Toca un importe para ver las operaciones.
+Los widgets se actualizarán automáticamente.
+Editar pago
+Importar
+Nombre o comentario
+Total con los tipos de cambio disponibles
+Cómo activar las actualizaciones automáticas
+Botón del perfil
+Fin de mes
+Ajustes
+Crédito
+Cupé
+Préstamo personal
+Prueba con «>500», «25 USD» o varias palabras.
+Mis cuentas
+Próximos 7 días
+Aún no hay operaciones para repetir en esta cuenta.
+Volver arriba
+Buscar categoría
+Buscar ajuste
+Recordatorio de deuda: {0}
+No se pudieron actualizar los widgets. Comprueba el acceso al grupo de apps.
+Saldo insuficiente en la cuenta
+No hay préstamos disponibles
+Sin pagos ni ingresos
+No hay cuentas libres
+Sin coincidencias
+No hay cuenta en {0}. El pago se registrará sin mover dinero.
+Has superado el límite diario en {0}
+Necesitas una cuenta disponible en la moneda de la meta
+Necesitas la app de iOS compilada con Xcode. Transfiere los datos una vez con una copia de seguridad. En los ajustes de la app, activa «Actualizar automáticamente» y añade un widget a la pantalla de inicio del iPhone. A partir de ahí, registra las operaciones en la app.
+Portada de la meta
+Actualizando…
+Actualizar automáticamente
+Límite general
+Quedará para hoy
+Se recalcularán la deuda pendiente y el saldo de la cuenta.
+El saldo pendiente del préstamo dejará de contar. El saldo de la cuenta no cambiará.
+Abrir widgets
+Abrir formulario de gasto
+Con retraso · {0}
+Primera aportación
+Primera disponible
+Cambiar fecha
+El plan ha cambiado. Ábrelo de nuevo.
+Las previsiones futuras solo incluyen las cuentas de gastos.
+Plan de ahorro
+Plan no disponible
+Pagos y plazos de metas de los próximos 30 días. Tareas sin límite de fecha.
+Pago actualizado
+Con tus tipos de cambio
+Por día
+Por nombre
+Por calendario
+Al tipo de cambio · {0}
+Por vencimiento
+Por importe
+Se detendrá la repetición de toda la serie. Se conservarán los planes existentes.
+Reintentar eliminación
+Saldado
+Usar importe pendiente
+No hay deudas que coincidan
+Buscar en ajustes
+Búsqueda por importe desactivada
+Mostrar gráfico
+Mostrar para editar
+Mostrar importe
+Intercambiar cuentas
+Mismos días
+No se registró el ingreso. Revisa el importe y la cuenta.
+Bonificación
+Al registrar el ingreso puedes elegir el cobro. El resto se aplicará a las fechas más próximas.
+Revisar
+Revisa la fecha del préstamo, el primer pago y el vencimiento.
+Revisa el importe
+Revisa el importe. Usa dos decimales como máximo.
+Revisa los importes del recibo dividido
+Dividir a partes iguales
+Recibos divididos
+Diferencia
+Anterior
+Reparto entre préstamos
+Pago a plazos
+Cálculo
+Modo sueño
+Con foto del recibo
+Recibirás {0} más de lo previsto. El cobro se dará por recibido.
+Resumen desde archivo
+Resumen guardado a las {0}
+Hoy, pago e inglés
+Ocultar gráfico
+En lista
+Lista de tareas
+El método de ahorro está bloqueado para conservar el historial de operaciones.
+Comparación con {0}
+Comparar periodos
+En una línea
+El importe es menor que lo ya devuelto.
+El importe es demasiado alto para calcularlo con precisión.
+Importes en la pantalla de inicio
+Cuentas, seguridad y acciones rápidas
+Cuenta de operaciones
+Cuenta predeterminada
+Este ingreso ya está previsto para esa fecha.
+Tipo de préstamo
+Requieren atención
+Comparamos los días transcurridos del periodo actual y todos los días de los periodos finalizados.
+Eliminar pago
+¿Eliminar el pago?
+Indica la fecha y el importe de cada cobro.
+Indica la fecha de hoy o una anterior.
+Fijar un plazo para calcular
+Contabilizar por separado
+Filtros de operaciones
+Parcial
+En 3 meses
+En un mes
+En una semana
+Cronología
+Exportar
+Japón
+sin crecimiento
+Toda la semana
+Al tipo de cambio actual
+Revisa los datos primero
+Las fotos se ocultan junto con los importes

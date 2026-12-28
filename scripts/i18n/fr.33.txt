@@ -1,0 +1,176 @@
+{0} par semaine
+L’app ARDESSA pour iPhone permet les mises à jour automatiques. Depuis le navigateur, vous pouvez envoyer un résumé manuellement. Le fichier non chiffré reste valable deux heures au maximum.
+En cours
+Votre solde changera lorsque vous confirmerez la réception du paiement.
+Nous prenons le même nombre de jours juste avant la période.
+7 prochains jours
+Actions rapides
+Devises exclues faute de taux de change : {0}
+Seuls les objectifs en {0} sont inclus dans le total
+Par semaine
+Par semaine · {0}
+Cette période
+En cours
+Au calendrier
+On vous a remboursé
+Saisissez le montant total dû selon le contrat. Les intérêts ne sont pas ajoutés automatiquement.
+Saisissez un montant positif pour chaque compte.
+Saisissez un montant positif avec deux décimales au maximum.
+Saisissez un montant supérieur à zéro
+Widgets
+Villa
+Activez les mises à jour depuis cette app ou choisissez un fichier du navigateur.
+Toutes les dates
+Toutes les variations
+Tous les prêts en cours
+Tout
+Vous avez remboursé
+Choisissez un compte disponible en {0}
+Choisissez une écriture, vérifiez le montant et confirmez.
+Choisissez un compte
+Choisissez un compte.
+Choisir la langue
+Écran d’accueil
+Dates de paiement et leçons de la semaine. Les montants restent valables jusqu’à minuit. iOS peut afficher les changements avec un délai.
+La date de paiement doit être comprise entre la date du prêt et aujourd’hui.
+L’argent sera versé sur le compte choisi.
+Vous pourrez vérifier les opérations avant de les enregistrer. Les tâches sont enregistrées immédiatement.
+Ajoutez votre prochain versement. Vous pourrez modifier la date et le montant plus tard.
+Si vous gardez ce plafond
+Avec paiements
+Un montant supplémentaire de {0} sera affecté aux autres versements.
+En attente
+Terminez le calcul
+Prêts
+Clôturé sans paiement supplémentaire
+Clôturés
+Clôturer sans paiement ?
+Indiquez à qui vous avez prêté de l’argent ou qui vous en a prêté. Ajoutez une échéance pour suivre le remboursement.
+Prêt
+Dans mes prévisions
+Variations par catégorie. Touchez un montant pour voir les opérations.
+Les widgets seront mis à jour automatiquement.
+Modifier le paiement
+Importer
+Nom ou commentaire
+Total selon les taux disponibles
+Activer les mises à jour automatiques
+Bouton du profil
+Fin du mois
+Ajustements
+Crédit
+Coupé
+Prêt personnel
+Essayez « >500 », « 25 USD » ou plusieurs mots.
+Mes comptes
+Sous 7 jours
+Aucune opération à répéter sur ce compte pour le moment.
+Haut de page
+Chercher une catégorie
+Chercher un réglage
+Rappel de dette : {0}
+Mise à jour des widgets impossible. Vérifiez l’accès au groupe d’apps.
+Solde insuffisant sur ce compte
+Aucun prêt disponible
+Aucun paiement ni encaissement
+Aucun compte libre
+Aucun résultat
+Aucun compte en {0}. Le paiement sera enregistré sans mouvement de fonds.
+Plafond quotidien dépassé de {0}
+Il faut un compte disponible dans la devise de l’objectif
+Il vous faut l’app iOS compilée avec Xcode. Transférez vos données une fois à l’aide d’une sauvegarde. Dans les réglages de l’app, activez « Mettre à jour automatiquement » et ajoutez un widget à l’écran d’accueil de l’iPhone. Ensuite, enregistrez vos opérations dans l’app.
+Couverture de l’objectif
+Mise à jour…
+Mettre à jour automatiquement
+Plafond global
+Reste pour aujourd’hui
+Le solde de la dette et celui du compte seront recalculés.
+Le solde du prêt ne sera plus comptabilisé. Le solde du compte restera inchangé.
+Ouvrir les widgets
+Ouvrir le formulaire de dépense
+En retard · {0}
+Premier versement
+Premier disponible
+Reporter l’échéance
+La prévision a changé. Rouvrez-la.
+Les prévisions futures incluent uniquement les comptes de dépenses.
+Plan d’épargne
+Prévision indisponible
+Paiements et échéances des objectifs sur 30 jours. Tâches sans limite de date.
+Paiement modifié
+Selon vos taux de change
+Par jour
+Par nom
+Selon le calendrier
+Au taux de change · {0}
+Par échéance
+Par montant
+La répétition s’arrêtera pour toute la série. Les prévisions déjà créées seront conservées.
+Réessayer la suppression
+Remboursé
+Utiliser le solde restant
+Aucune dette correspondante
+Rechercher dans les réglages
+Recherche par montant désactivée
+Afficher le graphique
+Afficher pour modifier
+Afficher le montant
+Inverser les comptes
+Même durée
+Revenu non enregistré. Vérifiez le montant et le compte.
+Prime
+À la réception, choisissez le versement concerné. Le reste sera affecté aux dates les plus anciennes.
+Vérifier
+Vérifiez la date du prêt, le premier paiement et l’échéance.
+Vérifiez le montant
+Vérifiez le montant. Deux décimales au maximum.
+Vérifiez les montants du ticket fractionné
+Répartir à parts égales
+Tickets fractionnés
+Écart
+Avant
+Répartition entre les prêts
+Paiement échelonné
+Calcul
+Mode sommeil
+Avec photo du ticket
+Vous recevrez {0} de plus que prévu. Le versement attendu sera clôturé.
+Résumé depuis un fichier
+Résumé enregistré à {0}
+Aujourd’hui, paiement et anglais
+Masquer le graphique
+En liste
+Liste de tâches
+Le mode d’épargne est verrouillé pour conserver l’historique des opérations.
+Comparaison avec la période {0}
+Comparer les périodes
+En une ligne
+Le montant est inférieur à la somme déjà remboursée.
+Le montant est trop élevé pour un calcul exact.
+Montants sur l’écran d’accueil
+Comptes, sécurité et actions rapides
+Compte des opérations
+Compte par défaut
+Ce revenu est déjà prévu à cette date.
+Type de prêt
+À vérifier
+Pour la période en cours, seuls les jours écoulés sont comparés. Pour une période terminée, la comparaison porte sur toute sa durée.
+Supprimer le paiement
+Supprimer le paiement ?
+Indiquez la date et le montant de chaque versement.
+Indiquez la date du jour ou une date antérieure.
+Définir une échéance pour le calcul
+Comptabiliser séparément
+Filtres des opérations
+Partiel
+Dans 3 mois
+Dans un mois
+Dans une semaine
+Chronologie
+Exporter
+Japon
+aucune progression
+Toute la semaine
+Au taux actuel
+Vérifiez d’abord les détails
+Les photos sont masquées avec les montants

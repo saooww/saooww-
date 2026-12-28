@@ -13,7 +13,8 @@ import { tr } from "../../i18n/i18n";
 
 const MAX_TRIES = 5;
 const COOLDOWN_S = 30;
-const LOCK_STATE_KEY = "ardessa-lock-state";
+import { showcase } from "../../store/showcase";
+const LOCK_STATE_KEY = showcase ? "ardessa-demo-lock" : "ardessa-lock-state";
 
 function readLockState(): { tries: number; waitUntil: number } {
   try {

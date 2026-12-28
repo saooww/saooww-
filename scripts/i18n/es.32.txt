@@ -1,0 +1,9 @@
+Recordaste {0} de {1} en los repasos de 7 días
+Frases aprendidas
+Frase nueva
+Detener
+Repaso
+Tras al menos una semana · {0} de {1}
+Escuchar
+Mi día
+Solo dinero

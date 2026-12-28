@@ -206,7 +206,7 @@ function walletCurrency(data: AppData, walletId?: ID): string {
 export interface Scheduled {
   income: Minor;
   expense: Minor;
-  items: Array<{ date: DayKey; title: string; amount: Minor; kind: "income" | "expense"; source: "recurring" | "plan" | "debt"; walletId?: ID }>;
+  items: Array<{ date: DayKey; title: string; amount: Minor; kind: "income" | "expense"; source: "recurring" | "plan" | "debt"; walletId?: ID; categoryId?: ID }>;
 }
 
 /** Known future money movements between two days (inclusive). */
@@ -216,26 +216,17 @@ export function scheduledBetween(data: AppData, from: DayKey, to: DayKey, includ
     if (!r.active || r.kind === "transfer") continue;
     const amt = toBase(r.amount, walletCurrency(data, r.walletId), data.settings);
     if (amt === null) continue;
-    for (const d of occurrencesInRange(r, from, to)) items.push({ date: d, title: r.title, amount: amt, kind: r.kind, source: "recurring", walletId: r.walletId });
+    for (const d of occurrencesInRange(r, from, to)) items.push({ date: d, title: r.title, amount: amt, kind: r.kind, source: "recurring", walletId: r.walletId, categoryId: r.categoryId });
   }
   for (const p of data.plans) {
     for (const piece of planItems(p, data.transactions)) {
       if (piece.date < from || piece.date > to) continue;
       const amt = toBase(piece.amount, walletCurrency(data, p.walletId), data.settings);
       if (amt === null) continue;
-      items.push({ date: piece.date, title: p.title, amount: amt, kind: p.kind, source: "plan", walletId: p.walletId });
+      items.push({ date: piece.date, title: p.title, amount: amt, kind: p.kind, source: "plan", walletId: p.walletId, categoryId: p.categoryId });
     }
   }
-  if (includeDebts) {
-    for (const d of data.debts) {
-      if (!d.dueDate || d.dueDate < from || d.dueDate > to) continue;
-      const info = debtInfo(d, data.transactions, from);
-      if (info.status === "closed" || !info.remaining) continue;
-      const amt = toBase(info.remaining, d.currency, data.settings);
-      if (amt === null) continue;
-      items.push({ date: d.dueDate, title: d.direction === "i_owe" ? tr("Вернуть: {0}", d.counterparty) : tr("Вернёт: {0}", d.counterparty), amount: amt, kind: d.direction === "i_owe" ? "expense" : "income", source: "debt" });
-    }
-  }
+  if (includeDebts) items.push(...debtPayments(data, from, to));
   items.sort((a, b) => (a.date < b.date ? -1 : 1));
   return {
     income: items.filter((i) => i.kind === "income").reduce((s, i) => s + i.amount, 0),
@@ -244,14 +235,36 @@ export function scheduledBetween(data: AppData, from: DayKey, to: DayKey, includ
   };
 }
 
-/** Plans dated today or earlier that are still open: the money has not moved yet, so every forecast waits for what is left of them. */
-export function pendingPlans(data: AppData, today: DayKey): Scheduled["items"] {
+/** In forecasts only, carry unpaid liabilities forward. An overdue receivable
+ * is not a new promise of cash today. Calendar queries keep the original date. */
+function debtPayments(data: AppData, from: DayKey, to: DayKey, carryOverdue = false): Scheduled["items"] {
+  const items: Scheduled["items"] = [];
+  for (const d of data.debts) {
+    if (!d.dueDate || d.dueDate > to) continue;
+    const outgoing = d.direction === "i_owe";
+    if (d.dueDate < from && !(carryOverdue && outgoing)) continue;
+    const { remaining } = debtInfo(d, data.transactions, from);
+    const amount = toBase(remaining, d.currency, data.settings);
+    if (!amount) continue;
+    items.push({
+      date: d.dueDate < from ? from : d.dueDate,
+      title: outgoing ? tr("Вернуть: {0}", d.counterparty) : tr("Вернёт: {0}", d.counterparty),
+      amount, kind: outgoing ? "expense" : "income", source: "debt"
+    });
+  }
+  return items;
+}
+
+/** Carry late payments forward; keep late income separate until it is posted or rescheduled. */
+export function pendingPlans(data: AppData, today: DayKey, lateIncome: Scheduled["items"] = []): Scheduled["items"] {
   const out: Scheduled["items"] = [];
   for (const p of data.plans) {
     for (const piece of planItems(p, data.transactions)) {
       if (piece.date > today) continue;
       const amt = toBase(piece.amount, walletCurrency(data, p.walletId), data.settings);
-      if (amt) out.push({ date: today, title: p.title, amount: amt, kind: p.kind, source: "plan", walletId: p.walletId });
+      if (!amt) continue;
+      const late = piece.date < today && p.kind === "income";
+      (late ? lateIncome : out).push({ date: late ? piece.date : today, title: p.title, amount: amt, kind: p.kind, source: "plan", walletId: p.walletId, categoryId: p.categoryId });
     }
   }
   return out;
@@ -277,16 +290,36 @@ export function forecastMovements(data: AppData, today: DayKey, until: DayKey) {
   const investmentIds = new Set(totalWallets(data.wallets).filter(w => w.kind === "investment").map(w => w.id));
   // Process today's unpaid instalments via pendingPlans only. Debt and recurring
   // events on the same date must remain visible until actually recorded.
-  const due = scheduledBetween(data, today, until).items.filter(i => i.date !== today || i.source !== "plan");
-  const items = [...pendingPlans(data, today), ...due];
+  const due = scheduledBetween(data, today, until, false).items.filter(i => i.date !== today || i.source !== "plan");
+  const lateIncome: Scheduled["items"] = [];
+  const items = [...pendingPlans(data, today, lateIncome), ...due, ...debtPayments(data, today, until, true)]
+    .sort((a, b) => a.date.localeCompare(b.date));
   const transfers: TransferEvent[] = [];
+  const missing = new Set<string>();
+  const missingCash = new Set<string>();
+  // Wallet totals alone cannot report a debt with a different currency,
+  // or a transfer across the boundary of the accounts in this view.
+  for (const d of data.debts) {
+    if (!d.dueDate || d.dueDate > until || (d.dueDate < today && d.direction !== "i_owe") ||
+        rateOf(d.currency, data.settings) !== null || !debtInfo(d, data.transactions, today).remaining) continue;
+    missing.add(d.currency);
+    missingCash.add(d.currency);
+  }
   for (const r of data.recurring) {
     if (!r.active || r.kind !== "transfer" || !r.toWalletId) continue;
     const source = data.wallets.find(w => w.id === r.walletId);
     const dest = data.wallets.find(w => w.id === r.toWalletId);
     if (!source || !dest) continue;
     const base = toBase(r.amount, source.currency, data.settings);
-    if (base === null || rateOf(dest.currency, data.settings) === null) continue;
+    if (base === null || rateOf(dest.currency, data.settings) === null) {
+      if (!occurrencesInRange(r, today, until).length) continue;
+      for (const w of [source,dest]) {
+        if (rateOf(w.currency, data.settings) !== null) continue;
+        if (allIds.has(source.id) !== allIds.has(dest.id)) missing.add(w.currency);
+        if (cashIds.has(source.id) !== cashIds.has(dest.id)) missingCash.add(w.currency);
+      }
+      continue;
+    }
     const effect = (ids: Set<ID>) => base * (Number(ids.has(dest.id)) - Number(ids.has(source.id)));
     const cash = effect(cashIds), total = effect(allIds);
     const savings = effect(savingsIds), investment = effect(investmentIds);
@@ -299,12 +332,41 @@ export function forecastMovements(data: AppData, today: DayKey, until: DayKey) {
     const income = events.reduce((s, i) => s + (i.kind === "income" ? i.amount : 0), 0);
     const expense = events.reduce((s, i) => s + (i.kind === "expense" ? i.amount : 0), 0);
     const transferNet = moves.reduce((s, t) => s + t[key], 0);
-    return { events, moves, income, expense, transferNet };
+    const overdueIncome = lateIncome.reduce((sum, i) => sum + (!i.walletId || ids.has(i.walletId) ? i.amount : 0), 0);
+    const rates = key === "cash" ? missingCash : missing;
+    for (const wallet of data.wallets) {
+      if (ids.has(wallet.id) && rateOf(wallet.currency, data.settings) === null) rates.add(wallet.currency);
+    }
+    return { events, moves, income, expense, transferNet, overdueIncome, missingRates:[...rates] };
   };
   // The monthly spending limit follows all booked expenses, even when a wallet
   // is excluded from the total. Paying back debt does not consume that limit.
-  const plannedSpend = items.reduce((s, i) => s + (i.kind === "expense" && i.source !== "debt" ? i.amount : 0), 0);
-  return { cash: scope(cashIds, "cash"), total: scope(allIds, "total"), plannedSpend, transfers };
+  const plannedExpenses = items.filter(i => i.kind === "expense" && i.source !== "debt");
+  const plannedSpend = plannedExpenses.reduce((s, i) => s + i.amount, 0);
+  return { cash: scope(cashIds, "cash"), total: scope(allIds, "total"), plannedSpend, plannedExpenses, transfers };
+}
+
+/** Daily totals for both the forecast path and the safe spending calculation. */
+export function movementDays(scope: ReturnType<typeof forecastMovements>["cash"], key: "cash" | "total") {
+  const byDay = new Map<DayKey, { income: Minor; expense: Minor; incoming: Minor; outgoing: Minor }>();
+  function row(date: DayKey) {
+    let day = byDay.get(date);
+    if (!day) {
+      day = { income: 0, expense: 0, incoming: 0, outgoing: 0 };
+      byDay.set(date, day);
+    }
+    return day;
+  }
+  for (const e of scope.events) row(e.date)[e.kind] += e.amount;
+  for (const t of scope.moves) {
+    if (t[key] > 0) row(t.date).incoming += t[key];
+    else row(t.date).outgoing -= t[key];
+  }
+  return byDay;
+}
+
+export function reservedExpense(e: LedgerEntry): boolean {
+  return e.tx.kind === "expense" && !!(e.tx.recurringId || e.tx.planId);
 }
 
 export interface MonthForecast {
@@ -319,7 +381,7 @@ export interface MonthForecast {
   lastMonthToDate: Minor;
 }
 
-export function monthForecast(data: AppData, entries: LedgerEntry[], today: DayKey): MonthForecast {
+export function monthForecast(data: AppData, entries: LedgerEntry[], today: DayKey, scheduled = forecastMovements(data, today, endOfMonth(today)).plannedSpend): MonthForecast {
   const mFrom = startOfMonth(today);
   const mTo = endOfMonth(today);
   const lmFrom = addMonths(mFrom, -1, 1);
@@ -334,7 +396,7 @@ export function monthForecast(data: AppData, entries: LedgerEntry[], today: DayK
   let lastMonthToDate = 0;
   for (const e of entries) {
     if (e.tx.kind !== "expense") continue;
-    const regular = !!(e.tx.recurringId || e.tx.planId);
+    const regular = reservedExpense(e);
     if (e.day >= mFrom && e.day <= today) {
       spent += e.base;
       if (!regular) variableThisMonth += e.base;
@@ -349,7 +411,6 @@ export function monthForecast(data: AppData, entries: LedgerEntry[], today: DayK
   const rateMonth = variableThisMonth / Math.max(1, dom);
   const dailyRate = Math.round((dom >= 10 ? 0.5 * rate60 + 0.5 * rateMonth : rate60) / 100) * 100;
   const daysLeft = diffDays(mTo, today);
-  const scheduled = forecastMovements(data, today, mTo).plannedSpend;
   return {
     spent,
     projected: spent + dailyRate * daysLeft + scheduled,
@@ -487,6 +548,9 @@ export interface CapitalForecast {
   savingsEnd: Minor;
   investmentEnd: Minor;
   missingRates: string[];
+  cashMissingRates: string[];
+  overdueIncome: Minor;
+  cashOverdueIncome: Minor;
   cashTransferNet: Minor;
   cashEnd: Minor;
   cashIncome: Minor;
@@ -512,7 +576,7 @@ export interface CapitalForecast {
  */
 export function capitalForecast(data: AppData, balances: Record<ID, Minor>, entries: LedgerEntry[], today: DayKey, until: DayKey = endOfMonth(today)): CapitalForecast {
   const included = totalWallets(data.wallets);
-  const {total: now, missing: missingRates} = sumWallets(included, balances, data.settings);
+  const {total: now} = sumWallets(included, balances, data.settings);
   const cashNow = spendableBalance(data, balances).total;
   const dailyRate = monthForecast(data, entries, today).dailyRate;
   const daysLeft = Math.max(0, diffDays(until, today));
@@ -531,31 +595,21 @@ export function capitalForecast(data: AppData, balances: Record<ID, Minor>, entr
     for (const t of transfers) balance += t[kind];
     return balance;
   };
-  // Aggregate first. Even a year's worth of daily payments is linear in events.
-  function changes(scope: typeof cash, key: "cash" | "total") {
-    const byDay = new Map<DayKey, { change: Minor; income: Minor }>();
-    function add(date: DayKey, value: Minor, income: Minor) {
-      const row = byDay.get(date) ?? { change: 0, income: 0 };
-      row.change += value;
-      row.income += income;
-      byDay.set(date, row);
-    }
-    for (const i of scope.events) add(i.date, i.kind === "income" ? i.amount : -i.amount, i.kind === "income" ? i.amount : 0);
-    for (const t of scope.moves) add(t.date, t[key], 0);
-    return byDay;
+  const totals = movementDays(total, "total"), spending = movementDays(cash, "cash");
+  function change(day: ReturnType<typeof spending.get>) {
+    return day ? day.income + day.incoming - day.expense - day.outgoing : 0;
   }
-  const totals = changes(total, "total"), spending = changes(cash, "cash");
   let run = now, liquid = cashNow, cautious = cashNow;
-  let shortfall: CapitalForecast["shortfall"];
+  let shortfall: CapitalForecast["shortfall"] = cashNow < 0 ? { day:today, inDays:0, value:cashNow } : undefined;
   // Keep the live starting point. When there are unpaid events today add a
   // second point at the same date for tonight's expected closing balance.
   for (let d = today; d <= until; d = addDays(d, 1)) {
     if (d === today && !totals.has(d) && !spending.has(d)) continue;
     const rate = d === today ? 0 : dailyRate;
     const cashDelta = spending.get(d);
-    run += (totals.get(d)?.change ?? 0) - rate;
-    liquid += (cashDelta?.change ?? 0) - rate;
-    cautious += (cashDelta?.change ?? 0) - (cashDelta?.income ?? 0) - rate;
+    run += change(totals.get(d)) - rate;
+    liquid += change(cashDelta) - rate;
+    cautious -= (cashDelta?.expense ?? 0) + (cashDelta?.outgoing ?? 0) + rate;
     path.push({ day: d, value: run });
     cashPath.push({ day: d, value: liquid });
     withoutIncome.push({ day: d, value: cautious });
@@ -564,7 +618,9 @@ export function capitalForecast(data: AppData, balances: Record<ID, Minor>, entr
   return {
     until, now, incomeLeft: total.income, obligations: total.expense, everyday, dailyRate, daysLeft,
     end: run, path, items: total.events, transfers, transferNet: total.transferNet,
-    savingsEnd: projected("savings"), investmentEnd: projected("investment"), missingRates,
+    savingsEnd: projected("savings"), investmentEnd: projected("investment"),
+    missingRates: total.missingRates, cashMissingRates: cash.missingRates,
+    overdueIncome: total.overdueIncome, cashOverdueIncome: cash.overdueIncome,
     cashNow, cashPath, shortfall, cashEnd: liquid, cashIncome: cash.income, cashObligations: cash.expense,
     cashTransferNet: cash.transferNet, cashItems: cash.events, withoutIncome
   };

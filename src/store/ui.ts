@@ -26,6 +26,8 @@ export type RouteName =
   | "project"
   | "notes"
   | "note"
+  | "reports"
+  | "practice"
   | "settings"
   | "categories"
   | "currencies"
@@ -51,6 +53,7 @@ export interface Toast {
 }
 
 export interface TxFilter {
+  source?: "photo" | "split" | "recurring" | "planned" | "debt" | "goal" | "adjustment";
   query: string;
   kind: "all" | "expense" | "income" | "transfer";
   walletId?: ID;

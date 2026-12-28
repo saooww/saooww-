@@ -18,6 +18,7 @@ import { iconByName } from "../../ui/icons";
 import { Money } from "../../ui/Money";
 import { ease, gpu, spring } from "../../ui/motion";
 import { EmptyState, FormRow, Group, Row, SectionHeader, Segmented, Toggle } from "../../ui/primitives";
+import { EditFace } from "../../ui/cardFace";
 import { WalletCard } from "../../ui/WalletCard";
 import { TxRow, usePresentCtx } from "../transactions/TxRow";
 import { OpticalGlyph, type OpticalGlyphName } from "../../ui/OpticalGlyph";
@@ -157,6 +158,7 @@ export function WalletDetail({ id, from }: { id: ID; from?: Origin }) {
         </div>
 
         <motion.div style={{ opacity: fade }}>
+          <div className="flex justify-center mt-1"><EditFace id={wallet.id} /></div>
           {wallet.currency !== base && <section className="flow-summary">
             <h2 className="flow-heading">{tr("В пересчёте на {0}", base)}</h2>
             {converted !== null && <Money value={converted} currency={base} variant="hero" className="flow-value" />}

@@ -1,12 +1,21 @@
+import { useEffect } from "react";
+import { listenForFeedback } from "../lib/interfaceSounds";
+import { useOpticalMotion } from "./useOpticalMotion";
+import { usePrivateText } from "./privateText";
 import { AnimatePresence, motion } from "framer-motion";
 import { CircleCheck, TriangleAlert } from "./glyphs";
 import { useUI } from "../store/ui";
 import { spring } from "./motion";
 
 export function Toasts() {
+  useEffect(listenForFeedback, []);
+  const animate = useOpticalMotion();
+  const display = usePrivateText();
   const toasts = useUI((s) => s.toasts);
   const dismiss = useUI((s) => s.dismissToast);
   const sheetsOpen = useUI((s) => s.sheets.length > 0);
+  const locked = useUI((s) => s.locked);
+  if (locked) return null;
   return (
     <div
       aria-live="polite"
@@ -17,20 +26,25 @@ export function Toasts() {
         {toasts.map((t) => (
           <motion.div
             key={t.id}
-            layout
-            initial={{ opacity: 0, y: 16, scale: 0.96 }}
+            layout={animate}
+            initial={animate ? { opacity: 0, y: 12, scale: 0.97 } : false}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 8, scale: 0.97, transition: { duration: 0.16 } }}
-            transition={spring.snappy}
+            exit={animate ? { opacity: 0, y: 8, scale: 0.97, transition: { duration: 0.16 } } : {opacity:0,transition:{duration:0}}}
+            transition={animate ? spring.snappy : {duration:0}}
             drag="y"
             dragConstraints={{ top: 0, bottom: 0 }}
             dragElastic={{ top: 0, bottom: 0.6 }}
             onDragEnd={(_, info) => info.offset.y > 30 && dismiss(t.id)}
             className="glass pointer-events-auto flex min-h-[50px] w-full max-w-[420px] items-center gap-3 rounded-[18px] py-2 pl-4 pr-2"
           >
-            {t.tone === "positive" && <CircleCheck size={18} className="shrink-0 text-positive" />}
+            {(t.tone === "positive" || (t.action && t.tone !== "warning")) && (
+              <motion.span aria-hidden className="shrink-0 text-positive" initial={animate ? { scale:.65, opacity:0 } : false}
+                animate={{scale:1,opacity:1}} transition={animate ? {...spring.press, delay:.055} : {duration:0}}>
+                <CircleCheck size={19} />
+              </motion.span>
+            )}
             {t.tone === "warning" && <TriangleAlert size={18} className="shrink-0 text-warning" />}
-            <span className="min-w-0 flex-1 text-callout text-ink">{t.text}</span>
+            <span className="min-w-0 flex-1 text-callout text-ink">{display(t.text)}</span>
             {t.action && (
               <button
                 type="button"
@@ -38,9 +52,9 @@ export function Toasts() {
                   t.action!.run();
                   dismiss(t.id);
                 }}
-                className="h-9 shrink-0 rounded-sm px-3 text-callout font-semibold text-accent-ink active:opacity-60"
+                className="min-h-11 shrink-0 rounded-sm px-3 text-callout font-semibold text-accent-ink active:opacity-60"
               >
-                {t.action.label}
+                {display(t.action.label)}
               </button>
             )}
           </motion.div>

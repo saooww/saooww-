@@ -13,7 +13,7 @@ import { useCategoryMap, useLedger } from "../../store/hooks";
 import { useData } from "../../store/store";
 import { nav, useUI } from "../../store/ui";
 import { NamedIcon } from "../../ui/icons";
-import { useCountUp } from "../../ui/Money";
+import { Money, useCountUp } from "../../ui/Money";
 import { ease } from "../../ui/motion";
 import { tr } from "../../i18n/i18n";
 
@@ -52,7 +52,8 @@ function MonthStory({ month }: { month: string }) {
   const categories = useCategoryMap();
   const base = useData((s) => s.settings.baseCurrency);
   const s = useMemo(() => monthSummary(entries, categories, month, todayKey()), [entries, categories, month]);
-  const slides = useMemo(() => buildSlides(s, base), [s, base]);
+  const hidden = useData((s) => s.settings.hideAmounts);
+  const slides = useMemo(() => buildSlides(s, base, hidden), [s, base, hidden]);
   const [i, setI] = useState(0);
   const [paused, setPaused] = useState(false);
   const [progress, setProgress] = useState(0);
@@ -191,7 +192,7 @@ function Big({ value, currency, className }: { value: number; currency: string; 
   const shown = useCountUp(value, 1.1, { from: 0, delay: 0.15 });
   return (
     <motion.div variants={item} className={cn("num-display mt-3 leading-none", className)} style={{ fontSize: value >= 1e10 ? 46 : 56 }}>
-      {formatMoney(shown, { currency })}
+      <Money value={shown} currency={currency} />
     </motion.div>
   );
 }
@@ -204,9 +205,9 @@ function Line({ children, className }: { children: ReactNode; className?: string
   );
 }
 
-function buildSlides(s: MonthSummary, cur: string): Slide[] {
+function buildSlides(s: MonthSummary, cur: string, hidden: boolean): Slide[] {
   const out: Slide[] = [];
-  const money = (v: number) => formatMoney(v, { currency: cur });
+  const money = (v: number) => hidden ? tr("Сумма скрыта") : formatMoney(v, { currency: cur });
 
   out.push({
     key: "cover",

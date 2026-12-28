@@ -3,7 +3,7 @@ import type { RouteName, Tab } from "../store/ui";
 import { addDays, endOfMonth, diffDays, plural, pluralN, startOfMonth, type DayKey, formatRelative } from "./dates";
 import { debtInfo, toBase, totalWallets, type LedgerEntry } from "./finance";
 import { formatMoney, formatPercent, type Minor } from "./money";
-import { monthForecast, monthlyTotals, scheduledBetween } from "./analytics";
+import { forecastMovements, monthForecast, monthlyTotals, reservedExpense, scheduledBetween } from "./analytics";
 import { monthlyEquivalent } from "./recurrence";
 import { tr } from "../i18n/i18n";
 
@@ -24,25 +24,50 @@ export interface BudgetState {
   progress: number;
   /** Spend at the current pace by month end */
   projected: Minor;
+  /** Forecast warning is separate from the share already spent. */
+  risk: boolean;
   level: "ok" | "near" | "over";
 }
 
+/** Round forecasts for display only. Never round a warning back into the limit. */
+export function budgetProjection(b: BudgetState, currency: string): string {
+  const approx = Math.round(b.projected / 10_000) * 10_000;
+  return formatMoney(approx > b.limit ? approx : b.projected, { currency });
+}
+
 export function budgetStates(data: AppData, entries: LedgerEntry[], today: DayKey): BudgetState[] {
+  if (!data.budgets.length) return [];
   const from = startOfMonth(today);
-  const byCat = new Map<string, Minor>();
-  let all = 0;
-  for (const e of entries) {
-    if (e.tx.kind !== "expense" || e.day < from || e.day > today) continue;
-    all += e.base;
-    const k = e.tx.categoryId ?? "none";
-    byCat.set(k, (byCat.get(k) ?? 0) + e.base);
-  }
-  const daysTotal = diffDays(endOfMonth(today), from) + 1;
   const elapsed = diffDays(today, from) + 1;
+  const { plannedExpenses, plannedSpend } = forecastMovements(data, today, endOfMonth(today));
+  const forecast = monthForecast(data, entries, today, plannedSpend);
+  const byCat = new Map<ID, { spent: Minor; variable: Minor; planned: Minor }>();
+  function category(id: ID) {
+    let c = byCat.get(id);
+    if (!c) {
+      c = { spent: 0, variable: 0, planned: 0 };
+      byCat.set(id, c);
+    }
+    return c;
+  }
+  for (const e of entries) {
+    if (e.tx.kind !== "expense" || !e.tx.categoryId || e.day < from || e.day > today) continue;
+    const c = category(e.tx.categoryId);
+    c.spent += e.base;
+    if (!reservedExpense(e)) c.variable += e.base;
+  }
+  for (const item of plannedExpenses) {
+    if (item.categoryId) category(item.categoryId).planned += item.amount;
+  }
   return data.budgets.map((b) => {
-    const spent = b.categoryId === null ? all : byCat.get(b.categoryId) ?? 0;
+    const c = b.categoryId === null ? null : category(b.categoryId);
+    const spent = c ? c.spent : forecast.spent;
     const progress = b.limit > 0 ? spent / b.limit : 0;
-    const projected = Math.round((spent / elapsed) * daysTotal);
+    // Categories show this month's pace. The overall limit follows the same
+    // blended history as the main forecast. Both reserve each fixed cost once.
+    const committed = spent + (c ? c.planned : plannedSpend);
+    const projected = c ? committed + Math.round(c.variable * forecast.daysLeft / elapsed) : forecast.projected;
+    const risk = spent <= b.limit && projected > b.limit && (progress >= 0.3 || committed > b.limit);
     return {
       id: b.id,
       categoryId: b.categoryId,
@@ -51,6 +76,7 @@ export function budgetStates(data: AppData, entries: LedgerEntry[], today: DayKe
       remaining: b.limit - spent,
       progress,
       projected,
+      risk,
       level: progress > 1 ? "over" : progress >= 0.85 ? "near" : "ok"
     };
   });
@@ -58,6 +84,8 @@ export function budgetStates(data: AppData, entries: LedgerEntry[], today: DayKe
 
 /** The single most useful observation for the home screen, or nothing. */
 export function homeInsight(data: AppData, entries: LedgerEntry[], today: DayKey): Insight | null {
+  const money = (value: Minor, currency = data.settings.baseCurrency) =>
+    data.settings.hideAmounts ? tr("Сумма скрыта") : formatMoney(value, { currency });
   const cats = new Map(data.categories.map((c) => [c.id, c]));
   const daysLeft = diffDays(endOfMonth(today), today);
 
@@ -69,14 +97,14 @@ export function homeInsight(data: AppData, entries: LedgerEntry[], today: DayKey
   if (b) {
     const name = b.categoryId ? cats.get(b.categoryId)?.name ?? tr("Категория") : tr("Общий бюджет");
     if (b.level === "over") {
-      return { id: `budget-${b.id}`, icon: "TriangleAlert", tone: "negative", text: tr("{0}: бюджет превышен на {1}", name, formatMoney(-b.remaining)), action: { tab: "more", route: "budgets" } };
+      return { id: `budget-${b.id}`, icon: "TriangleAlert", tone: "negative", text: tr("{0}: бюджет превышен на {1}", name, money(-b.remaining)), action: { tab: "more", route: "budgets" } };
     }
     if (daysLeft >= 2) {
       return {
         id: `budget-${b.id}`,
         icon: "Gauge",
         tone: "warning",
-        text: tr("{0}: осталось {1} на {2}", name, formatMoney(b.remaining), pluralN(daysLeft, ["день", "дня", "дней"])),
+        text: tr("{0}: осталось {1} на {2}", name, money(b.remaining), pluralN(daysLeft, ["день", "дня", "дней"])),
         action: { tab: "more", route: "budgets" }
       };
     }
@@ -92,7 +120,7 @@ export function homeInsight(data: AppData, entries: LedgerEntry[], today: DayKey
       id: `debt-${d.id}`,
       icon: "HandCoins",
       tone: info.daysToDue < 0 ? "negative" : "warning",
-      text: tr("{0} срок возврата долга: {1}, {2}", capitalizeFirst(when), d.counterparty, formatMoney(info.remaining, { currency: d.currency })),
+      text: tr("{0} срок возврата долга: {1}, {2}", capitalizeFirst(when), d.counterparty, money(info.remaining, d.currency)),
       action: { tab: "more", route: "debt", params: { id: d.id } }
     };
   }
@@ -103,7 +131,7 @@ export function homeInsight(data: AppData, entries: LedgerEntry[], today: DayKey
     const first = soon[0];
     const when = formatRelative(first.date);
     const more = soon.length > 1 ? tr(" и ещё {0}", soon.length - 1) : "";
-    return { id: `soon-${first.date}-${first.title}`, icon: "CalendarClock", tone: "neutral", text: `${capitalizeFirst(when)} — ${first.title}, ${formatMoney(first.amount, {currency: data.settings.baseCurrency})}${more}`, action: { tab: "more", route: "plans" } };
+    return { id: `soon-${first.date}-${first.title}`, icon: "CalendarClock", tone: "neutral", text: `${capitalizeFirst(when)} — ${first.title}, ${money(first.amount)}${more}`, action: { tab: "more", route: "plans" } };
   }
 
   // 4. Spending pace against last month

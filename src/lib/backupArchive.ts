@@ -1,6 +1,6 @@
 import { tr } from "../i18n/i18n";
 import { uid } from "./id";
-import { DATA_KEYS, type AppData } from "../store/types";
+import { DATA_KEYS, type AppData, type Settings } from "../store/types";
 import { photoIdsOf } from "./richText";
 
 interface EncodedPhoto {
@@ -18,10 +18,20 @@ export interface BackupArchive {
 
 export function backupPhotoIds(data: AppData): Set<string> {
   return new Set([
+    ...data.wallets.flatMap(w => w.design?.photo ? [w.design.photo] : []),
     ...data.transactions.flatMap((tx) => tx.photos ?? []),
     ...data.tasks.flatMap((task) => task.photos ?? []),
     ...data.notes.flatMap((note) => photoIdsOf(note.html))
   ]);
+}
+
+/** Device credentials must never leave the device, including in emergency exports. */
+export function portableSettings(source: Settings): Settings {
+  const settings = { ...source, lockEnabled: false };
+  delete settings.lockPinHash;
+  delete settings.lockSalt;
+  delete settings.lockCredentialId;
+  return settings;
 }
 
 export async function encodeBackup(data: AppData, exportedAt: string, readPhoto: (id: string) => Promise<Blob | undefined>): Promise<string> {
@@ -40,11 +50,7 @@ export async function encodeBackup(data: AppData, exportedAt: string, readPhoto:
     }
     photos.push({ id, type: blob.type, base64: btoa(binary) });
   }
-  // Lock credentials are device-specific and do not belong in a portable file.
-  const settings = { ...data.settings, lockEnabled: false };
-  delete settings.lockPinHash;
-  delete settings.lockSalt;
-  delete settings.lockCredentialId;
+  const settings = portableSettings(data.settings);
   return JSON.stringify({ app: "kapital", version: 3, exportedAt, data: { ...data, settings }, photos, missing });
 }
 
@@ -53,7 +59,8 @@ const isObject = (value: unknown): value is RecordValue => !!value && typeof val
 const isId = (value: unknown): value is string => typeof value === "string" && !!value.trim();
 const isPhotoId = (value: unknown): value is string => typeof value === "string" && /^p-[\w-]+$/.test(value);
 const isDate = (value: unknown): value is string =>
-  typeof value === "string" && /^\d{4}-\d{2}-\d{2}(?:T|$)/.test(value) && Number.isFinite(Date.parse(value));
+  typeof value === "string" && /^\d{4}-\d{2}-\d{2}(?:T|$)/.test(value) && Number.isFinite(Date.parse(value)) &&
+  new Date(value.slice(0, 10)).toISOString().slice(0, 10) === value.slice(0, 10);
 const isStrings = (value: unknown): value is string[] => Array.isArray(value) && value.every((item) => typeof item === "string");
 const isPositive = (value: unknown): boolean => typeof value === "number" && Number.isSafeInteger(value) && value > 0;
 
@@ -61,7 +68,39 @@ function invalid(): never {
   throw new Error(tr("Резервная копия повреждена или имеет неподдерживаемый формат"));
 }
 
-function validateData(value: unknown): AppData {
+/** v1 stored roubles, not minor units. Validate before the historical migrator
+ * can silently skip a row or substitute zero for a missing balance. */
+export function validateV1(value: RecordValue): void {
+  const rows = (items: unknown): RecordValue[] => {
+    if (items === undefined) return [];
+    if (!Array.isArray(items) || !items.every(isObject)) invalid();
+    return items;
+  };
+  const amount = (v: unknown) => typeof v === "number" && Number.isSafeInteger(Math.round(v * 100)) &&
+    Math.abs(v * 100 - Math.round(v * 100)) < 0.000001;
+  const positive = (v: unknown) => typeof v === "number" && v > 0 && amount(v);
+  const optional = (v: unknown) => v === undefined || v === 0 || positive(v);
+  const wallets = rows(value.wallets);
+  if (!wallets.length) invalid();
+  const ids = new Set<string>();
+  for (const wallet of wallets) {
+    if ((!isId(wallet.id) && !Number.isSafeInteger(wallet.id)) || !isId(wallet.name) ||
+        !amount(wallet.balance) || "opening" in wallet || "openingBalance" in wallet ||
+        (wallet.currency !== undefined && wallet.currency !== "RUB")) invalid();
+    ids.add(String(wallet.id));
+  }
+  for (const tx of rows(value.transactions)) {
+    if ((tx.type !== "income" && tx.type !== "expense") || !positive(tx.amount) || !ids.has(String(tx.walletId)) || !isDate(tx.date)) invalid();
+  }
+  for (const debt of rows(value.debts)) {
+    if ((debt.direction !== "i_owe" && debt.direction !== "owed_to_me") || !positive(debt.amount) || !optional(debt.paidAmount)) invalid();
+    for (const payment of rows(debt.history)) if (!positive(payment.amount) || !isDate(payment.date)) invalid();
+  }
+  for (const goal of rows(value.goals)) if (!positive(goal.targetAmount) || !optional(goal.savedAmount)) invalid();
+}
+
+/** Shared by file, text and local restore after any legacy defaults are filled. */
+export function validateBackupData(value: unknown): AppData {
   if (!isObject(value) || !isObject(value.settings) || !isObject(value.meta)) invalid();
   for (const key of DATA_KEYS) {
     if (key === "settings" || key === "meta") continue;
@@ -74,17 +113,59 @@ function validateData(value: unknown): AppData {
     }
   }
   const data = value as unknown as AppData;
-  const walletIds = new Set(data.wallets.map((wallet) => wallet.id));
+  if (!isId(data.settings.baseCurrency) || typeof data.settings.name !== "string" || !isObject(data.settings.rates) ||
+      Object.values(data.settings.rates).some((rate) => !Number.isFinite(rate) || rate <= 0) ||
+      (data.settings.homeHidden !== undefined && !isStrings(data.settings.homeHidden)) ||
+      (data.settings.dismissedHints !== undefined && !isStrings(data.settings.dismissedHints))) invalid();
+  const walletIds = new Map(data.wallets.map((wallet) => [wallet.id, wallet.currency]));
+  const goalIds = new Set(data.goals.map((goal) => goal.id));
+  const debtIds = new Set(data.debts.map((debt) => debt.id));
   for (const wallet of data.wallets) {
-    if (typeof wallet.name !== "string" || !isId(wallet.currency) || !Number.isSafeInteger(wallet.openingBalance) || !isDate(wallet.createdAt)) invalid();
+    if (wallet.design !== undefined && (!isObject(wallet.design) || (wallet.design.photo !== undefined && !isPhotoId(wallet.design.photo)))) invalid();
+    if ("opening" in wallet || typeof wallet.name !== "string" || !isId(wallet.currency) || !Number.isSafeInteger(wallet.openingBalance) || !isDate(wallet.createdAt)) invalid();
   }
   for (const tx of data.transactions) {
     if (!["income", "expense", "transfer", "adjustment", "debt", "goal"].includes(tx.kind) ||
         !isPositive(tx.amount) || !isDate(tx.date) || !isDate(tx.createdAt) || !isStrings(tx.tags) ||
+        (!tx.walletId && tx.kind !== "goal" && tx.kind !== "debt") ||
         (tx.walletId !== undefined && !walletIds.has(tx.walletId)) ||
         (tx.toWalletId !== undefined && !walletIds.has(tx.toWalletId)) ||
         (tx.toAmount !== undefined && !isPositive(tx.toAmount)) ||
-        (tx.kind === "transfer" && (!tx.walletId || !tx.toWalletId || tx.walletId === tx.toWalletId))) invalid();
+        (tx.kind === "transfer" && (!tx.walletId || !tx.toWalletId || tx.walletId === tx.toWalletId ||
+          (walletIds.get(tx.walletId) !== walletIds.get(tx.toWalletId) && tx.toAmount === undefined))) ||
+        (["adjustment", "debt", "goal"].includes(tx.kind) && tx.flow !== "in" && tx.flow !== "out") ||
+        (tx.kind === "goal" && (!tx.goalId || !goalIds.has(tx.goalId))) ||
+        (tx.kind === "debt" && (!tx.debtId || !debtIds.has(tx.debtId) || !["open", "payment"].includes(tx.debtRole ?? "")))) invalid();
+  }
+  for (const budget of data.budgets) if (!isPositive(budget.limit)) invalid();
+  for (const goal of data.goals) {
+    if ((goal.cover !== undefined && !["trip", "goal", "home", "car", "none"].includes(goal.cover)) ||
+        !isPositive(goal.target) || !isId(goal.currency) || typeof goal.name !== "string" ||
+        (goal.walletId !== undefined && !walletIds.has(goal.walletId))) invalid();
+  }
+  for (const debt of data.debts) {
+    if ((debt.loanType !== undefined && !["personal", "credit", "installments", "other"].includes(debt.loanType)) ||
+        !isPositive(debt.amount) || !isId(debt.currency) || !isDate(debt.date) || !["i_owe", "owed_to_me"].includes(debt.direction)) invalid();
+  }
+  for (const r of data.recurring) {
+    if (!isPositive(r.amount) || !isPositive(r.interval) || !isDate(r.nextDate) || !walletIds.has(r.walletId) ||
+        !["income", "expense", "transfer"].includes(r.kind) || !["day", "week", "month", "year"].includes(r.freq) ||
+        (r.kind === "transfer" && (!r.toWalletId || !walletIds.has(r.toWalletId) || r.walletId === r.toWalletId))) invalid();
+  }
+  for (const plan of data.plans) {
+    if (!isPositive(plan.amount) || !isDate(plan.date) || !["income", "expense"].includes(plan.kind) ||
+        (plan.walletId !== undefined && !walletIds.has(plan.walletId))) invalid();
+    if (plan.parts !== undefined) {
+      if (!Array.isArray(plan.parts) || plan.parts.some((part) => !part || !isId(part.id) || !isDate(part.date) || !isPositive(part.amount)) ||
+          new Set(plan.parts.map((part) => part.id)).size !== plan.parts.length ||
+          (plan.parts.length && plan.parts.reduce((sum, part) => sum + part.amount, 0) !== plan.amount)) invalid();
+    }
+  }
+  for (const favorite of data.favorites) {
+    if (favorite.amount !== undefined && !isPositive(favorite.amount)) invalid();
+  }
+  for (const task of data.tasks) {
+    if (typeof task.title !== "string" || (task.subtasks !== undefined && !Array.isArray(task.subtasks))) invalid();
   }
   for (const row of [...data.transactions, ...data.tasks]) {
     if (row.photos !== undefined && (!Array.isArray(row.photos) || !row.photos.every(isPhotoId))) invalid();
@@ -100,7 +181,7 @@ function validateData(value: unknown): AppData {
 export function decodeBackup(value: unknown): BackupArchive | null {
   if (!isObject(value) || value.app !== "kapital" || value.version === undefined || value.version === 1 || value.version === 2) return null;
   if (value.version !== 3 || !isDate(value.exportedAt) || !Array.isArray(value.photos) || !Array.isArray(value.missing)) invalid();
-  const data = validateData(value.data);
+  const data = validateBackupData(value.data);
   const references = backupPhotoIds(data);
   const photos = new Map<string, Blob>();
   for (const photo of value.photos) {
@@ -126,6 +207,7 @@ export function remapBackupPhotos(archive: BackupArchive): { data: AppData; phot
   const remap = (list?: string[]) => list?.map((id) => ids.get(id) ?? id);
   const data = {
     ...archive.data,
+    wallets: archive.data.wallets.map(w => w.design?.photo ? { ...w, design: { ...w.design, photo:ids.get(w.design.photo) } } : w),
     transactions: archive.data.transactions.map((tx) => ({ ...tx, photos: remap(tx.photos) })),
     tasks: archive.data.tasks.map((task) => ({ ...task, photos: remap(task.photos) })),
     notes: archive.data.notes.map((note) => ({

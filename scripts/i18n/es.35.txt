@@ -1,0 +1,143 @@
+! Déficit
+{0} meses
+No se guarda el audio. Podrás revisar la entrada antes de añadirla.
+Sin cambios en el saldo
+Antes
+En el aeropuerto
+En la ciudad
+El primer día del déficit faltarán {0} en tus cuentas de gastos.
+En una cafetería
+En una tienda
+En un hotel
+En un restaurante
+En un taxi
+El archivo incluye importes y nombres de categorías. No está cifrado.
+Este navegador no admite sonidos.
+Escribe el nombre de la tarea
+Escribir una frase
+Correcto
+{0} de {1} aciertos
+Volver a grabar
+Respuesta correcta — {0}
+Diálogo completo
+Activar
+Activar todo
+Todas las deudas
+Tú
+Elige un periodo más corto.
+Elige otro periodo o añade ingresos y gastos.
+Elige otra cuenta en la moneda de la meta.
+La selección se mantiene hasta cerrar la app
+Elegir una fecha en el gráfico
+Voz
+Déficit
+Diálogo
+Diálogos y comprensión oral
+Dictado del teclado
+Para ti
+Necesitas una voz en inglés en el dispositivo para escuchar el diálogo. Mientras tanto, puedes leerlo.
+Muestra los importes en Inicio para ver y exportar el informe.
+Añade una cuenta e inclúyela en el saldo total.
+Dragón
+Si reservas este importe cada mes desde hoy. La previsión descuenta todo lo pendiente al vencimiento. No se añaden intereses.
+Tienes deudas vencidas
+Todo el periodo
+Завтра напомни оплатить интернет
+Retraso
+Reserva para {0} meses
+Reserva desconocida
+Sonidos de la app
+De los tres últimos meses se incluyen los que tuvieron gastos ({0}).
+Variación
+Variación de las deudas
+A pagar hasta el {0}
+Periodo actual
+Cómo se calcula el patrimonio
+Patrimonio al {0}
+Patrimonio actual
+Koi
+Tonos breves al primer toque y al guardar operaciones y metas. Se silencian si ocultas los importes.
+Dictado local no disponible. Escribe o usa el micrófono del teclado con sus ajustes de privacidad.
+Saldo mínimo para gastos de {0} el {1}.
+Мне Андрей должен 15 тысяч до пятницы
+En la estación
+Al cierre del día
+Número de meses
+Escucha
+Saldo actual en cuentas
+Ahorros {0}. Gasto mensual medio {1}.
+En ruso, por ejemplo «такси 850 вчера»
+Personalizar
+No se reconoció la voz. Escribe o revisa el permiso del micrófono.
+No se pudo guardar el informe
+Semana, mes y año · PDF y Excel
+Faltan datos para comparar
+No hay operaciones en este periodo
+No hay cuentas de gastos para comprobar los pagos.
+Faltan fondos desde el {0}
+Nueva práctica
+Se necesitan gastos de al menos un mes anterior.
+Gasto diario habitual de {0}.
+Pagos obligatorios
+Di una frase. Haz una pausa para ver el borrador.
+Ожидаемая зарплата 120 тысяч на 25 число
+Pendiente {0}. A pagar este periodo {1}.
+Reservar {0} al mes
+Desactivar todo
+Cancelar grabación
+Informe no disponible
+Informes
+Borrar frase
+Plan de pago
+Hay fondos para los pagos previstos
+Gastos diarios un 10 % más bajos. Los pagos previstos no cambian.
+Repasar errores
+Al pagar una deuda, el saldo y la deuda disminuyen por igual. El patrimonio no cambia.
+Preparando…
+Sugerencias según tus gastos de los últimos 30 días, próximos pagos y progreso de tus metas. Tu selección se guarda en este dispositivo.
+Verás sugerencias cuando haya gastos frecuentes, pagos o metas.
+Muestra los importes para usar la voz.
+Mostrar texto
+Prueba un ejemplo
+Los ingresos y las devoluciones que esperas se retrasan 14 días. Las fechas de cargo no cambian.
+Потратил 850 на такси
+Diálogo anterior
+Revisar entrada
+Revisa las cuentas de las operaciones del periodo.
+Revisa la cuenta y la moneda.
+Comprobando disponibilidad…
+Previsión del patrimonio
+Se excluyen ingresos vencidos por {0}.
+Sección de previsión
+Reconocimiento en el dispositivo
+Aún no se han calculado los gastos fuera del plan.
+Vista de análisis
+Resultado
+Hablar en ruso
+Velocidad de voz
+Ocultar traducción
+Siguiente diálogo
+Escuchando…
+Interlocutor
+Estado
+Escenario
+Gastos −10 %
+Práctica terminada
+No tienes deudas por pagar
+Escribe un nombre y revisa el vencimiento.
+Indica los tipos de cambio que faltan.
+Indica un solo importe y revisa la fecha.
+Indica el vencimiento para calcular
+Confirma la fecha
+Indica el nombre de una meta existente.
+Ingresos y gastos de todas las cuentas con tus tipos de cambio. Se excluyen transferencias, metas y deudas.
+Solo se incluyen planes registrados, operaciones periódicas y deudas con vencimiento.
+Salud financiera
+Frase
+Frase para revisar
+Metas fuera de cuentas
+Gasto frecuente
+Seda
+frente al periodo
+respecto al patrimonio actual
+• Pago o ingreso

@@ -130,7 +130,10 @@ test("единая сцена, переход от категории к сум�
   }
   await on.getByText("Категории",{exact:true}).first().click();
   await on.getByRole("searchbox").fill("проду");
-  await expect(on.getByText("Продукты", {exact:true})).toBeVisible();
+  // A matching frequent expense may also exist on the covered profile.
+  const category = on.getByRole("button", {name:/^Продукты(?:\s|$)/});
+  await expect(category.getByText("Продукты", {exact:true})).toBeVisible();
+  await expect(category).toContainText(/операци/);
 });
 
 test("черновик выплат не скрывает сумму и дату расхода при смене типа плана", async ({page}) => {

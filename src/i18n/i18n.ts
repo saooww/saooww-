@@ -21,7 +21,8 @@ export const LANGS: Array<{ id: Lang; name: string; locale: string; currency: st
   { id: "hi", name: "हिन्दी", locale: "hi-IN", currency: "INR", numbers: "en" }
 ];
 
-const KEY = "ardessa-lang";
+import { showcase } from "../store/showcase";
+const KEY = showcase ? "ardessa-preview-lang" : "ardessa-lang";
 
 function detect(): Lang {
   try {

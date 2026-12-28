@@ -1,0 +1,145 @@
+Inglés
+Sin adjuntos ni fotos personales en las tarjetas
+Si falta un tipo de cambio, el total puede estar incompleto. Revisar tipos
+Sin gastos cotidianos ni cuentas de ahorro o inversión.
+Al excluir los ingresos, también se excluyen las transferencias recibidas.
+Billetes
+No volver a preguntar
+Reservas
+Presupuesto en destino
+Al día tras los gastos previstos
+El total solo incluye ingresos y gastos.
+Media de {0} h {1} min
+Introduce la contraseña del archivo. Verás el contenido de la copia antes de sustituir tus datos.
+Introduce el importe y el número de días, entre 1 y 365.
+Arriba solo se muestran los pagos del mes. Debajo tienes el calendario completo.
+Restaurar diseño original
+Volver al periodo actual
+Aportación mensual
+Aportaciones mensuales. La primera será dentro de un mes o en la fecha objetivo si es anterior. El mínimo incluye los gastos habituales y los pagos de las cuentas de gastos. No se guardará nada.
+Incluir fotos
+Todas las operaciones al tipo de cambio actual, incluidas las transferencias.
+Elige un JPG, PNG o WebP de hasta 18 MB
+Elige hasta tres tareas prioritarias para empezar
+Elige hasta tres tareas prioritarias para empezar.
+Elegir una foto propia
+Prioridad alta
+Tarea del lunes · {0}
+Detalles
+Diseños de tarjetas
+Diseño de la tarjeta
+Diseño de la tarjeta guardado
+Se necesita el tipo de cambio de {0}
+Días
+Añadir selección
+Añadir nota
+¿Añadir operaciones del CSV?
+Documentos
+Ingresos menos gastos
+Si se retrasa el ingreso
+Si se retrasan las entradas de dinero
+Fecha objetivo
+Grulla
+Cargando…
+Crear contraseña para el archivo
+Notas de este objetivo. Evita anotar datos de pasaportes o tarjetas.
+Cifrar y guardar
+Copia protegida
+Variación del saldo en cuentas de gastos
+Editar presupuesto
+Editar plan
+Tarjeta y torre
+Composición
+Límite diario
+Mate
+Minimalista
+Saldo mínimo hasta fin de mes
+Mi foto
+Saldo insuficiente en la cuenta elegida
+Pantalla de inicio
+Falta dinero para los pagos
+Para el viaje
+En cuentas de gastos
+Al menos {0} caracteres. Guarda la contraseña por separado. Sin ella no podrás restaurar la copia.
+No se pudo guardar el archivo protegido
+Falta dinero para los gastos previstos
+Contraseña incorrecta o archivo dañado
+Sin datos
+No hay cuentas disponibles en {0}
+Cálculo no disponible
+Hoy no hay frase
+Portadas
+Una copia normal no está cifrada. Contiene registros financieros y notas. Comprueba que esté guardada en una carpeta privada.
+Previsto hasta fin de mes
+Ópalo
+Operaciones añadidas
+Operaciones de {0}
+Órbita
+Queda el {0} del límite diario
+Pendiente de cobro
+Quedarán {0}
+Saldo tras la importación
+Tareas pendientes
+Abrir copia protegida
+Abrir copia
+Selecciona solo ingresos y gastos en {0}. Añade a mano las transferencias entre tus cuentas.
+Registra tus horas de sueño y cómo te sientes. En el historial verás tus hábitos y cuánto duermes de media.
+Pantera
+Las contraseñas no coinciden
+Contraseña de la nueva copia
+Contraseña del archivo
+Pasaporte
+Las transferencias entre cuentas no cambian el balance de ingresos y gastos.
+Pago
+Repite la contraseña
+Preparar el viaje
+Calcular la aportación para esa fecha
+Combinar con la portada
+Calcular el ahorro para esa fecha
+Detalles de la semana
+Iluminación de la tarjeta
+Acabado
+Posición de la foto
+Noche polar
+Día anterior
+Oleaje
+Vuelve a revisar las filas seleccionadas.
+Revisamos gastos y pagos hasta fin de mes sin contar los ingresos ni las transferencias entrantes previstos.
+Se excluyen entradas atrasadas por {0}
+El límite excluye los ingresos atrasados
+El total excluye los meses anteriores
+Cálculo en la moneda del viaje. Los saldos de tus cuentas y el ahorro del objetivo se mantienen.
+El cálculo de la categoría incluye sus gastos previstos. Revisa también el presupuesto total y el saldo de la cuenta.
+Satinado
+Se excluyen ahorros, inversiones y cuentas que no forman parte del saldo total.
+Por encima del límite
+Velocidad
+Próximo ingreso
+Día siguiente
+Portada aleatoria
+Sueño en el resumen semanal
+Mantén el tipo y la moneda del plan vinculado
+Mantener ritmo e importe objetivo
+Preguntar por el sueño por la mañana
+Comparamos los saldos al cierre del día. Se desconoce la hora exacta de las operaciones.
+Comparar tres opciones
+Fecha objetivo demasiado lejana
+Seguro
+Cuenta «{0}» · {1}. Filas seleccionadas — {2}. Los ingresos y gastos se añadirán sin categoría y con la etiqueta CSV. Antes guardaremos una copia local.
+Mes actual
+Solo torre
+Solo conciliar
+Quitar de tareas principales
+Patrón
+Introduce una aportación mayor que cero
+Introduce un importe positivo con dos decimales como máximo.
+Selecciona la columna de moneda para importar.
+Requisitos de entrada
+Fijar límite
+Metalizado
+Foto no disponible
+Monte Fuji
+Color en lugar de portada
+Contenido de los widgets
+El cifrado no está disponible en este navegador
+si apartas una aportación hoy

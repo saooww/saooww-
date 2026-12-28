@@ -1,7 +1,7 @@
-import type { Debt, ID, Transaction, Wallet } from "../store/types";
+import type { Debt, ID, Settings, Transaction, Wallet } from "../store/types";
 import type { DayKey } from "./dates";
 import { dayOf } from "./dates";
-import { debtInfo, type DebtInfo } from "./finance";
+import { debtInfo, toBase, type DebtInfo } from "./finance";
 import type { Minor } from "./money";
 
 /** One person with everything between you: several loans in one place. */
@@ -30,6 +30,13 @@ export const personKey = (name: string, currency: string) => `${name.trim().toLo
 
 /** Groups loans by person (and currency); the same name written differently in case still counts as one person. */
 export function debtPeople(debts: Debt[], txs: Transaction[], today: DayKey): DebtPerson[] {
+  const byLoan = new Map<ID, Transaction[]>();
+  for (const tx of txs) {
+    if (tx.kind !== "debt" || !tx.debtId || tx.debtRole !== "payment") continue;
+    const items = byLoan.get(tx.debtId) ?? [];
+    items.push(tx);
+    byLoan.set(tx.debtId, items);
+  }
   const map = new Map<string, DebtPerson>();
   for (const debt of debts) {
     const key = personKey(debt.counterparty, debt.currency);
@@ -38,12 +45,12 @@ export function debtPeople(debts: Debt[], txs: Transaction[], today: DayKey): De
       p = { key, name: debt.counterparty.trim(), currency: debt.currency, debts: [], toMe: 0, fromMe: 0, net: 0, paid: 0, total: 0, progress: 0, daysToDue: null, closed: true };
       map.set(key, p);
     }
-    const info = debtInfo(debt, txs, today);
+    const info = debtInfo(debt, byLoan.get(debt.id) ?? [], today);
     p.debts.push({ debt, info });
   }
   const out: DebtPerson[] = [];
   for (const p of map.values()) {
-    p.debts.sort((a, b) => (a.debt.date < b.debt.date ? -1 : a.debt.date > b.debt.date ? 1 : a.debt.createdAt < b.debt.createdAt ? -1 : 1));
+    p.debts.sort((a, b) => a.debt.date.localeCompare(b.debt.date) || a.debt.createdAt.localeCompare(b.debt.createdAt) || a.debt.id.localeCompare(b.debt.id));
     for (const { debt, info } of p.debts) {
       // returned and lent in all, closed loans included: «вернул 16 000 из 31 000»
       p.paid += info.paid;
@@ -69,11 +76,13 @@ export function debtPeople(debts: Debt[], txs: Transaction[], today: DayKey): De
  * Splits one repayment over the person's open loans of the given direction,
  * the oldest first; whatever is more than they owe is left over.
  */
-export function splitRepayment(person: DebtPerson, direction: Debt["direction"], amount: Minor): { parts: Array<{ debtId: ID; amount: Minor }>; rest: Minor } {
+export function splitRepayment(person: DebtPerson, direction: Debt["direction"], amount: Minor, loanId?: ID): { parts: Array<{ debtId: ID; amount: Minor }>; rest: Minor } {
   const parts: Array<{ debtId: ID; amount: Minor }> = [];
+  if (!Number.isSafeInteger(amount) || amount <= 0) return {parts, rest: amount};
   let left = amount;
   for (const { debt, info } of person.debts) {
     if (left <= 0) break;
+    if (loanId && debt.id !== loanId) continue;
     if (debt.direction !== direction || info.status === "closed" || info.remaining <= 0) continue;
     const take = Math.min(left, info.remaining);
     parts.push({ debtId: debt.id, amount: take });
@@ -131,4 +140,55 @@ export function openBreakdown(person: DebtPerson) {
       remaining: direction === "owed_to_me" ? person.toMe : person.fromMe,
     };
   }).filter(part => part.count > 0);
+}
+
+export type DebtFilter = "all" | Debt["direction"] | "overdue" | "week" | "partial" | "undated" | "closed";
+export type DebtOrder = "due" | "balance" | "name";
+
+/** Filter people, not individual rows, so no outstanding loans disappear from a person's totals. */
+export function findPeople(people: DebtPerson[], settings: Settings, filter: DebtFilter, order: DebtOrder, query: string) {
+  const needle = query.trim().toLowerCase().replace(/\s+/g, " ");
+  const amount = (p: DebtPerson) => toBase(p.toMe + p.fromMe, p.currency, settings) ?? -1;
+  return people.filter(p => {
+    if (needle && !p.key.includes(needle) && !p.debts.some(({debt}) => debt.note?.toLowerCase().includes(needle))) return false;
+    return p.debts.some(({debt,info}) => {
+      if (filter === "closed") return info.status === "closed";
+      if (info.status === "closed") return false;
+      switch (filter) {
+        case "overdue": return info.status === "overdue";
+        case "week": return info.daysToDue !== null && info.daysToDue >= 0 && info.daysToDue < 7;
+        case "partial": return info.paid > 0;
+        case "undated": return !debt.dueDate;
+        default: return filter === "all" || filter === debt.direction;
+      }
+    });
+  }).sort((a,b) => {
+    const byName = a.name.localeCompare(b.name) || a.currency.localeCompare(b.currency);
+    if (order === "name") return byName;
+    if (order === "balance") return amount(b) - amount(a) || byName;
+    return (a.nextDue ?? "z").localeCompare(b.nextDue ?? "z") || byName;
+  });
+}
+
+/** Match the net-worth ledger: convert and round each outstanding loan exactly once. */
+export function debtSummary(people: DebtPerson[], settings: Settings) {
+  let toMe = 0, fromMe = 0, overdue = 0, converted = false;
+  const missing = new Set<string>();
+  for (const p of people) for (const {debt, info} of p.debts) {
+    if (info.status === "closed") continue;
+    if (info.status === "overdue") overdue++;
+    const amount = toBase(info.remaining, debt.currency, settings);
+    if (amount === null) { missing.add(debt.currency); continue; }
+    if (debt.currency !== settings.baseCurrency) converted = true;
+    if (debt.direction === "owed_to_me") toMe += amount;
+    else fromMe += amount;
+  }
+  return { toMe, fromMe, overdue, converted, missing: [...missing] };
+}
+
+export function validLoanDates(date: DayKey, dueDate: DayKey | undefined, today: DayKey, firstPayment?: DayKey) {
+  const valid = (day: DayKey) => /^\d{4}-\d{2}-\d{2}$/.test(day)
+    && Number.isFinite(Date.parse(day)) && new Date(day).toISOString().slice(0,10) === day;
+  return valid(date) && date <= today && (!firstPayment || date <= firstPayment)
+    && (dueDate === undefined || (valid(dueDate) && dueDate >= date));
 }

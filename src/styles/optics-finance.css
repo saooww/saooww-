@@ -136,10 +136,12 @@
 }
 .fin-wallet-surface .num-display { max-width: 100%; }
 .fin-wallet-surface button[data-no-tap] { min-width:44px;min-height:44px; }
-.fin-wallet-pagination { display:flex; flex-wrap:wrap; justify-content:center; gap:1px; min-height:44px; }
-.fin-wallet-pagination button { display:grid;place-items:center;min-height:44px;min-width:44px;border-radius:12px; }
-.fin-wallet-pagination button span { display:block;width:8px;height:7px;border-radius:10px;background:var(--ink-3);opacity:.55;}
-.fin-wallet-pagination button[aria-pressed=true] span { width:21px;background:var(--accent-ink);opacity:1; }
+.fin-wallet-pagination {position:relative;display:flex;align-items:center;margin-inline:16px;overflow-x:auto;scrollbar-width:none;scroll-snap-type:x proximity}
+.fin-wallet-pagination button {display:grid;place-items:center;min-height:50px;min-width:61px;border-radius:12px;scroll-snap-align:center}
+.fin-wallet-pagination button:first-child {margin-left:auto}
+.fin-wallet-pagination button:last-child {margin-right:auto}
+.fin-wallet-pagination button .card-thumb {opacity:.76;transition:opacity .2s}
+.fin-wallet-pagination button[aria-pressed=true] .card-thumb {outline:2px solid var(--ink);outline-offset:3px;opacity:1}
 .fin-mini-actions {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
 .fin-mini-actions button {min-width:0; gap:5px; line-height:1.15; min-height:56px; padding:6px; overflow-wrap:anywhere; }
 .fin-mini-actions button svg {flex:none}

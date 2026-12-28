@@ -1,0 +1,46 @@
+import "./setup";
+import assert from "node:assert/strict";
+import { monthIncomes } from "../src/lib/monthIncomes";
+import { useData } from "../src/store/store";
+import { createDemoData } from "../src/store/seed";
+import { computeBalances } from "../src/lib/finance";
+
+const st = useData.getState;
+const data = createDemoData();
+st().replaceAll({ ...data, transactions: [], plans: [] });
+const nov = "2026-11-17", dec = "2026-12-03";
+const month = (day: string) => monthIncomes(st().plans, st().transactions, st().wallets, st().settings, day, day);
+const balances = () => computeBalances(st().wallets, st().transactions);
+const start = balances();
+const id = st().addPlan({ title: "Зарплата", amount: 900000, kind: "income", date: nov, walletId: "w-main", parts: [
+  { id: "n", date: nov, amount: 500000 }, { id: "d", date: dec, amount: 400000 }
+] });
+assert.deepEqual(balances(), start);
+assert.equal(month(nov).expected, 500000);
+assert.equal(month(dec).expected, 400000);
+assert.equal(month(dec).carry, true);
+assert.equal(st().receivePlan(id, 260000, { additional: [{ walletId: "w-usd", amount: 5000 }] }), undefined);
+assert.equal(st().transactions.length, 0);
+st().receivePlan(id, 130000, { partId: "d", additional: [{ walletId: "w-cash", amount: 70000 }] });
+assert.equal(month(nov).received, 0);
+assert.equal(month(dec).received, 200000);
+assert.equal(month(dec).next?.slot.id, "n");
+assert.equal(st().transactions.length, 2);
+assert.equal(balances()["w-cash"] - start["w-cash"], 70000);
+st().updatePlan(id, { parts: [{ id: "n", date: "2026-12-11", amount: 500000 }, { id: "d", date: dec, amount: 400000 }], date: dec });
+assert.equal(month(nov).expected, 0);
+assert.equal(month(dec).left, 700000);
+assert.equal(month(dec).next?.slot.id, "d");
+assert.ok(st().completePlan(id));
+assert.equal(month(dec).left, 0);
+assert.equal(st().completePlan(id), undefined);
+assert.equal(st().receivePlan(id, 1), undefined);
+assert.equal(st().transactions.length, 3);
+const fx = st().addPlan({ title: "USD", amount: 10000, kind: "income", date: nov, walletId: "w-usd" });
+assert.equal(month(nov).expected, Math.round(10000 * st().settings.rates.USD));
+assert.equal(st().receivePlan(fx, 5000, { walletId: "w-main" }), undefined);
+st().updateSettings({ rates: {} });
+assert.deepEqual(month(nov).missing, ["USD"]);
+assert.equal(month(nov).expected, 0);
+assert.equal(month(nov).next?.currency, "USD");
+console.log("Income periods, FX, split receipts, moved dates, duplicate prevention passed");

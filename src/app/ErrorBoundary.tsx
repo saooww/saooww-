@@ -1,6 +1,7 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
 import { nowISO } from "../lib/dates";
-import { saveBackupFile } from "../lib/backupFile";
+import { portableSettings } from "../lib/backupArchive";
+import { exportNotice, saveBackupFile } from "../lib/backupFile";
 import { flushPersist, kvGet } from "../store/storage";
 import { STORAGE_KEY } from "../store/store";
 import { tr } from "../i18n/i18n";
@@ -12,9 +13,12 @@ async function storedBackup(): Promise<string | null> {
   if (!raw) return null;
   try {
     const state = JSON.parse(raw).state;
+    if (!state || typeof state !== "object") return null;
+    state.settings = portableSettings(state.settings);
     return JSON.stringify({ app: "kapital", version: 2, exportedAt: nowISO(), data: state }, null, 2);
   } catch {
-    return raw;
+    // Malformed raw storage could still contain the device PIN credentials.
+    return null;
   }
 }
 
@@ -40,14 +44,14 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, State> {
 
   private save = async () => {
     const text = await storedBackup();
-    if (!text) return this.setState({ note: tr("Сохранённых данных не найдено.") });
+    if (!text) return this.setState({ note: tr("Не удалось прочитать сохранённые данные.") });
     const r = await saveBackupFile(text);
-    this.setState({ note: r === "failed" ? tr("Не получилось сохранить файл — попробуйте скопировать.") : r === "cancelled" ? null : tr("Копия сохранена.") });
+    this.setState({ note: r === "failed" ? tr("Не получилось сохранить файл — попробуйте скопировать.") : r === "cancelled" ? null : exportNotice(r) });
   };
 
   private copy = async () => {
     const text = await storedBackup();
-    if (!text) return this.setState({ note: tr("Сохранённых данных не найдено.") });
+    if (!text) return this.setState({ note: tr("Не удалось прочитать сохранённые данные.") });
     try {
       await navigator.clipboard.writeText(text);
       this.setState({ note: tr("Данные скопированы как текст — их можно вставить в «Настройки → Данные».") });
@@ -61,7 +65,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, State> {
     return (
       <div className="app-canvas fixed inset-0 flex flex-col items-center justify-center px-8 text-center" style={{ paddingTop: "var(--safe-top)", paddingBottom: "var(--safe-bottom)" }}>
         <div className="text-title-2 font-semibold text-ink">{tr("Что-то пошло не так")}</div>
-        <p className="mt-2 max-w-[300px] text-callout text-ink-2">{tr("Ваши данные на месте. Перезапустите приложение — а если ошибка повторяется, сначала сохраните копию.")}</p>
+        <p className="mt-2 max-w-[300px] text-callout text-ink-2">{tr("Перезапустите приложение. Если ошибка повторится, сохраните копию в личную папку. Аварийная копия без шифрования и фотографий.")}</p>
         <div className="mt-7 flex w-full max-w-[300px] flex-col gap-2.5">
           <button type="button" onClick={() => location.reload()} className="fill-accent h-[54px] rounded-[16px] text-headline font-semibold" style={{ color: "var(--accent-on)" }}>{tr("Перезапустить")}</button>
           <button type="button" onClick={this.save} className="tile h-[50px] rounded-[16px] text-callout font-semibold text-ink">{tr("Сохранить копию данных")}</button>

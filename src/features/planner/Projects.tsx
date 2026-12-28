@@ -1,9 +1,10 @@
+import { Upcoming } from "./Upcoming";
 import { isTravel } from "./travel";
 import { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Archive, ArchiveRestore, CheckCheck, ChevronDown, Inbox, NotebookPen, Pencil, Plus, Sunrise, Trash2 } from "../../ui/glyphs";
 import { cn } from "../../lib/cn";
-import { MONTHS_GEN, WEEKDAYS_LONG, addDays, capitalize, dayOf, formatDate, formatDayHeading, parseDay, pluralN, todayKey, weekdayIndex, type DayKey } from "../../lib/dates";
+import { MONTHS_GEN, WEEKDAYS_LONG, addDays, capitalize, dayOf, formatDate, parseDay, pluralN, todayKey, weekdayIndex, type DayKey } from "../../lib/dates";
 import { haptic } from "../../lib/haptics";
 import { PROJECT_ICONS, compareByDue, compareTasks, isInbox, projectStats } from "../../lib/tasks";
 import { CHART_COLORS } from "../../store/catalog";
@@ -293,6 +294,10 @@ type ListKind = "inbox" | "upcoming" | "all" | "done";
 const TITLES: Record<ListKind, string> = { inbox: tr("Входящие"), upcoming: tr("Скоро"), all: tr("Все дела"), done: tr("Сделано") };
 
 export function TaskListScreen({ kind }: { kind: ListKind }) {
+  return kind === "upcoming" ? <Upcoming /> : <TaskGroup kind={kind} />;
+}
+
+function TaskGroup({kind}: {kind: Exclude<ListKind, "upcoming">}) {
   const tasks = useData((s) => s.tasks);
   const projects = useData((s) => s.projects);
   const today = useToday();
@@ -302,20 +307,6 @@ export function TaskListScreen({ kind }: { kind: ListKind }) {
     if (kind === "inbox") {
       const list = tasks.filter((t) => isInbox(t) || (isOpen(t) && t.done && !t.projectId && !t.due)).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
       return [{ key: "inbox", title: "", tasks: list }];
-    }
-    if (kind === "upcoming") {
-      const open = tasks.filter((t) => isOpen(t) && t.due && t.due > today).sort(compareByDue);
-      const out: Array<{ key: string; title: string; tasks: Task[] }> = [];
-      const horizon = addDays(today, 14);
-      const byDay = new Map<DayKey, Task[]>();
-      const later: Task[] = [];
-      for (const t of open) {
-        if (t.due! <= horizon) byDay.set(t.due!, [...(byDay.get(t.due!) ?? []), t]);
-        else later.push(t);
-      }
-      for (const [d, list] of byDay) out.push({ key: d, title: formatDayHeading(d), tasks: list });
-      if (later.length) out.push({ key: "later", title: tr("Позже"), tasks: later });
-      return out;
     }
     if (kind === "all") {
       const open = tasks.filter(isOpen);
@@ -351,14 +342,14 @@ export function TaskListScreen({ kind }: { kind: ListKind }) {
         kind === "inbox" ? (
           <Invite text={tr("Входящие пусты — голова свободна")} action={<InviteButton onClick={() => nav.sheet("quickAdd", {})}>{tr("Записать")}</InviteButton>} />
         ) : (
-          <EmptyState icon={kind === "done" ? CheckCheck : Inbox} title={kind === "done" ? tr("Пока ничего не сделано") : tr("Здесь пусто")} text={kind === "upcoming" ? tr("Дела с датой после сегодняшнего дня появятся здесь.") : undefined} />
+          <EmptyState icon={kind === "done" ? CheckCheck : Inbox} title={kind === "done" ? tr("Пока ничего не сделано") : tr("Здесь пусто")} />
         )
       ) : (
         <div className="flex flex-col gap-6">
           {sections.map((s) => (
             <section key={s.key}>
               {s.title && <Heading title={s.title} aside={s.tasks.length} />}
-              <TaskList tasks={s.tasks} showDate={kind !== "upcoming" || s.key === "later"} showList={kind !== "all"} />
+              <TaskList tasks={s.tasks} showDate showList={kind !== "all"} />
             </section>
           ))}
         </div>

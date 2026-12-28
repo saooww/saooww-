@@ -9,13 +9,22 @@ export type ID = string;
 
 export type WalletKind = "card" | "cash" | "savings" | "bank" | "investment" | "other";
 /** Blocks of the home screen that can be hidden. */
-export type HomeBlock = "cards" | "today" | "feed" | "recent" | "goal";
+export type HomeBlock = "cards" | "income" | "today" | "feed" | "recent" | "goal";
 
 /** Line-work on a wallet card */
 export type CardPattern = "sail" | "waves" | "dots" | "none";
 
 /** Current card colours, then retired ones still found in older data (shown as their nearest current colour). */
 export type CardStyle = "ardessa" | "obsidian" | "graphite" | "titanium" | "bordeaux" | "ivory" | "ember" | "midnight" | "forest" | "plum" | "sand";
+
+export interface CardDesign {
+  art?: string;
+  photo?: string;
+  crop?: number;
+  finish?: "silk" | "foil" | "matte";
+  layout?: "standard" | "minimal" | "classic";
+  accent?: string;
+}
 
 export interface Wallet {
   id: ID;
@@ -27,6 +36,8 @@ export interface Wallet {
   customColor?: string;
   /** Line-work on the card */
   pattern?: CardPattern;
+  /** Optional finish and illustration. Never changes the account's ledger. */
+  design?: CardDesign;
   /** Short visible identifier, e.g. last four digits */
   ident?: string;
   /** Balance before the first recorded operation */
@@ -104,6 +115,7 @@ export interface Budget {
 }
 
 export interface Goal {
+  cover?: "trip" | "goal" | "home" | "car" | "none";
   id: ID;
   name: string;
   icon: string;
@@ -119,6 +131,7 @@ export interface Goal {
   look?: "ring" | "jar";
   /** The task list that goes with the goal (a trip: tickets, hotels, route) */
   projectId?: ID;
+  trip?: import("../lib/trip").TripPlan;
   archived?: boolean;
   createdAt: LocalISO;
 }
@@ -182,6 +195,7 @@ export interface Plan {
 }
 
 export interface Debt {
+  loanType?: "personal" | "credit" | "installments" | "other";
   id: ID;
   direction: "i_owe" | "owed_to_me";
   counterparty: string;
@@ -304,9 +318,14 @@ export interface Favorite {
 /* ------------------------------------------------------------------ */
 
 export interface Settings {
+  profileShortcut?: "home" | "lock" | "data" | "sleep" | "wallets";
   name: string;
   /** Wanted sleep, minutes (default 8 h) */
   sleepGoal?: number;
+  plannerScheduleOpen?: boolean;
+  plannerMonthOpen?: boolean;
+  sleepPromptOff?: boolean;
+  weekSleep?: boolean;
   baseCurrency: string;
   /** Units of base currency for one unit of the given currency */
   rates: Record<string, number>;
@@ -342,16 +361,23 @@ export interface Settings {
   /** What opens when the app starts */
   launchAction: "home" | "expense";
   /** «theme» — the colour the chosen theme brings; «custom» — customAccent */
-  accent: "ardessa" | "vermilion" | "indigo" | "sakura" | "gold" | "theme" | "custom";
+  accent: "ardessa" | "vermilion" | "indigo" | "sakura" | "gold" | "mint" | "iris" | "copper" | "glacier" | "theme" | "custom";
   /** Any accent colour, #rrggbb */
   customAccent?: string;
   /** Theme: a whole palette (src/ui/palettes.ts) */
   palette?: string;
+  /** A shorter flight between accounts, with no background animation at rest. */
+  quickCamera?: boolean;
+  appearance?: "cinema" | "glass" | "compact";
+  weekendBrief?: boolean;
+  homeOrder?: HomeBlock[];
   textSize: "m" | "l" | "xl";
   /** Month (YYYY-MM) whose summary story was already shown */
   storySeen?: string;
   /** Monday of the week whose «Итоги недели» were already looked at */
   weekSeen?: DayKey;
+  /** One optional travel course, shared by the goal and today's planner. */
+  travelEnglish?: import("../lib/travelEnglish").TravelEnglish;
   /** Home blocks the user chose to hide */
   homeHidden?: HomeBlock[];
   /** Home hints dismissed with ×, by id (newest last, a few kept) */

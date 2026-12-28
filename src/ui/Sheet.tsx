@@ -117,7 +117,9 @@ export function Sheet({ title, left, right, children, footer, ariaLabel, tone, t
       >
         <div
           className="relative shrink-0 cursor-grab touch-none select-none"
-          onPointerDown={(e) => dismissible && controls.start(e)}
+          onPointerDown={(e) => {
+            if (dismissible && !(e.target as Element).closest("button, a, input, [role=button]")) controls.start(e);
+          }}
         >
           <div className="optics-grabber mx-auto mt-2 h-[5px] w-10 rounded-full bg-ink-4" />
           {(title || left || right) && (

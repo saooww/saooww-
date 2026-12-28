@@ -1,6 +1,6 @@
 import { useId, useMemo, useState } from "react";
 import { motion } from "framer-motion";
-import { ChevronRight, TriangleAlert } from "../../ui/glyphs";
+import { ChevronLeft, ChevronRight, TriangleAlert } from "../../ui/glyphs";
 import { capitalForecast, spendingWallets } from "../../lib/analytics";
 import { addDays, diffDays, endOfMonth, formatDate, pluralN, startOfMonth } from "../../lib/dates";
 import { balanceSeries, totalWallets } from "../../lib/finance";
@@ -32,9 +32,12 @@ export function ForecastStrip() {
   const values = f.cashPath.map((p) => p.value);
   const low = Math.min(...values);
   const span = Math.max(...values) - low;
-  const points = values.map((value, i) =>
-    `${(i * 112) / Math.max(1, values.length - 1)},${span ? 16 - ((value - low) * 14) / span : 9}`
-  ).join(" ");
+  const y = values.map(v => span ? 16 - ((v-low)*14)/span : 9);
+  // Horizontal tangents through every actual daily close. Never overshoot a
+  // maximum or introduce amounts outside the model's daily range.
+  const dx = 112 / Math.max(1, values.length - 1);
+  const curve = y.slice(1).reduce((d, height, i) => d +
+    ` C${(i+.34)*dx},${y[i]} ${(i+.66)*dx},${height} ${(i+1)*dx},${height}`, `M0,${y[0]}`);
   return (
     <motion.button
       type="button"
@@ -47,9 +50,9 @@ export function ForecastStrip() {
       transition={spring.press}
       className="horizon-metric nf-forecast"
     >
-      <span className="horizon-caption">{tr("Для трат к {0}", formatDate(f.until, { long: true }))} <ChevronRight className="inline" size={13} /></span>
-      <Money value={f.cashEnd} currency={data.settings.baseCurrency} privacy variant="hero" className="horizon-value" />
-      {!data.settings.hideAmounts && values.length > 1 && (
+      <span className="horizon-caption">{tr("К {0}", formatDate(f.until, { long: true }))}</span>
+      {f.cashMissingRates.length ? <span className="text-footnote text-warning">{tr("Для расчёта нужен курс {0}", f.cashMissingRates.join(", "))}</span> : <Money value={f.cashEnd} currency={data.settings.baseCurrency} privacy variant="hero" className="horizon-value" />}
+      {!data.settings.hideAmounts && !f.cashMissingRates.length && values.length > 1 && (
         <svg className="nf-chart flow-blue" viewBox="-3 -3 118 26" preserveAspectRatio="none" aria-hidden="true">
           <defs>
             <linearGradient id={fillId} x1="0" x2="0" y1="0" y2="1">
@@ -57,12 +60,12 @@ export function ForecastStrip() {
               <stop offset="1" stopColor="currentColor" stopOpacity="0" />
             </linearGradient>
           </defs>
-          <polygon points={"0,23 " + points + " 112,23"} fill={"url(#" + fillId + ")"} />
+          <path d={curve + " L112,23 L0,23 Z"} fill={"url(#" + fillId + ")"} />
           <circle cx="112" cy={span ? 16 - ((values[values.length - 1] - low) * 14) / span : 9} r="2.5" fill="currentColor" />
-          <polyline vectorEffect="non-scaling-stroke" points={points} fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
+          <path vectorEffect="non-scaling-stroke" d={curve} fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinejoin="round" />
         </svg>
       )}
-      {!data.settings.hideAmounts && f.shortfall && (
+      {!data.settings.hideAmounts && !f.cashMissingRates.length && f.shortfall && (
         <span className="mt-1 flex items-center gap-1.5 text-caption font-medium text-warning">
           <TriangleAlert size={13} className="shrink-0" />
           {f.shortfall.inDays === 0 ? tr("Сегодня может не хватить денег") : tr("Через {0} может не хватить денег", pluralN(f.shortfall.inDays, ["день", "дня", "дней"]))}
@@ -108,6 +111,9 @@ export function ForecastSheet() {
   const transfer = cash ? f.cashTransferNet : f.transferNet;
   const income = cash ? f.cashIncome : f.incomeLeft;
   const hidden = data.settings.hideAmounts;
+  const missing = cash ? f.cashMissingRates : f.missingRates;
+  const late = cash ? f.cashOverdueIncome : f.overdueIncome;
+  const compare = cash && f.cashEnd !== without[without.length - 1].value;
   // the way back is shown too, so «now» sits inside the line
   const pastDays = horizon === "month" ? diffDays(today, startOfMonth(today)) : Math.min(90, Math.max(7, Math.round(horizon / 3)));
   const from = addDays(today, -pastDays);
@@ -121,11 +127,17 @@ export function ForecastSheet() {
   const x = (day: string) => (diffDays(day, from) / span) * W;
   const y = (v: number) => 12 + (1 - (v - lo) / Math.max(1, hi - lo)) * (H - 28);
   const line = (pts: Array<{ day: string; value: number }>) => pts.map((p, i) => `${i ? "L" : "M"}${x(p.day).toFixed(1)} ${y(p.value).toFixed(1)}`).join(" ");
-  const low = path.reduce((m, p) => (p.value < m.value ? p : m), path[0]);
+  // If today has scheduled events there are two points for today (now and close).
+  // Day selection always corresponds to the close, including at the minimum.
+  const closes = path[1]?.day === today ? path.slice(1) : path;
+  const low = closes.reduce((m, p) => (p.value < m.value ? p : m), closes[0]);
 
   const selectedDay = pick === null ? null : addDays(from, pick);
   const at = selectedDay ? (selectedDay < today ? actual.find((p) => p.day === selectedDay) : [...path].reverse().find((p) => p.day === selectedDay)) : null;
-  const dayItems = (cash ? f.cashItems : f.items).filter(i => i.date === selectedDay);
+  const items = cash ? f.cashItems : f.items;
+  const next = selectedDay && selectedDay >= today ? items.find(i=>i.kind==="income" && i.date>selectedDay) : undefined;
+  const beforeNext = next && selectedDay ? items.filter(i=>i.kind==="expense" && i.date>selectedDay && i.date<next.date) : [];
+  const dayItems = items.filter(i => i.date === selectedDay);
   const dayTransfers = f.transfers.filter(t => t.date === selectedDay && (cash ? t.cash : t.total));
   const pickAt = (clientX: number, el: HTMLElement) => {
     const r = el.getBoundingClientRect();
@@ -162,16 +174,21 @@ export function ForecastSheet() {
         ))}
       </div>
 
-      <div className="flow-summary">
+      {missing.length ? <div className="flow-summary rounded-[20px] bg-surface p-4">
+        <h2 className="text-headline font-semibold">{tr("Для расчёта нужен курс {0}", missing.join(", "))}</h2>
+        <Button block variant="secondary" className="mt-4" onClick={()=>{close();window.setTimeout(()=>nav.push("currencies"),120)}}>{tr("Курсы валют")}</Button>
+      </div> : <>
+      <div className="flow-summary !mb-1 rounded-[22px] border border-line p-4" style={{background:"linear-gradient(130deg,color-mix(in srgb,var(--ard-chart) 12%,transparent),var(--surface))"}}>
         <div className="flow-caption">{tr("К {0} · с поступлениями", formatDate(until, { long: true, year: "auto" }))}</div>
         <AnimatedMoney value={end} currency={base} variant="hero" privacy className="flow-value" />
         {cash ? <div className="flow-pair"><span>{tr("Без поступлений")}</span><Money value={without[without.length - 1].value} currency={base} /></div>
           : <div className="flow-caption"><Money value={delta} currency={base} sign="always" tone={delta >= 0 ? "positive" : "negative"} /> {tr("к сегодняшней сумме")}</div>}
+        {!hidden && !!late && <p className="mt-2 text-footnote text-warning">{tr("Просроченные поступления {0} не включены",formatMoney(late,{currency:base}))}</p>}
       </div>
-      {!data.settings.hideAmounts && f.shortfall && (
+      {!hidden && !f.cashMissingRates.length && f.shortfall && (
         <button
           type="button"
-          onClick={() => setPick(diffDays(f.shortfall!.day, from))}
+          onClick={() => {setCash(true);setPick(diffDays(f.shortfall!.day, from));}}
           className="mx-4 mt-3 flex w-[calc(100%-32px)] items-start gap-3 rounded-[18px] px-3.5 py-3 text-left"
           style={{ background: "var(--warning-soft)", boxShadow: "inset 0 0 0 1px color-mix(in srgb, var(--warning) 40%, transparent)" }}
         >
@@ -184,6 +201,10 @@ export function ForecastSheet() {
       )}
 
       {!hidden && <div className="mx-5 mt-3 pb-2 pt-1 flow-blue">
+        <div className="mb-1 flex flex-wrap items-center justify-between gap-2 text-caption text-ink-2">
+          <span className="inline-flex items-center gap-1.5"><i className="h-[3px] w-4 rounded" style={{background:"var(--ard-chart)"}}/>{tr("По плану")}</span>
+          {compare && <span className="inline-flex items-center gap-1.5"><i className="w-4 border-t-2 border-dashed border-current"/>{tr("Без поступлений")}</span>}
+        </div>
         <div
           className="relative touch-pan-y select-none"
           onPointerDown={(e) => pickAt(e.clientX, e.currentTarget)}
@@ -200,10 +221,12 @@ export function ForecastSheet() {
             <path d={`${line([...actual,...path])} L${x(until)} ${H} L0 ${H} Z`} fill={`url(#${areaId})`} />
             <path d={line(actual)} fill="none" stroke="var(--ink-2)" strokeWidth="1.8" />
             <path d={line(path)} fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
-            {cash && income > 0 && <>
-              <path d={line(without)} fill="none" stroke="var(--ink-2)" strokeWidth="1.8" />
+            {compare && <>
+              <path d={line(without)} strokeDasharray="4 4" fill="none" stroke="var(--ink-2)" strokeWidth="1.8" />
               <circle cx={x(until)} cy={y(without[without.length - 1].value)} r="3.5" fill="var(--ink-2)" />
             </>}
+            <line x1={x(today)} x2={x(today)} y1="0" y2={H} stroke="var(--ink-3)" strokeDasharray="1 3" />
+            <circle cx={x(low.day)} cy={y(low.value)} r="5" stroke="var(--surface)" strokeWidth="2" fill={low.value<0?"var(--warning)":"var(--ard-chart)"} />
             <circle cx={x(today)} cy={y(now)} r="3" fill="var(--ink)" />
             <circle cx={x(until)} cy={y(end)} r="4" fill="currentColor" />
             {cash && f.shortfall && <circle cx={x(f.shortfall.day)} cy={y(f.shortfall.value)} r="4.5" fill="var(--warning)" />}
@@ -217,8 +240,16 @@ export function ForecastSheet() {
         </div>
         <div className="mt-1 flex justify-between px-1 text-caption text-ink-3">
           <span>{formatDate(from)}</span>
-          <span>{tr("сегодня")}</span>
+          <span>{tr("Сегодня")} · {formatDate(today)}</span>
           <span>{formatDate(until)}</span>
+        </div>
+        <div className="mt-2 flex items-center justify-between gap-1 text-ink">
+          <button type="button" className="grid h-11 w-11 shrink-0 place-items-center rounded-full tile disabled:opacity-40" aria-label={tr("Предыдущий день")} disabled={(pick ?? pastDays)<=0} onClick={()=>setPick((pick ?? pastDays)-1)}><ChevronLeft size={17}/></button>
+          <button type="button" className="min-h-11 min-w-0 text-center text-footnote" onClick={()=>setPick(diffDays(low.day,from))}>
+            <span className="block text-ink-2">{tr("Минимум")} · {formatDate(low.day)}</span>
+            <Money value={low.value} currency={base} className="font-semibold !whitespace-normal [overflow-wrap:anywhere]" />
+          </button>
+          <button type="button" className="grid h-11 w-11 shrink-0 place-items-center rounded-full tile disabled:opacity-40" aria-label={tr("Следующий день")} disabled={(pick ?? pastDays)>=span} onClick={()=>setPick((pick ?? pastDays)+1)}><ChevronRight size={17}/></button>
         </div>
       </div>}
 
@@ -242,6 +273,11 @@ export function ForecastSheet() {
                 <span className="min-w-0 flex-1 truncate text-subhead">{tr("Обычные траты")}</span>
                 <Money value={-f.dailyRate} currency={base} sign="always" className="text-subhead" />
               </div>}
+              {compare && <div className="flow-pair"><span>{tr("Без поступлений")}</span><Money value={without[without.length-1-diffDays(until,selectedDay)].value} currency={base}/></div>}
+              {next && <div className="mt-2 border-t border-line pt-2">
+                <div className="flow-pair"><span>{tr("Следующее поступление")} · {formatDate(next.date)}</span><Money value={next.amount} currency={base} tone="positive" sign="always"/></div>
+                {beforeNext.map((item,k)=><div key={k} className="flow-pair"><span>{formatDate(item.date)} · {item.title}</span><Money value={-item.amount} currency={base}/></div>)}
+              </div>}
             </div>
           )}
         </div>
@@ -249,7 +285,6 @@ export function ForecastSheet() {
         <p className="px-6 pt-2 text-center text-caption text-ink-3">{tr("Коснитесь графика, чтобы увидеть баланс на любой день")}</p>
       ))}
       <section className="flow-summary mt-3">
-        {!!f.missingRates.length && <button type="button" className="mb-3 text-left text-footnote text-warning" onClick={() => {close(); window.setTimeout(() => nav.push("currencies"),120);}}>{tr("Без {0} · уточните курс",f.missingRates.join(", "))} ›</button>}
         {!cash && <div className="mb-3 border-b border-[var(--line)] pb-2">
           <h2 className="flow-heading">{tr("Из чего складывается")}</h2>
           <div className="flow-pair"><span>{tr("Для трат")}</span><Money value={f.cashEnd} currency={base} /></div>
@@ -267,18 +302,10 @@ export function ForecastSheet() {
         {!cash && f.transfers.some(t => t.cash && !t.total) && <p className="mt-2 text-footnote text-ink-2">{tr("Переводы между учтёнными счетами не меняют общую сумму.")}</p>}
         <div className="mt-4"><Button block variant="secondary" onClick={() => {close(); window.setTimeout(() => nav.push("plans",{calendarFirst:true}), 120);}}>{tr("Календарь платежей")}</Button></div>
       </section>
-      <div className="mx-4 mt-3 grid grid-cols-2 gap-2.5">
-        <div className="panel rounded-[18px] px-3.5 py-3">
-          <div className="text-caption text-ink-2">{tr("Период закроется")}</div>
-          <Money value={delta} currency={base} sign="always" privacy tone={delta >= 0 ? "positive" : "negative"} className="mt-0.5 block text-title-3 font-semibold" />
-        </div>
-        <div className="panel rounded-[18px] px-3.5 py-3">
-          <div className="text-caption text-ink-2">{tr("Самый низкий остаток")}</div>
-          <Money value={low.value} currency={base} privacy tone={low.value < 0 ? "negative" : "default"} className="mt-0.5 block text-title-3 font-semibold" />
-          {!hidden && <div className="text-caption text-ink-3">{low.value < 0 ? tr("денег не хватит {0}", formatDate(low.day)) : tr("{0} · хватает", formatDate(low.day))}</div>}
-        </div>
-      </div>
+      <p className="px-6 pt-3 text-center text-caption text-ink-2">{tr("Сравниваем остатки на конец дня. Время операций внутри дня неизвестно.")}</p>
+      {cash && <p className="px-6 pt-2 text-center text-caption text-ink-2">{tr("Без поступлений не учитываем и входящие переводы.")}</p>}
       <p className="px-6 pb-2 pt-3 text-center text-caption text-ink-3">{tr("Платежи учтены по датам. Для обычных трат берём среднее за 60 дней, с 10-го числа поровну учитываем и темп текущего месяца.")}</p>
+      </>}
     </Sheet>
   );
 }

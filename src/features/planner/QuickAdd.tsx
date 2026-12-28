@@ -16,6 +16,7 @@ import { Sheet, SheetAction, useSheet } from "../../ui/Sheet";
 import { tr } from "../../i18n/i18n";
 
 export interface QuickAddProps {
+  initialText?: string;
   /** Attach each task to this note only after submission. */
   noteId?: ID;
   /** Day the new tasks go to unless the text says otherwise */
@@ -49,12 +50,12 @@ interface Draft {
  * repeat, list and priority are recognised while typing and shown as chips.
  * The sheet stays open, so a whole head of thoughts can be emptied in one go.
  */
-export function QuickAddSheet({ due: ctxDue, projectId: ctxProject, focus, noteId }: QuickAddProps) {
+export function QuickAddSheet({ due: ctxDue, projectId: ctxProject, focus, noteId, initialText }: QuickAddProps) {
   const { close } = useSheet();
   const today = useToday();
   const projects = useData((s) => s.projects);
   const live = useMemo(() => projects.filter((p) => !p.archived), [projects]);
-  const [text, setText] = useState("");
+  const [text, setText] = useState(initialText ?? "");
   const [ignore, setIgnore] = useState<Set<TokenKind>>(new Set());
   const [manual, setManual] = useState<Manual>({});
   const [added, setAdded] = useState<Array<{ id: ID; title: string; sub: string }>>([]);

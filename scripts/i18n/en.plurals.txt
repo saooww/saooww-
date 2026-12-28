@@ -22,3 +22,6 @@
 Займ|Займа|Займов = one:Loan; other:Loans
 долг|долга|долгов = one:debt; other:debts
 ночь|ночи|ночей = one:night; other:nights
+поездка|поездки|поездок = one:ride; other:rides
+покупка|покупки|покупок = one:purchase; other:purchases
+цель достигнута|цели достигнуты|целей достигнуто = one:goal reached; other:goals reached

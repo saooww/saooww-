@@ -14,7 +14,7 @@ const { values } = parseArgs({ options: {
   out: { type: "string" },
   angles: { type: "string" },
   size: { type: "string", default: "1100" },
-  quality: { type: "string", default: "0.86" },
+  quality: { type: "string", default: "0.79" },
   gpu: { type: "boolean" },
 } });
 if (!values.out) throw Error("Specify --out <directory> for the poster and frames or PNG views.");

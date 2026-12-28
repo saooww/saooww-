@@ -1,0 +1,103 @@
+/* Keep account identity on a separate photographic layer from the finance sections. */
+body [data-root-tab=more] .nf-banner.personal-profile.profile-identity::before {
+  background:linear-gradient(0deg,#060910d6,transparent 58%,#070915ba),linear-gradient(90deg,#090b10bb,transparent 84%),var(--scene-profile) 63% 55% / cover,#070915;
+  mask-image:none;
+}
+body [data-root-tab=more] .nf-banner.personal-profile.profile-identity,
+body .af-life .af-life-pass.profile-identity {
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  justify-content:flex-end;
+  gap:5px;
+  min-height:170px;
+  text-align:left;
+  padding:18px 5% 22px;
+  overflow-wrap:anywhere;
+  color:#fff;
+  text-shadow:0 1px 9px #000b;
+}
+body .af-life .af-life-pass.profile-identity {
+  background:linear-gradient(90deg,#070911d6,transparent 93%),var(--scene-profile) center 55% / cover,#070915;
+}
+.profile-identity .profile-identity-name {
+  font-size:clamp(26px,7vw,34px);
+  letter-spacing:-.03em;
+  line-height:1.15;
+  max-width:85%;
+}
+.profile-identity .profile-portrait {
+  margin-bottom:5px; border-radius:50%; padding:2px; border:1px solid #ffffff75;
+}
+.profile-identity .profile-portrait .tile {
+  color:white; background:linear-gradient(130deg,#ffffff33,#ffffff15); box-shadow:none;
+}
+.profile-identity .profile-change {
+  position:absolute; right:5%; top:20px; width:40px; height:40px;
+  display:grid; place-items:center;
+  border:1px solid #ffffff35; border-radius:50%; background:#090810ab;
+}
+.profile-space .profile-quick {
+  display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr);
+  margin:16px 5% 0; gap:8px;
+}
+.profile-quick button {
+  display:flex; flex-direction:column; align-items:center; justify-content:flex-start;
+  padding:13px 3px; gap:9px; border:1px solid var(--line); border-radius:18px;
+  background:var(--hz-surface); color:var(--ink); font-size:calc(12px * var(--text-scale));
+  line-height:1.2; font-weight:550; overflow-wrap:anywhere; hyphens:auto;
+}
+.profile-quick button svg {color:var(--accent-ink)}
+.profile-quick button:nth-child(2) svg {color:var(--transfer)}
+.profile-quick button:last-child svg {color:var(--positive)}
+.profile-quick button:active {background:var(--surface-press)}
+.profile-space .af-life-module[data-module=target][style] {--ink:#fff; --ink-2:#edefef}
+.profile-space .af-life-deck .num {white-space:normal;overflow-wrap:anywhere}
+.profile-space .optics-row-material .truncate {white-space:normal;overflow-wrap:anywhere}
+.profile-settings .signature-settings.af-life-account-row {
+  border-radius:20px;
+  background:linear-gradient(105deg,#090914e8,#06080f96),var(--scene-profile) 70% 59% / cover,#070910;
+  --ink:white;
+  --ink-2:#e1e4ec;
+  color:white;
+}
+.profile-settings .signature-settings .tile {background:#ffffff18;color:white}
+.profile-settings .signature-settings .ardessa-engraving {display:none}
+.profile-settings .signature-settings input {color:white}
+.profile-settings .signature-settings input::placeholder {color:#dcdee5}
+.profile-settings .settings-find {
+  margin-inline:16px; border:1px solid var(--line); border-radius:16px;
+  display:flex; align-items:center; gap:10px; padding:0 5px 0 14px; min-height:48px;
+  color:var(--ink-2);background:var(--surface);
+}
+.profile-settings .settings-find:focus-within {border-color:var(--accent-ink)}
+.profile-settings .settings-find input {
+  flex:1; min-width:0; color:var(--ink); font-size:16px; min-height:44px;
+  border:0; outline:none; background:none;
+}
+.settings-find input::-webkit-search-cancel-button {display:none}
+.profile-settings .personal-index {
+  background:var(--hz-surface);
+  border:1px solid var(--line); border-radius:21px; padding:0 14px; margin:-8px 16px 0;
+}
+.profile-settings .personal-index button {min-width:0;gap:12px}
+.profile-settings .personal-index button:last-child {border-bottom:0}
+.profile-settings .profile-dropdown select {
+  max-width:100%; min-width:0; min-height:44px; font-size:16px; color:var(--ink);
+  text-align:right; text-overflow:ellipsis; background:transparent;
+}
+.profile-settings .profile-dropdown > span:first-child {max-width:52%; flex-shrink:0; overflow-wrap:anywhere}
+.profile-settings .profile-dropdown > div {max-width:55%}
+@media(min-width:1024px) {
+  .profile-space .profile-quick {margin-inline:16px}
+  .profile-quick button {flex-direction:row; justify-content:center; font-size:14px}
+  .profile-settings .personal-index {grid-template-columns:repeat(2,minmax(0,1fr));column-gap:24px}
+}
+@media(max-width:370px) {
+  .profile-settings .signature-settings .ardessa-insignia {display:none}
+  .profile-space .profile-quick {gap:6px}
+}
+@media(max-width:430px) {
+  body[data-text=xl] .profile-quick button {font-size:13px}
+  body[data-text=xl] .profile-settings .signature-settings .ardessa-insignia {display:none}
+}

@@ -1,0 +1,14 @@
+:root {
+  --scene-trip: url("../assets/scenes/trip.webp");
+  --scene-goal: url("../assets/scenes/goal.webp");
+  --scene-car: url("../assets/scenes/car.webp");
+  --scene-home: url("../assets/scenes/home.webp");
+  --scene-debt: url("../assets/scenes/debt.webp");
+  --scene-income: url("../assets/scenes/income.webp");
+  --scene-profile: url("../assets/scenes/profile.webp");
+  --scene-day: url("../assets/scenes/day.webp");
+  --scene-analytics: url("../assets/scenes/analytics.webp");
+  --scene-journal: url("../assets/scenes/journal.webp");
+  --scene-planner: url("../assets/scenes/planner.webp");
+  --scene-soon: url("../assets/scenes/soon.webp");
+}

@@ -1,0 +1,9 @@
+{0} sur {1} mémorisées en révision sur 7 jours
+Phrases apprises
+Nouvelle phrase
+Arrêter
+Révision
+Après au moins une semaine de pause · {0} sur {1}
+Écouter
+Ma journée
+Finances seules

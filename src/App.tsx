@@ -11,7 +11,7 @@ import { StackView } from "./nav/StackView";
 import { TabBar } from "./nav/TabBar";
 import { SheetHost } from "./sheets/SheetHost";
 import { Splash } from "./ui/Splash";
-import { ALL_THEME_VARS, accentVars, paletteOf, paletteVars } from "./ui/palettes";
+import { ALL_THEME_VARS, NEW_ACCENTS, accentVars, paletteOf, paletteVars } from "./ui/palettes";
 import { Toasts } from "./ui/Toasts";
 import { LockLayer } from "./features/lock/LockScreen";
 import { Onboarding } from "./features/onboarding/Onboarding";
@@ -49,8 +49,10 @@ export function App() {
     const pal = paletteOf(settings.palette);
     const t = pal.mode ?? resolveTheme(settings.theme);
     setRootAttr("data-theme", t);
+    setRootAttr("data-palette", pal.id);
     // a theme's surfaces and an accent of its own or the person's choosing, as CSS variables
-    const accent = settings.accent === "custom" && settings.customAccent ? settings.customAccent : settings.accent === "theme" ? pal.accent : undefined;
+    const accent = settings.accent === "custom" && settings.customAccent ? settings.customAccent : settings.accent === "theme" ? pal.accent
+      : Object.prototype.hasOwnProperty.call(NEW_ACCENTS, settings.accent) ? NEW_ACCENTS[settings.accent as keyof typeof NEW_ACCENTS] : undefined;
     const vars = { ...paletteVars(pal), ...(accent ? accentVars(accent, t) : {}) };
     for (const el of [document.documentElement, document.body]) {
       for (const k of ALL_THEME_VARS) el.style.removeProperty(k);
@@ -61,10 +63,11 @@ export function App() {
   }, [settings.theme, settings.palette, settings.accent, settings.customAccent, systemTick]);
 
   useEffect(() => {
+    setRootAttr("data-look", settings.appearance ?? "cinema");
     setRootAttr("data-num", settings.numberFont);
     setRootAttr("data-text", settings.textSize);
     setRootAttr("data-motion", settings.animations ? "on" : "off");
-  }, [settings.numberFont, settings.textSize, settings.animations]);
+  }, [settings.appearance, settings.numberFont, settings.textSize, settings.animations]);
 
   useEffect(() => {
     if (settings.theme !== "system") return;
@@ -118,12 +121,14 @@ function Main({ formatKey }: { formatKey: string }) {
     if (locked || opened.current) return;
     opened.current = true;
     // ?add=expense|income|transfer — for home-screen shortcuts and automations
-    const add = new URLSearchParams(window.location.search).get("add");
+    const current = new URL(window.location.href);
+    const add = current.searchParams.get("add");
+    current.searchParams.delete("add");
     if (add === "expense" || add === "income" || add === "transfer") {
-      window.history.replaceState(null, "", window.location.pathname);
+      window.history.replaceState(null, "", current.href);
       setTimeout(() => nav.sheet("composer", { kind: add }), 350);
     } else if (add === "task") {
-      window.history.replaceState(null, "", window.location.pathname);
+      window.history.replaceState(null, "", current.href);
       setTimeout(() => nav.sheet("quickAdd", {}), 350);
     } else if (useData.getState().settings.launchAction === "expense") {
       setTimeout(() => nav.sheet("composer", { kind: "expense" }), 120);

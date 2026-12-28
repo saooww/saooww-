@@ -64,6 +64,7 @@ let inflight: Promise<RefreshResult> | null = null;
 
 /** Updates settings.rates from the CBR when automatic rates are on and the last fetch is old. */
 export function refreshRatesIfStale(force = false, extraCodes: string[] = []): Promise<RefreshResult> {
+  if (typeof location !== "undefined" && location.protocol === "file:") return Promise.resolve("off");
   if (inflight) return inflight;
   const s = useData.getState().settings;
   if (!s.autoRates && !force) return Promise.resolve("off");

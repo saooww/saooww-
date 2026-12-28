@@ -1,4 +1,5 @@
 import type { AppData, Debt, Goal, ID, Settings, Transaction, Wallet } from "../store/types";
+import { goalPlan } from "./goalPlan";
 import type { Minor } from "./money";
 import {
   addDays,
@@ -117,6 +118,12 @@ export function goalEnvelopes(txs: Transaction[]): Record<ID, Minor> {
   return out;
 }
 
+/** Deleting a deposit must not leave withdrawals funded by a negative envelope.
+ * Linked-account transfers are ordinary wallet operations, not envelope entries. */
+export function neededGoalDeposit(tx: Transaction, envelopes: Record<ID, Minor>): boolean {
+  return tx.kind === "goal" && tx.flow === "out" && !!tx.goalId && (envelopes[tx.goalId] ?? 0) < tx.amount;
+}
+
 export function goalSaved(goal: Goal, envelopes: Record<ID, Minor>, balances: Record<ID, Minor>): Minor {
   if (goal.walletId) return Math.max(0, balances[goal.walletId] ?? 0);
   return Math.max(0, envelopes[goal.id] ?? 0);
@@ -135,13 +142,8 @@ export interface GoalInfo {
 export function goalInfo(goal: Goal, saved: Minor, today: DayKey): GoalInfo {
   const remaining = Math.max(0, goal.target - saved);
   const progress = goal.target > 0 ? Math.min(1, saved / goal.target) : 0;
-  let monthsLeft: number | null = null;
-  let monthly: Minor | null = null;
-  if (goal.deadline) {
-    const days = diffDays(goal.deadline, today);
-    monthsLeft = Math.max(0, days / 30.44);
-    if (remaining > 0) monthly = days <= 0 ? remaining : Math.ceil(remaining / Math.max(1, monthsLeft) / 100) * 100;
-  }
+  const { days, monthly } = goalPlan(remaining, today, goal.deadline);
+  const monthsLeft = days === null ? null : Math.max(0, days / 30.44);
   return { saved, remaining, progress, monthsLeft, monthly, done: remaining === 0 && goal.target > 0 };
 }
 

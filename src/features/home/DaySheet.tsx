@@ -1,22 +1,25 @@
 import { locale } from "../../i18n/i18n";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { CalendarCheck, CircleCheckBig, ReceiptText } from "../../ui/glyphs";
-import { capitalize, dayOf, startOfWeek, pluralN } from "../../lib/dates";
-import { safeToSpend } from "../../lib/safeToSpend";
-import { monthDots, type DayMark } from "../../lib/monthRing";
+import { capitalize, dayOf, formatDate, startOfWeek, pluralN } from "../../lib/dates";
+import { safeToSpend, type SpendingLimit } from "../../lib/safeToSpend";
+import { AllowanceCalendar } from "./AllowanceCalendar";
 import { dayPlan } from "../../lib/tasks";
 import { useAppData, useBalances, useLedger, useToday } from "../../store/hooks";
 import { useData } from "../../store/store";
-import { nav } from "../../store/ui";
+import { nav, useUI } from "../../store/ui";
+import { activeWallets } from "../../lib/finance";
+import { AllowanceSummary } from "./AllowanceSummary";
 import { Money } from "../../ui/Money";
-import { Button, Group, ProgressBar } from "../../ui/primitives";
+import { Button, Group, ProgressBar, Segmented } from "../../ui/primitives";
 import { Sheet, useSheet } from "../../ui/Sheet";
 import { TxRow, usePresentCtx } from "../transactions/TxRow";
 import { useLingering } from "../planner/actions";
 import { tr } from "../../i18n/i18n";
+import { PurchasePreview } from "./PurchasePreview";
 
 /** Behind the day card: today's money and tasks in plain numbers. */
-export function DaySheet() {
+export function DaySheet({accountsOpen=false}:{accountsOpen?:boolean}) {
   const { close } = useSheet();
   const data = useAppData();
   const balances = useBalances();
@@ -28,10 +31,16 @@ export function DaySheet() {
   const ctx = usePresentCtx();
   const base = data.settings.baseCurrency;
   const s = useMemo(() => safeToSpend(data, balances, entries, today), [data, balances, entries, today]);
+  const hidden = data.settings.hideAmounts;
+  const conservative = useMemo(() => !hidden && s?.expected
+    ? safeToSpend(data, balances, entries, today, "no-receipts") : null, [data, balances, entries, today, hidden, s]);
+  const index = useUI(state => state.homeCardIndex);
+  const wallets = activeWallets(data.wallets);
+  const selected = wallets[index - (wallets.length > 1 ? 1 : 0)];
   const plan = useMemo(() => dayPlan(tasks, today, keep), [tasks, today, keep]);
   const todays = useMemo(() => transactions.filter((t) => dayOf(t.date) === today && (t.kind === "expense" || t.kind === "income")).sort((a, b) => (a.date < b.date ? 1 : -1)), [transactions, today]);
-  const dots = useMemo(() => monthDots(entries, today, s?.allowance ?? 0), [entries, today, s]);
-  const count = (m: DayMark) => dots.filter((d) => d.mark === m).length;
+  const [tab, setTab] = useState<"today" | "calendar" | "math">("today");
+  const section = hidden || !s ? "today" : tab;
   const title = capitalize(new Intl.DateTimeFormat(locale(), { weekday: "long", day: "numeric", month: "long" }).format(new Date(today+"T12:00")));
 
   const go = (fn: () => void) => {
@@ -40,26 +49,41 @@ export function DaySheet() {
   };
 
   return (
-    <Sheet title={tr("Ваш день")} ariaLabel={tr("Ваш день")} tall>
+    <Sheet title={tr("Ваш день")} ariaLabel={tr("Ваш день")} tall tone="indigo">
       <div className="px-5 pb-4 text-center text-subhead text-ink-2">{title}</div>
 
       {s && (
-        <section className="flow-summary">
-          <div className="flow-caption">{s.today < 0 ? tr("Сегодня сверх нормы") : s.allowance ? tr("Ещё можно потратить сегодня") : tr("На сегодня лимит исчерпан")}</div>
-          <Money value={Math.abs(s.today)} currency={base} variant="hero" tone={s.today < 0 ? "negative" : "default"} className="flow-value" />
-          {!data.settings.hideAmounts && <div className="flow-meter"><span style={{ width: (s.allowance ? Math.min(1, s.spentToday / s.allowance) : 1) * 100 + "%" }} /></div>}
-          <div className="flow-pair text-caption"><span>{tr("Потрачено")} <Money value={s.spentToday} currency={base} /></span><span>{tr("Лимит")} <Money value={s.allowance} currency={base} /></span></div>
-          <h2 className="flow-heading">{tr("Как получился лимит")}</h2>
-          <div className="flow-pair"><span>{s.basis === "budget" ? tr("Бюджет на месяц") : tr("На расходных счетах до трат")}</span><Money value={s.start} currency={base} /></div>
-          {s.basis === "budget" && <div className="flow-pair"><span>{tr("До сегодняшнего дня")}</span><Money value={-s.prior} currency={base} /></div>}
-          {!!s.income && <div className="flow-pair"><span>{tr("Поступления по плану")}</span><Money value={s.income} currency={base} sign="always" tone="positive" /></div>}
-          <div className="flow-pair"><span>{tr("Платежи по плану")}</span><Money value={-s.planned} currency={base} /></div>
-          {!!s.transfers && <div className="flow-pair"><span>{tr("Между счетами")}</span><Money value={s.transfers} currency={base} sign="always" className="flow-blue" /></div>}
-          <div className="flow-pair flow-total"><span>{tr("На {0}", pluralN(s.daysLeft, ["день","дня","дней"]))}</span><Money value={s.pool} currency={base} /></div>
-          <p className="text-footnote text-ink-2">{s.pool < 0 ? tr("После запланированных расходов свободных денег не останется.") : tr("Делим на {0} и округляем вниз до целой суммы.", s.daysLeft)}</p>
+        <section className="flow-summary allowance-sheet">
+          <AllowanceSummary accountsOpen={accountsOpen} limit={s} conservative={conservative} showAccounts={section==="today"}>
+            {!hidden && <Segmented className="allowance-tabs my-3" value={section} onChange={setTab}
+              options={[
+                {value:"today",label:tr("Сегодня")},
+                {value:"calendar",label:tr("По дням")},
+                {value:"math",label:tr("Расчёт")}
+              ]}/>}
+          </AllowanceSummary>
+          {section==="today" && <PurchasePreview remaining={s.today}/>}
+          {section==="calendar" && <AllowanceCalendar limit={s} open={id=>go(()=>nav.sheet("tx",{id}))}/>}
+          {section==="math" && <div className="allowance-focus">
+            <h2 className="text-headline font-semibold mb-2">{tr("Как получился лимит")}</h2>
+            {s.budgetLimit && <p className="mb-2 text-footnote text-ink-2">
+              {s.basis === "budget" ? tr("Сегодня меньше остаётся по бюджету.") : tr("Сегодня меньше остаётся на расходных счетах.")}
+            </p>}
+            <LimitDetails limit={s} budget={s.basis === "budget"} base={base} />
+            {s.budgetLimit && (
+              <details className="flow-divider">
+                <summary className="cursor-pointer py-3 text-subhead font-medium">
+                  {s.basis === "budget" ? tr("Расчёт по счетам") : tr("Расчёт по бюджету")}
+                </summary>
+                <LimitDetails limit={s.basis === "budget" ? s.cashLimit : s.budgetLimit} budget={s.basis !== "budget"} base={base} />
+              </details>
+            )}
+          </div>}
         </section>
       )}
 
+      {section==="today" && <>
+      <div className="mx-4 mt-4"><Button block onClick={() => go(() => nav.sheet("composer", { kind: "expense", walletId: selected?.id }))}>{tr("Добавить расход")}</Button></div>
       {todays.length > 0 && (
         <div className="mt-4">
           <Group header={tr("Операции сегодня")}>
@@ -70,18 +94,6 @@ export function DaySheet() {
         </div>
       )}
 
-      <div className="mx-4 mt-4"><Button block onClick={() => go(() => nav.sheet("composer", { kind: "expense" }))}>{tr("Добавить расход")}</Button></div>
-      {s && s.allowance > 0 && (
-        <div className="mt-4">
-          <Group header={tr("Дни этого месяца")} footer={tr("Норма — сегодняшняя сумма на день.")}>
-            <div className="grid grid-cols-3 gap-2 p-3">
-              <Legend color="var(--positive)" label={tr("без трат")} n={count("free")} />
-              <Legend color="color-mix(in srgb, var(--ink) 62%, transparent)" label={tr("в норме")} n={count("ok")} />
-              <Legend color="var(--accent)" label={tr("сверх нормы")} n={count("over")} />
-            </div>
-          </Group>
-        </div>
-      )}
 
       <div className="mt-4">
         <Group header={tr("Дела")}>
@@ -103,18 +115,26 @@ export function DaySheet() {
         <Button variant="secondary" icon={ReceiptText} onClick={() => go(() => nav.tab("transactions"))}>{tr("Все операции")}</Button>
         <Button variant="secondary" icon={CalendarCheck} onClick={() => go(() => nav.sheet("weekReview", { from: startOfWeek(today) }))}>{tr("Итоги недели")}</Button>
       </div>
+      </>}
     </Sheet>
   );
 }
 
-function Legend({ color, label, n }: { color: string; label: string; n: number }) {
+function LimitDetails({ limit: l, budget, base }: { limit: SpendingLimit; budget: boolean; base: string }) {
   return (
-    <div className="tile flex flex-col items-start rounded-[14px] px-3 py-2.5">
-      <span className="flex items-center gap-1.5 text-caption text-ink-2">
-        <span className="h-2 w-2 rounded-full" style={{ background: color }} />
-        {label}
-      </span>
-      <span className="num mt-1 text-title-3 font-semibold text-ink">{n}</span>
-    </div>
+    <>
+      <div className="flow-pair"><span>{budget ? tr("Бюджет на месяц") : tr("На расходных счетах до трат")}</span><Money value={l.start} currency={base} /></div>
+      {budget && <div className="flow-pair"><span>{tr("До сегодняшнего дня")}</span><Money value={-l.prior} currency={base} /></div>}
+      {!!l.paidToday && <div className="flow-pair"><span>{tr("Сегодня оплачено по плану")}</span><Money value={-l.paidToday} currency={base} /></div>}
+      {!!l.income && <div className="flow-pair"><span>{tr("Поступления по плану")}</span><Money value={l.income} currency={base} sign="always" tone="positive" /></div>}
+      <div className="flow-pair"><span>{tr("Платежи по плану")}</span><Money value={-l.planned} currency={base} /></div>
+      {!!l.transfers && <div className="flow-pair"><span>{tr("Между счетами")}</span><Money value={l.transfers} currency={base} sign="always" className="flow-blue" /></div>}
+      <div className="flow-pair flow-total"><span>{tr("На {0}", pluralN(l.days, ["день","дня","дней"]))}</span><Money value={l.pool} currency={base} /></div>
+      {!budget && <p className="text-footnote text-ink-2">{tr("Проверили каждый день до конца месяца. Самый строгий лимит действует по {0} включительно.", formatDate(l.until))}</p>}
+      <p className="text-footnote text-ink-2">{l.pool < 0 ? tr("После запланированных расходов свободных денег не останется.") : tr("Делим на {0} и округляем вниз до целой суммы.", l.days)}</p>
+      <div className="flow-pair"><span>{tr("Норма на день")}</span><Money value={l.allowance} currency={base} /></div>
+      <div className="flow-pair"><span>{tr("Обычные траты сегодня")}</span><Money value={-l.spentToday} currency={base} /></div>
+      <div className="flow-pair flow-total"><span>{tr("Остаток на сегодня")}</span><Money value={l.today} currency={base} /></div>
+    </>
   );
 }

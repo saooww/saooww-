@@ -1,15 +1,20 @@
 import "../../styles/optics-finance.css";
+import "./journal.css";
+import { personKey } from "../../lib/debts";
+import { useEnvelopes } from "../../store/hooks";
+import { neededGoalDeposit, toBase } from "../../lib/finance";
 import { useMemo } from "react";
 import { Copy, Pencil, Star, Trash2 } from "../../ui/glyphs";
-import { formatDayHeading, dayOf, nowISO, pluralN, timeOf } from "../../lib/dates";
+import { formatDayHeading, dayOf, pluralN, timeOf } from "../../lib/dates";
 import { haptic } from "../../lib/haptics";
 import { KIND_LABEL, presentTx } from "../../lib/present";
 import { freqLabel } from "../../lib/recurrence";
 import { useData } from "../../store/store";
 import type { ID } from "../../store/types";
-import { nav } from "../../store/ui";
+import { nav, useUI } from "../../store/ui";
 import { confirmDelete, undoable } from "../../store/undo";
 import { Money } from "../../ui/Money";
+import { usePrivateText } from "../../ui/privateText";
 import { Group, IconChip, Row } from "../../ui/primitives";
 import { Sheet, useSheet } from "../../ui/Sheet";
 import { usePresentCtx } from "./TxRow";
@@ -18,11 +23,14 @@ import { tr } from "../../i18n/i18n";
 
 export function TxDetailSheet({ id }: { id: ID }) {
   const { close } = useSheet();
+  const display = usePrivateText();
   const tx = useData((s) => s.transactions.find((t) => t.id === id));
   const ctx = usePresentCtx();
   const recurring = useData((s) => (tx?.recurringId ? s.recurring.find((r) => r.id === tx.recurringId) : undefined));
   const plan = useData((s) => (tx?.planId ? s.plans.find((p) => p.id === tx.planId) : undefined));
+  const settings = useData(s=>s.settings);
   const favorites = useData((s) => s.favorites);
+  const envelopes = useEnvelopes();
   const allTx = useData((s) => s.transactions);
   const parts = useMemo(() => (tx?.splitId ? allTx.filter((t) => t.splitId === tx.splitId) : []), [allTx, tx?.splitId]);
 
@@ -37,8 +45,22 @@ export function TxDetailSheet({ id }: { id: ID }) {
   const v = presentTx(tx, ctx, { time: false });
   const w = tx.walletId ? ctx.wallets.get(tx.walletId) : undefined;
   const to = tx.toWalletId ? ctx.wallets.get(tx.toWalletId) : undefined;
+  const receiptCurrency = (id?:string) => ctx.wallets.get(id ?? "")?.currency ?? ctx.baseCurrency;
+  const singleCurrency = parts.every(p => receiptCurrency(p.walletId)===receiptCurrency(tx.walletId));
   const cat = tx.categoryId ? ctx.categories.get(tx.categoryId) : undefined;
+  const debt = ctx.debts?.get(tx.debtId ?? "");
+  const goal = ctx.goals?.get(tx.goalId ?? "");
+  const currency = w?.currency ?? debt?.currency ?? goal?.currency ?? v.currency;
+  const equivalent = currency === settings.baseCurrency ? null : toBase(v.amount,currency,settings);
   const isFlow = tx.kind === "income" || tx.kind === "expense";
+  const canRepeat = (isFlow || (tx.kind === "transfer" && to && !to.archived)) && !!w && !w.archived && !cat?.archived;
+  const showRelated = (params: {categoryId?: string; walletId?: string; query?: string}) => {
+    close();
+    const ui = useUI.getState();
+    ui.setTxFilter(params,true);
+    ui.popToRoot("transactions");
+    nav.tab("transactions");
+  };
   const alreadyFav = isFlow && favorites.some((f) => f.kind === tx.kind && f.categoryId === tx.categoryId && f.amount === tx.amount && (f.note ?? "") === (tx.note ?? ""));
 
   const edit = () => {
@@ -47,11 +69,11 @@ export function TxDetailSheet({ id }: { id: ID }) {
   };
 
   const repeatNow = () => {
-    haptic("success");
-    undoable(tr("Операция повторена"), () =>
-      useData.getState().addTransaction({ kind: tx.kind, amount: tx.amount, walletId: tx.walletId, toWalletId: tx.toWalletId, toAmount: tx.toAmount, categoryId: tx.categoryId, note: tx.note, tags: tx.tags, date: nowISO() })
-    );
+    if (!canRepeat) return;
+    haptic();
     close();
+    nav.sheet("composer", {kind:tx.kind, amount:tx.amount, walletId:tx.walletId,
+      toWalletId:tx.toWalletId, categoryId:tx.categoryId, note:tx.note});
   };
 
   const remove = () =>
@@ -66,34 +88,40 @@ export function TxDetailSheet({ id }: { id: ID }) {
 
   return (
     <Sheet ariaLabel={tr("Операция")}>
-      <div data-fin-kind={tx.kind} className="fin-detail fin-kind fin-rim mx-4 mb-4 flex flex-col items-center px-5 pb-5 pt-4 text-center">
+      <div data-fin-kind={tx.kind} className="journal-ticket on-dark mx-4 mb-4 flex flex-col items-center px-5 pb-5 pt-4 text-center">
         <IconChip name={v.icon} color={v.color} size={60} />
         <div className="mt-3 text-callout text-ink-2">{KIND_LABEL[tx.kind]}</div>
-        <div className="mt-1 max-w-full truncate text-headline font-semibold">{v.title}</div>
+        <div className="mt-1 max-w-full text-headline font-semibold">{display(v.title)}</div>
         <Money
           value={v.amount}
-          currency={v.currency}
+          currency={currency}
           sign={v.sign}
           variant="hero"
           tone={v.tone === "positive" ? "positive" : "default"}
-          className="fin-money-display mt-2 text-[clamp(28px,9vw,38px)] font-semibold tracking-[-0.035em]"
+          className="max-w-full mt-2 text-[clamp(28px,9vw,38px)] font-semibold tracking-[-0.035em]"
         />
+        {equivalent !== null && !settings.hideAmounts && <div className="mt-1 text-footnote text-ink-2">
+          {tr("По текущему курсу")} ≈ <Money value={equivalent} currency={settings.baseCurrency} sign={v.sign}/>
+        </div>}
       </div>
 
-      <div className="flex flex-col gap-4">
+      <div className="journal-info flex flex-col gap-4">
         <Group>
-          {isFlow && <Row title={tr("Категория")} value={cat?.name ?? tr("Без категории")} />}
+          {isFlow && <Row title={tr("Категория")} value={display(cat?.name ?? tr("Без категории"))} chevron onClick={()=>showRelated({categoryId:cat?.id ?? "none"})} />}
           {tx.kind === "transfer" ? (
             <>
-              <Row title={tr("Откуда")} value={w?.name ?? "—"} />
-              <Row title={tr("Куда")} value={to?.name ?? "—"} />
+              <Row title={tr("Откуда")} value={display(w?.name ?? "—")} />
+              <Row title={tr("Куда")} value={display(to?.name ?? "—")} />
               {tx.toAmount !== undefined && to && <Row title={tr("Зачислено")} value={<Money value={tx.toAmount} currency={to.currency} />} />}
             </>
           ) : (
-            <Row title={tr("Кошелёк")} value={w?.name ?? tr("Без движения по счёту")} />
+            <Row title={tr("Кошелёк")} value={display(w?.name ?? tr("Без движения по счёту"))} chevron={!!w} onClick={w ? ()=>showRelated({walletId:w.id}) : undefined} />
           )}
           <Row title={tr("Дата")} value={`${formatDayHeading(dayOf(tx.date))}${timeOf(tx.date) ? `, ${timeOf(tx.date)}` : ""}`} />
-          {tx.tags.length > 0 && <Row title={tr("Теги")} value={tx.tags.map((t) => `#${t}`).join(" ")} />}
+          {goal && <Row title={tr("Цель")} value={display(goal.name)} chevron onClick={()=>{close();nav.push("goal",{id:goal.id});}}/>}
+          {debt && <Row title={tr("Долг")} value={display(debt.counterparty)} chevron onClick={()=>{close();nav.push("debt",{id:debt.id});}}/>}
+          {tx.tags.length>0 && <div className="flex flex-wrap gap-2 px-4 py-2">{tx.tags.map((tag,i)=>
+            <button type="button" className="min-h-11 rounded-xl bg-surface-press px-3 text-subhead [overflow-wrap:anywhere]" key={i} disabled={settings.hideAmounts} onClick={()=>showRelated({query:"#"+tag})}>#{display(tag)}</button>)}</div>}
           {recurring && (
             <Row
               title={tr("Повтор")}
@@ -105,12 +133,12 @@ export function TxDetailSheet({ id }: { id: ID }) {
               }}
             />
           )}
-          {plan && <Row title={tr("По плану")} value={plan.title} />}
+          {plan && <Row title={tr("По плану")} value={display(plan.title)} />}
         </Group>
 
         {tx.photos && tx.photos.length > 0 && (
           <Group header={tr("Фото чека")}>
-            <PhotoStrip ids={tx.photos} />
+            {settings.hideAmounts ? <div className="p-4 text-subhead text-ink-2">{tr("Фото скрыто вместе с суммами")}</div> : <PhotoStrip ids={tx.photos} />}
           </Group>
         )}
 
@@ -122,19 +150,24 @@ export function TxDetailSheet({ id }: { id: ID }) {
                 <Row
                   key={p.id}
                   leading={<IconChip name={c?.icon ?? "CircleDashed"} color={c?.color} size={32} />}
-                  title={c?.name ?? tr("Без категории")}
-                  value={<Money value={p.amount} currency={w?.currency} className={p.id === tx.id ? "font-semibold text-ink" : undefined} />}
+                  title={display(c?.name ?? tr("Без категории"))}
+                  value={<Money value={p.amount} currency={receiptCurrency(p.walletId)} className={p.id === tx.id ? "font-semibold text-ink" : undefined} />}
                   onClick={p.id === tx.id ? undefined : () => nav.sheet("tx", { id: p.id })}
                 />
               );
             })}
-            <Row title={tr("Итого")} value={<Money value={parts.reduce((s, p) => s + p.amount, 0)} currency={w?.currency} className="font-semibold text-ink" />} />
+            {singleCurrency && <Row title={tr("Итого")} value={<Money value={parts.reduce((s, p) => s + p.amount, 0)} currency={currency} className="font-semibold text-ink" />} />}
           </Group>
         )}
 
         <Group>
           {(isFlow || tx.kind === "transfer" || tx.kind === "adjustment") && <Row icon={Pencil} title={tr("Изменить")} onClick={edit} />}
-          {(isFlow || tx.kind === "transfer") && <Row icon={Copy} title={tr("Повторить сегодня")} onClick={repeatNow} />}
+          {debt && <Row icon={Pencil} title={tr("Изменить")} onClick={()=>{
+            close();
+            if(tx.debtRole==="payment") nav.sheet("debtPay",{personKey:personKey(debt.counterparty,debt.currency), direction:debt.direction,loanId:debt.id,txId:tx.id});
+            else nav.sheet("debt",{editId:debt.id});
+          }}/>}
+          {canRepeat && <Row icon={Copy} title={tr("Повторить сегодня")} subtitle={tr("Сначала проверить данные")} onClick={repeatNow} />}
           {isFlow && !alreadyFav && (
             <Row
               icon={Star}
@@ -146,7 +179,9 @@ export function TxDetailSheet({ id }: { id: ID }) {
               }}
             />
           )}
-          <Row icon={Trash2} iconTone="negative" title={parts.length > 1 ? tr("Удалить эту часть") : tr("Удалить")} destructive onClick={remove} />
+          {neededGoalDeposit(tx, envelopes) ?
+            <p className="px-4 py-3 text-footnote text-ink-2">{tr("Часть взноса уже снята. Чтобы удалить пополнение, сначала отмените снятие или пополните цель.")}</p> :
+            !debt && <Row icon={Trash2} iconTone="negative" title={parts.length > 1 ? tr("Удалить эту часть") : tr("Удалить")} destructive onClick={remove} />}
           {parts.length > 1 && (
             <Row
               icon={Trash2}

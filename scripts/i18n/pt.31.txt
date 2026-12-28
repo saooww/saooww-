@@ -1,0 +1,145 @@
+Inglês
+Sem anexos nem fotos pessoais nos cartões
+Sem cotação, o total pode ficar incompleto. Conferir cotações
+Não inclui gastos do dia a dia nem contas de poupança ou investimento.
+No cenário sem entradas, também excluímos as transferências recebidas.
+Passagens
+Não perguntar de novo
+Reservas
+Orçamento no destino
+Por dia após os gastos previstos
+O total inclui apenas receitas e despesas.
+Em média, {0} h e {1} min
+Digite a senha do arquivo. Confira o conteúdo da cópia antes de substituir os dados.
+Informe o valor e a duração de 1 a 365 dias.
+Acima aparecem só os pagamentos do mês. Abaixo, o cronograma completo.
+Restaurar design original
+Voltar ao período atual
+Depósito mensal
+Depósitos mensais. O primeiro será daqui a um mês ou na data da meta, se vier antes. O saldo mínimo considera gastos habituais e pagamentos das contas de gastos. Nada será salvo.
+Incluir fotos
+Todas as operações pelas cotações atuais, inclusive transferências.
+Escolha um JPG, PNG ou WebP de até 18 MB
+Escolha até três tarefas para começar pelo essencial
+Escolha até três tarefas para começar pelo essencial.
+Escolher minha foto
+Prioridade alta
+Tarefa para segunda · {0}
+Detalhes
+Design dos cartões
+Design do cartão
+Design do cartão salvo
+O cálculo exige a cotação de {0}
+Dias
+Adicionar selecionadas
+Adicionar nota
+Adicionar operações do CSV?
+Documentos
+Receitas menos despesas
+Se a receita atrasar
+Se as entradas atrasarem
+Data desejada
+Grou
+Carregando…
+Definir senha do arquivo
+Notas desta meta. Não registre dados de passaportes nem de cartões.
+Criptografar e salvar
+Cópia protegida
+Variação nas contas de gastos
+Editar orçamento
+Editar plano
+Cartão e torre
+Composição
+Limite diário
+Fosco
+Minimalista
+Saldo mínimo até o fim do mês
+Minha foto
+Vai faltar na conta escolhida
+Na tela inicial
+Vai faltar para os pagamentos
+Para a viagem
+Nas contas de gastos
+No mínimo {0} caracteres. Guarde a senha separadamente. Sem ela, não é possível restaurar a cópia.
+Não foi possível salvar o arquivo protegido
+Falta para os gastos previstos
+Senha incorreta ou arquivo corrompido
+Sem dados
+Nenhuma conta disponível em {0}
+Sem cálculo
+Nenhuma frase para hoje
+Capas
+A cópia comum não é criptografada. O arquivo contém registros financeiros e notas. Confira se ele foi salvo em uma pasta pessoal.
+A receber até o fim do mês
+Opala
+Operações adicionadas
+Operações de {0}
+Órbita
+Restam {0} do limite diário
+Falta receber
+Sobra de {0}
+Saldo após a importação
+Tarefas em aberto
+Abrir cópia protegida
+Abrir cópia
+Marque só receitas e despesas em {0}. Adicione manualmente as transferências entre suas contas.
+Registre os horários de sono e como se sente. O histórico mostra sua rotina e a duração média do sono.
+Pantera
+As senhas não coincidem
+Senha da nova cópia
+Senha do arquivo
+Passaporte
+Transferências entre contas não alteram o total de receitas e despesas.
+Pagamento
+Repita a senha
+Preparativos da viagem
+Calcular depósito para o prazo
+Combinar com a capa
+Calcular valor para o prazo
+Detalhes da semana
+Iluminação do cartão
+Acabamento
+Posição da foto
+Noite polar
+Dia anterior
+Arrebentação
+Confira as linhas selecionadas mais uma vez.
+Verificamos despesas e pagamentos até o fim do mês sem contar receitas previstas nem transferências de entrada.
+Entradas em atraso de {0} não incluídas
+Receita em atraso excluída do limite
+Meses anteriores não entram no total
+Cálculo na moeda da viagem. Os saldos das contas e da meta não mudam.
+O cálculo inclui os gastos previstos da categoria. Confira também o orçamento geral e o saldo da conta.
+Acetinado
+Não inclui poupança, investimentos nem contas fora do saldo total.
+Acima do limite
+Velocidade
+Próxima entrada
+Dia seguinte
+Capa aleatória
+Sono no resumo semanal
+Mantenha o tipo e a moeda do plano vinculado
+Manter ritmo e valor
+Perguntar de manhã sobre o sono
+Comparamos os saldos no fim do dia. Não sabemos o horário das operações ao longo do dia.
+Comparar três opções
+Data muito distante
+Seguro
+Conta “{0}” · {1}. Linhas selecionadas: {2}. Vamos registrar receitas e despesas sem categoria com a etiqueta CSV. Primeiro, salvaremos uma cópia local.
+Mês atual
+Só torre
+Só conferência
+Remover das prioridades
+Estampa
+Informe um depósito maior que zero
+Informe um valor positivo com até duas casas decimais.
+Selecione a coluna de moeda para importar.
+Requisitos de entrada
+Definir limite
+Metalizado
+Foto indisponível
+Fuji
+Cor no lugar da capa
+O que aparece nos widgets
+Criptografia indisponível neste navegador
+se separar o valor de um depósito hoje

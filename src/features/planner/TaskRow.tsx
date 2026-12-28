@@ -1,6 +1,7 @@
+import { usePrivateText } from "../../ui/privateText";
 import { memo, useRef, useState } from "react";
 import { AnimatePresence, animate, motion, useMotionValue, useTransform } from "framer-motion";
-import { AlignLeft, CalendarDays, Camera, ListChecks, Repeat, Sunrise, Trash2 } from "../../ui/glyphs";
+import { AlignLeft, CalendarDays, Camera, Flag, ListChecks, Repeat, Sunrise, Trash2 } from "../../ui/glyphs";
 import { cn } from "../../lib/cn";
 import { dueLabel } from "../../lib/tasks";
 import { useToday } from "../../store/hooks";
@@ -12,33 +13,33 @@ import { deleteTask, moveToTomorrow, toggleDone } from "./actions";
 import { tr } from "../../i18n/i18n";
 
 /* ------------------------------------------------------------------ */
-/*  The check: a circle, or a square seal for the day's main things     */
+/*  The check: one consistent shape, with extra emphasis for focus     */
 /* ------------------------------------------------------------------ */
 
 export function TaskCheck({ task, seal, size = 24, onToggle }: { task: Task; seal?: boolean; size?: number; onToggle?: () => void }) {
   const done = task.done;
-  const urgent = task.priority === 2;
+  const display = usePrivateText();
   return (
     <motion.button
       type="button"
       role="checkbox"
       aria-checked={done}
-      aria-label={done ? tr("Вернуть: {0}", task.title) : tr("Сделано: {0}", task.title)}
+      aria-label={done ? tr("Вернуть: {0}", display(task.title)) : tr("Сделано: {0}", display(task.title))}
       whileTap={{ scale: 0.82 }}
       transition={spring.press}
       onClick={(e) => {
         e.stopPropagation();
         (onToggle ?? (() => toggleDone(task)))();
       }}
-      className="relative -m-2 grid shrink-0 place-items-center p-2"
+      className="relative -m-2 grid h-11 w-11 shrink-0 place-items-center"
     >
       <span
         className={cn(
           "grid place-items-center border-[1.6px] transition-[background,border-color,box-shadow] duration-200",
-          seal ? "rounded-[7px]" : "rounded-full",
-          done ? (seal ? "border-transparent bg-[var(--plan)]" : "fill-positive border-transparent") : seal ? "border-[var(--plan)]" : urgent ? "border-accent" : task.priority === 1 ? "border-warning" : "border-ink-3"
+          "rounded-full",
+          done ? "fill-positive border-transparent" : seal ? "border-[var(--plan)]" : "border-ink-3"
         )}
-        style={{ width: size, height: size, transform: seal ? "rotate(-4deg)" : undefined }}
+        style={{ width: size, height: size }}
       >
         <AnimatePresence initial={false}>
           {done && (
@@ -77,6 +78,7 @@ export const TaskRow = memo(function TaskRow({ task, showDate = true, showList =
   const [open, setOpen] = useState(false);
   const dragged = useRef(false);
   const actions = task.done ? 1 : 2;
+  const display = usePrivateText();
   const reveal = ACTION_W * actions;
   const actionsOpacity = useTransform(x, [-reveal, -24, 0], [1, 0.3, 0]);
 
@@ -102,12 +104,12 @@ export const TaskRow = memo(function TaskRow({ task, showDate = true, showList =
           if (open) settle(0);
           else (onOpen ?? ((t: Task) => nav.sheet("task", { editId: t.id })))(task);
         }}
-        className="flex min-w-0 flex-1 items-center gap-3 text-left"
+        className="flex min-h-11 min-w-0 flex-1 items-center gap-3 text-left [overflow-wrap:anywhere]"
       >
         <span className="min-w-0 flex-1">
           <span className={cn("block text-body transition-colors duration-300", task.done ? "text-ink-3 line-through decoration-ink-3" : "text-ink")}>
-            {task.priority > 0 && !task.done && <span className={cn("mr-1 font-semibold", task.priority === 2 ? "text-accent-ink" : "text-warning")}>{task.priority === 2 ? "!!" : "!"}</span>}
-            {task.title}
+            {task.priority > 0 && !task.done && <Flag size={14} aria-label={task.priority === 2 ? tr("Высокий приоритет") : tr("Приоритет")} className={cn("mr-1.5 inline align-baseline", task.priority === 2 ? "fill-current text-accent-ink" : "text-warning")} />}
+            {display(task.title)}
           </span>
           {meta && !task.done && (
             <span className="mt-1 flex min-w-0 items-center gap-2.5 overflow-hidden text-footnote text-ink-2">
@@ -120,7 +122,7 @@ export const TaskRow = memo(function TaskRow({ task, showDate = true, showList =
               {showList && project && (
                 <span className="flex min-w-0 items-center gap-1.5">
                   <span className="h-[7px] w-[7px] shrink-0 rounded-full" style={{ background: project.color }} />
-                  <span className="truncate">{project.name}</span>
+                  <span className="truncate">{display(project.name)}</span>
                 </span>
               )}
               {subs.length > 0 && (

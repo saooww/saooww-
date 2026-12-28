@@ -1,3 +1,4 @@
+import { usePrivateText } from "../../ui/privateText";
 import { memo, useMemo, useRef, useState } from "react";
 import { animate, motion, useMotionValue, useTransform } from "framer-motion";
 import { Camera, Split, Trash2 } from "../../ui/glyphs";
@@ -44,6 +45,8 @@ export const TxRow = memo(function TxRow({
   dense?: boolean;
 }) {
   const v = presentTx(tx, ctx, { walletId });
+  const display = usePrivateText();
+  const currency = tx.walletId ? v.currency : ctx.debts?.get(tx.debtId ?? "")?.currency ?? ctx.goals?.get(tx.goalId ?? "")?.currency ?? v.currency;
   const x = useMotionValue(0);
   const [open, setOpen] = useState(false);
   // A swipe must never also count as a tap on the row.
@@ -60,14 +63,14 @@ export const TxRow = memo(function TxRow({
       <IconChip name={v.icon} color={v.color} size={40} />
       <div className="min-w-0 flex-1 text-left">
         <div className="flex min-w-0 items-center gap-1.5">
-          <span className="truncate text-body text-ink">{v.title}</span>
+          <span className="truncate text-body text-ink">{display(v.title)}</span>
           {(tx.photos?.length ?? 0) > 0 && <Camera size={13} strokeWidth={2} className="shrink-0 text-ink-3" aria-label={tr("Есть фото чека")} />}
           {tx.splitId && <Split size={13} strokeWidth={2} className="shrink-0 text-ink-3" aria-label={tr("Часть чека")} />}
         </div>
-        {v.subtitle && <div className="mt-0.5 truncate text-footnote text-ink-2">{v.subtitle}</div>}
+        {v.subtitle && <div className="mt-0.5 truncate text-footnote text-ink-2">{display(v.subtitle)}</div>}
       </div>
-      <div className="flex shrink-0 flex-col items-end">
-        <Money value={v.amount} currency={v.currency} sign={v.sign} tone={v.tone === "positive" ? "positive" : v.tone === "muted" ? "muted" : "default"} className="text-body font-medium" />
+      <div className="flex max-w-[48%] shrink-0 flex-col items-end">
+        <Money value={v.amount} currency={currency} sign={v.sign} tone={v.tone === "positive" ? "positive" : v.tone === "muted" ? "muted" : "default"} className="text-body font-medium !whitespace-normal text-right [overflow-wrap:anywhere]" />
         {v.time && <span className="mt-0.5 text-footnote text-ink-3 tnum">{v.time}</span>}
       </div>
     </div>
@@ -86,6 +89,9 @@ export const TxRow = memo(function TxRow({
       <motion.button
         type="button"
         aria-label={tr("Удалить операцию")}
+        aria-hidden={!open}
+        tabIndex={open ? 0 : -1}
+        disabled={!open}
         style={{ opacity: actionOpacity }}
         onClick={() => {
           haptic("warning");

@@ -1,0 +1,4 @@
+interface:
+  display_name: "ARDESSA Concept Matching"
+  short_description: "Сверка экранов ARDESSA с визуальным эталоном"
+  default_prompt: "Используй $ardessa-concept-matching. Сравни экран с концептом на узком iPhone и компьютере."

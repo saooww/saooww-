@@ -1,0 +1,52 @@
+/* Compact, legible money surfaces shared across the three finance screens. */
+.fin33-panel, .fin33-analysis {
+  min-width: 0;
+  padding: 14px 16px;
+  border-radius: 22px;
+  border: 1px solid var(--line);
+  background: linear-gradient(148deg,color-mix(in srgb,var(--ard-chart) 7%,transparent),transparent 66%),color-mix(in srgb,var(--surface) 78%,transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb,var(--ink) 5%,transparent);
+  overflow-wrap: anywhere;
+}
+.fin33-analysis {padding-block: 6px 10px}
+.fin33-analysis .flow-value {margin-top:0}
+.fin33-analysis .nf-legend {min-height:48px}
+.fin33-analysis .nf-legend[aria-pressed=true] {
+  background: linear-gradient(95deg,transparent 0%,color-mix(in srgb,var(--ard-chart) 9%,transparent) 48%,transparent 100%);
+}
+.fin33-analysis .nf-drill {border-bottom:0}
+.fin33-budget:not(.fin33-panel) {border-bottom:1px solid var(--line); padding: 6px 5px 0}
+.fin33-budget .flow-pair {padding-block: 7px}
+.fin33-filters.flow-filters .fin-control {min-height:44px;justify-content:center;overflow-wrap:anywhere}
+.fin33-remainder {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:4px 12px;
+  min-height:46px;
+  padding:8px 12px;
+  text-align:left;
+  color:var(--ink);
+  background:color-mix(in srgb,var(--ard-chart) 11%,transparent);
+  font-size:calc(14px * var(--text-scale));
+  border-radius:14px;
+}
+.fin33-remainder .num {font-size:calc(17px * var(--text-scale));font-weight:600}
+.fin33-link {display:inline-flex;align-items:center;min-height:44px;color:var(--ard-chart);font-size:calc(14px * var(--text-scale));font-weight:550;text-align:left;}
+.fin33-ledger .flow-total {padding-block:3px 0;min-height:38px;align-items:center;}
+.fin33-panel .num:not(.whitespace-nowrap) {white-space:normal;overflow-wrap:anywhere}
+.fin33-link:active,.fin33-remainder:active {opacity:.72}
+@media (max-width:375px) {
+  .fin33-panel,.fin33-analysis {padding-inline:12px}
+  .fin33-analysis .nf-legend {gap:7px}
+}
+@media (min-width:1024px) {
+  .fin33-panel,.fin33-analysis {padding:18px 22px}
+  .fin33-filters.flow-filters {max-width:675px;margin:6px auto 16px}
+}
+@media (max-width:460px) {
+  .fin33-analysis .nf-legend {grid-template-columns:10px minmax(0,1fr) auto minmax(27%,39%)}
+  [data-text=xl] .fin33-analysis .nf-legend {grid-template-columns:10px minmax(0,1fr) auto;row-gap:0}
+  [data-text=xl] .fin33-analysis .nf-legend > :last-child {grid-column:2/4;text-align:left}
+}

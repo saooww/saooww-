@@ -9,7 +9,7 @@ import { useBalances, useTotalBalance } from "../../store/hooks";
 import { useData } from "../../store/store";
 import { activeWallets } from "../../lib/finance";
 import { useUI, type Flight } from "../../store/ui";
-import { formatMoney } from "../../lib/money";
+import { Money } from "../../ui/Money";
 import { iconByName } from "../../ui/icons";
 import { spring } from "../../ui/motion";
 import { CARD_RATIO, WalletCard } from "../../ui/WalletCard";
@@ -317,7 +317,6 @@ function SaveFlight({ flight, target }: { flight: Flight; target: React.RefObjec
   const rect = target.current?.getBoundingClientRect();
   const startY = window.innerHeight - 120;
   const endY = rect ? rect.top + rect.height * 0.42 : startY - 400;
-  const text = formatMoney(flight.kind === "income" ? flight.amount : -flight.amount, { currency: flight.currency, sign: "always" });
 
   useEffect(() => {
     const id = window.setTimeout(() => useUI.setState((s) => (s.flight?.id === flight.id ? { flight: null } : {})), 1100);
@@ -333,7 +332,7 @@ function SaveFlight({ flight, target }: { flight: Flight; target: React.RefObjec
       animate={{ y: [startY, startY - 40, endY], opacity: [0, 1, 0], scale: [0.9, 1, 0.55] }}
       transition={{ duration: 0.8, times: [0, 0.3, 1], ease: [0.45, 0, 0.2, 1], delay: 0.1 }}
     >
-      {text}
+      <Money value={flight.kind === "income" ? flight.amount : -flight.amount} currency={flight.currency} sign="always" />
     </motion.div>
   );
 }

@@ -1,0 +1,143 @@
+! Fehlbetrag
+{0} Mon.
+Audio wird nicht gespeichert. Du prüfst den Eintrag vor dem Hinzufügen.
+Kontostand bleibt gleich
+Zuvor
+Am Flughafen
+In der Stadt
+Am ersten Tag des Engpasses fehlen {0} auf deinen Ausgabenkonten.
+Im Café
+Im Geschäft
+Im Hotel
+Im Restaurant
+Im Taxi
+Die Datei enthält Beträge und Kategorienamen. Sie ist nicht verschlüsselt.
+Dieser Browser unterstützt keine Töne.
+Gib einen Aufgabennamen ein
+Satz eingeben
+Richtig
+{0} von {1} richtig
+Erneut aufnehmen
+Richtige Antwort – {0}
+Ganzer Dialog
+Aktivieren
+Alle aktivieren
+Alle Schulden
+Du
+Wähle einen kürzeren Zeitraum.
+Wähle einen anderen Zeitraum oder füge Einnahmen und Ausgaben hinzu.
+Wähle ein anderes Konto in der Währung des Sparziels.
+Die Auswahl gilt, bis du die App schließt
+Datum im Diagramm wählen
+Sprache
+Engpass
+Dialog
+Dialoge und Hörverständnis
+Tastaturdiktat
+Für dich
+Zum Anhören brauchst du eine englische Stimme auf deinem Gerät. Bis dahin kannst du den Dialog lesen.
+Blende Beträge auf der Startseite ein, um den Bericht zu sehen und zu exportieren.
+Füge ein Konto hinzu und beziehe es in den Gesamtsaldo ein.
+Drache
+Wenn du ab heute jeden Monat Geld zurücklegst. Die Prognose zieht den Restbetrag bei Fälligkeit vollständig ab. Es fallen im Modell keine Zinsen an.
+Du hast überfällige Schulden
+Gesamter Zeitraum
+Завтра напомни оплатить интернет
+Verzug
+Reserve für {0} Mon.
+Reserve unbekannt
+App-Töne
+Von den letzten drei Monaten zählen nur Monate mit Ausgaben ({0}).
+Änderung
+Schuldenänderung
+Bis {0} fällig
+Aktueller Zeitraum
+Berechnung des Nettovermögens
+Nettovermögen am {0}
+Aktuelles Nettovermögen
+Koi
+Kurze Töne beim ersten Tippen und beim Speichern von Buchungen und Zielen. Bei ausgeblendeten Beträgen bleiben Töne aus.
+Lokales Diktat nicht verfügbar. Tippe den Text oder nutze das Tastaturmikrofon mit seinen Datenschutzeinstellungen.
+Niedrigster verfügbarer Betrag von {0} am {1}.
+Мне Андрей должен 15 тысяч до пятницы
+Am Bahnhof
+Am Tagesende
+Anzahl der Monate
+Hören
+Aktuelle Kontostände
+Ersparnisse {0}. Durchschnittliche Ausgaben pro Monat {1}.
+Auf Russisch, z. B. „такси 850 вчера“
+Anpassen
+Sprache nicht erkannt. Gib Text ein oder prüfe den Mikrofonzugriff.
+Bericht konnte nicht gespeichert werden
+Woche, Monat und Jahr · PDF und Excel
+Zu wenig Daten für einen Vergleich
+Keine Buchungen in diesem Zeitraum
+Keine Ausgabenkonten zum Prüfen der Zahlungen.
+Fehlbetrag ab {0}
+Neue Übung
+Ausgaben aus mindestens einem vergangenen Monat sind nötig.
+Übliche Tagesausgaben von {0}.
+Pflichtzahlungen
+Sag einen Satz. Nach einer Pause siehst du den Entwurf.
+Ожидаемая зарплата 120 тысяч на 25 число
+Offen {0}. Im Zeitraum fällig {1}.
+Monatlich {0} zurücklegen
+Alle deaktivieren
+Aufnahme abbrechen
+Bericht nicht verfügbar
+Berichte
+Satz löschen
+Tilgungsplan
+Guthaben reicht für geplante Zahlungen
+Alltagsausgaben sinken um 10 %. Geplante Zahlungen bleiben gleich.
+Fehler wiederholen
+Die Tilgung verringert Guthaben und Schulden um denselben Betrag. Das Nettovermögen bleibt gleich.
+Wird vorbereitet…
+Vorschläge aus 30 Tagen Ausgaben, anstehenden Zahlungen und Sparfortschritt. Deine Auswahl bleibt auf diesem Gerät.
+Vorschläge erscheinen bei häufigen Ausgaben, Zahlungen oder Zielen.
+Blende Beträge ein, um die Spracheingabe zu nutzen.
+Text anzeigen
+Beispiel ausprobieren
+Einnahmen und Rückzahlungen an dich kommen 14 Tage später. Abbuchungstermine bleiben gleich.
+Потратил 850 на такси
+Voriger Dialog
+Eintrag prüfen
+Prüfe die Konten der Buchungen in diesem Zeitraum.
+Prüfe Konto und Währung.
+Verfügbarkeit wird geprüft…
+Vermögensprognose
+Überfällige Eingänge in Höhe von {0} sind ausgeschlossen.
+Prognosebereich
+Erkennung auf dem Gerät
+Ausgaben außerhalb des Plans sind noch nicht berechnet.
+Analyseansicht
+Ergebnis
+Russisch sprechen
+Sprechtempo
+Übersetzung ausblenden
+Nächster Dialog
+Höre zu…
+Gesprächspartner
+Status
+Szenario
+Ausgaben −10 %
+Übung abgeschlossen
+Keine offenen Schulden
+Gib einen Namen ein und prüfe das Fälligkeitsdatum.
+Gib die fehlenden Wechselkurse an.
+Gib einen einzelnen Betrag ein und prüfe das Datum.
+Fälligkeit für die Berechnung festlegen
+Datum bestätigen
+Gib den Namen eines vorhandenen Ziels an.
+Einnahmen und Ausgaben aller Konten zu deinen Kursen. Umbuchungen, Ziele und Schulden zählen nicht mit.
+Nur erfasste Pläne, regelmäßige Buchungen und Schulden mit Fälligkeit zählen mit.
+Finanzielle Gesundheit
+Satz
+Satz zur Prüfung
+Ziele außerhalb der Konten
+Häufige Ausgabe
+Seide
+gegenüber
+zum aktuellen Nettovermögen
+• Zahlung oder Eingang

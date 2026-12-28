@@ -1,0 +1,9 @@
+Recalled {0} of {1} in reviews over 7 days
+Phrases learned
+New phrase
+Stop
+Review
+After a break of a week or more · {0} of {1}
+Listen
+My day
+Money only

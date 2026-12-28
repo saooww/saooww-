@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import "./agenda.css";
+import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ChevronDown, Moon, Sunrise } from "../../ui/glyphs";
 import { FoilMark } from "./LifeScreen";
@@ -18,9 +19,12 @@ import { Heading, Invite, InviteButton } from "./bits";
 import { Schedule } from "./Schedule";
 import { MonthCalendar } from "./MonthCalendar";
 import { TaskList } from "./TaskRow";
+import { TravelLesson } from "../english/TravelLesson";
+import { usePrivateText } from "../../ui/privateText";
 import { tr } from "../../i18n/i18n";
 
 export function TodayView() {
+  const display = usePrivateText();
   const tasks = useData((s) => s.tasks);
   const keep = useLingering();
   const today = useToday();
@@ -30,7 +34,13 @@ export function TodayView() {
   const events = useEvents(today, mobile ? addDays(today, 30) : today);
   const payment = mobile ? events.find(e => e.direction === "out" && !e.done) : undefined;
   const money = events.filter((e) => e.date === today && e !== payment && e.kind !== "task" && !e.done);
-  const now = new Date().toTimeString().slice(0,5);
+  const [now,setNow] = useState(()=>new Date().toTimeString().slice(0,5));
+  useEffect(()=>{
+    const tick = ()=>setNow(new Date().toTimeString().slice(0,5));
+    const timer = window.setInterval(tick, 30_000);
+    document.addEventListener("visibilitychange",tick);
+    return ()=>{window.clearInterval(timer);document.removeEventListener("visibilitychange",tick);};
+  },[]);
   const next = [...plan.focus, ...plan.rest].filter(t => !t.done && t.time && t.time >= now)
     .sort((a,b) => a.time!.localeCompare(b.time!))[0];
   const project = useData(s => next?.projectId ? s.projects.find(p => p.id === next.projectId) : undefined);
@@ -45,18 +55,22 @@ export function TodayView() {
           <span className="shrink-0 text-footnote text-ink-2">{tr("{0} из {1}",plan.completed, plan.total)}</span>
         </div>
         {!!plan.total && <div className="mt-3 h-1 overflow-hidden rounded-full bg-[var(--line)]"><div className="h-full bg-accent" style={{width: 100 * plan.completed / plan.total + "%"}} /></div>}
-        {next && <button className="personal-next" type="button" onClick={()=>nav.sheet("task",{editId:next.id})}>
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <DayActions total={plan.total} />
+          {!!inbox && <button type="button" className="tile min-h-11 rounded-[14px] px-3 text-footnote font-medium text-ink-2" onClick={()=>nav.sheet("planDay", {start:"inbox"})} aria-label={tr("Во входящих {0}", pluralN(inbox, ["дело", "дела", "дел"]))}>{tr("Входящие")} · {inbox}</button>}
+        </div>
+        {next && <button className="personal-next agenda-next" type="button" onClick={()=>nav.sheet("task",{editId:next.id})}>
           <span className="personal-kicker">{tr("Следующее дело")}</span>
           <span className="flex items-center gap-4">
             <b className="num text-title-1">{next.time}</b>
             <span className="min-w-0 border-l border-line-strong pl-4">
-              <span className="line-clamp-2 text-callout font-semibold [overflow-wrap:anywhere]">{next.title}</span>
-              {project && <span className="mt-0.5 block truncate text-footnote text-ink-2">{project.name}</span>}
+              <span className="line-clamp-2 text-callout font-semibold [overflow-wrap:anywhere]">{display(next.title)}</span>
+              {project && <span className="mt-0.5 block truncate text-footnote text-ink-2">{display(project.name)}</span>}
             </span>
           </span>
         </button>}
         {payment && <div className="-mx-3 mt-2 border-b border-line"><EventRow e={payment} /></div>}
-      </section> : <><MonthCalendar />
+      </section> : <>
       <DayCard total={plan.total} completed={plan.completed} focus={plan.focus.length} inbox={inbox} /></>}
 
       <section>
@@ -69,7 +83,7 @@ export function TodayView() {
           tasks={plan.focus}
           seal
           showDate={false}
-          empty={<Invite text={tr("До трёх дел, без которых день не засчитан")} action={<InviteButton onClick={() => nav.sheet("planDay", { start: "focus" })}>{tr("Выбрать")}</InviteButton>} />}
+          empty={<Invite text={tr("Выберите до трёх дел, чтобы начать с главного")} action={<InviteButton onClick={() => nav.sheet("planDay", { start: "focus" })}>{tr("Выбрать")}</InviteButton>} />}
         />
       </section>
 
@@ -84,14 +98,13 @@ export function TodayView() {
         </section>
       )}
 
-      {mobile && <DayCard total={plan.total} completed={plan.completed} focus={plan.focus.length} inbox={inbox} />}
-      <SleepPrompt />
       <Schedule />
-      {mobile && <MonthCalendar />}
+      <TravelLesson />
+      <SleepPrompt />
 
       {plan.overdue.length > 0 && (
         <section>
-          <Heading title={tr("С прошлых дней")} tone="negative" aside={plan.overdue.length} action={{ label: tr("Всё на сегодня"), onClick: () => moveTasks(plan.overdue.filter((t) => !t.done).map((t) => t.id), today, tr("Перенесено на сегодня")) }} />
+          <Heading title={tr("С прошлых дней")} aside={plan.overdue.length} action={{ label: tr("Всё на сегодня"), onClick: () => moveTasks(plan.overdue.filter((t) => !t.done).map((t) => t.id), today, tr("Перенесено на сегодня")) }} />
           <TaskList tasks={plan.overdue} />
         </section>
       )}
@@ -121,6 +134,7 @@ export function TodayView() {
           </AnimatePresence>
         </section>
       )}
+      <MonthCalendar />
     </div>
   );
 }
@@ -130,9 +144,11 @@ function SleepPrompt() {
   const today = useToday();
   const has = useData((s) => s.sleep.some((e) => e.day === today));
   const any = useData((s) => s.sleep.length > 0);
-  if (has || new Date().getHours() >= 15) return null;
+  const off = useData(s => s.settings.sleepPromptOff);
+  if (off || has || new Date().getHours() >= 15) return null;
   return (
-    <button type="button" onClick={() => nav.sheet("sleep", { day: today })} className="panel -mb-2 mx-4 flex items-center gap-3 rounded-[18px] px-3.5 py-2.5 text-left active:opacity-80">
+    <section className="panel mx-4 overflow-hidden rounded-[18px]">
+    <button type="button" onClick={() => nav.sheet("sleep", { day: today })} className="flex w-full items-center gap-3 rounded-[18px] px-3.5 py-2.5 text-left active:opacity-80">
       <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[12px] text-[var(--sleep)]" style={{ background: "color-mix(in srgb, var(--sleep) 15%, transparent)", boxShadow: "inset 0 0 0 1px color-mix(in srgb, var(--sleep) 32%, transparent)" }}>
         <Moon size={17} />
       </span>
@@ -141,20 +157,26 @@ function SleepPrompt() {
         <span className="block truncate text-footnote text-ink-2">{any ? tr("Запишите ночь за минуту") : tr("Следите за сном и самочувствием")}</span>
       </span>
     </button>
+    <button type="button" className="min-h-11 w-full border-t border-line text-footnote font-medium text-ink-2 active:bg-surface-3" onClick={() => useData.getState().updateSettings({sleepPromptOff:true})}>{tr("Больше не спрашивать")}</button>
+    </section>
   );
+}
+
+function DayActions({total}: {total:number}) {
+  const today = useToday();
+  const reviewed = useData(s => s.settings.dayReviewedOn === today);
+  const planned = useData(s => s.settings.dayPlannedOn === today);
+  if (!reviewed && total > 0 && new Date().getHours() >= 17) {
+    return <Button size="md" variant="secondary" icon={Moon} className="min-h-11 flex-1" onClick={() => nav.sheet("reviewDay", {})}>{tr("Подвести итоги")}</Button>;
+  }
+  return <Button size="md" variant="secondary" icon={Sunrise} className="min-h-11 flex-1" onClick={() => nav.sheet("planDay", {})}>{planned ? tr("Изменить план") : tr("Спланировать день")}</Button>;
 }
 
 function DayCard({ total, completed, focus, inbox }: { total: number; completed: number; focus: number; inbox: number }) {
   const today = useToday();
   const name = useData((s) => s.settings.name);
-  const planned = useData((s) => s.settings.dayPlannedOn === today);
-  const reviewed = useData((s) => s.settings.dayReviewedOn === today);
-  const hour = new Date().getHours();
   const allDone = total > 0 && completed === total;
   const left = total - completed;
-  const evening = hour >= 17;
-  // Nothing to review on an empty day — offer to plan it instead.
-  const cta = evening && !reviewed && total > 0 ? "review" : !planned && hour < 17 ? "plan" : !planned && total === 0 ? "plan" : null;
   const first = name.trim().split(/\s+/)[0];
   const title = total === 0 ? tr("Дел на сегодня пока нет") : allDone ? tr("Всё сделано. Можно выдохнуть") : tr("{0} на сегодня", pluralN(left, ["дело", "дела", "дел"]));
 
@@ -187,21 +209,16 @@ function DayCard({ total, completed, focus, inbox }: { total: number; completed:
             <h2 className="font-display mt-0.5 text-[20px] leading-[26px] tracking-[-0.01em]">{title}</h2>
           </div>
         </div>
-        <div className="relative mt-3.5 flex gap-2">
+        <div className="relative mt-3.5 flex flex-wrap gap-2">
           {chips.map((t) => (
-            <button key={t.label} type="button" disabled={!t.onClick} aria-label={t.aria} onClick={t.onClick} className="tile flex h-9 items-center gap-2 rounded-[12px] px-3 text-footnote text-ink-2 enabled:active:opacity-70">
+            <button key={t.label} type="button" disabled={!t.onClick} aria-label={t.aria} onClick={t.onClick} className="tile flex min-h-11 items-center gap-2 rounded-[12px] px-3 text-footnote text-ink-2 enabled:active:opacity-70">
               <span className="num text-[15px] font-semibold text-ink">{t.n}</span>
               {t.label}
             </button>
           ))}
         </div>
       </div>
-      {cta === "plan" && (
-        <Button size="md" variant="secondary" block icon={Sunrise} className="mt-2.5" onClick={() => nav.sheet("planDay", {})}>{tr("Спланировать день")}</Button>
-      )}
-      {cta === "review" && (
-        <Button size="md" variant="secondary" block icon={Moon} className="mt-2.5" onClick={() => nav.sheet("reviewDay", {})}>{tr("Подвести итоги")}</Button>
-      )}
+      <div className="mt-2.5 flex"><DayActions total={total} /></div>
     </section>
   );
 }

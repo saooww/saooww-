@@ -1,0 +1,15 @@
+Widgets de iPhone
+¿Has anotado todos los gastos?
+Salir de la demo
+Tareas del fin de semana: {0}
+La demo se abre aparte. Los cambios se pierden al recargar la página.
+Para el prototipo de iOS. Incluye la fecha de pago y la frase si están disponibles. Importes opcionales. Archivo sin cifrar, actualización manual. Válido hasta dos horas.
+Incluir importes en este archivo
+No se pudieron guardar los datos
+Desactivar resumen del fin de semana
+Abrir demo
+Planes de fin de semana
+Planes de fin de semana los viernes
+Pagos antes del lunes {0}, previsión para el domingo por la noche {1}
+Pagos de mañana
+Guardar resumen

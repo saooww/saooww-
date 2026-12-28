@@ -1,0 +1,236 @@
+Les données ont été transférées depuis la version précédente de l’appli.
+Opérations dont le montant a changé : {0}.
+14 jours dans « Tâches ». Une nouvelle phrase et jusqu’à deux révisions par jour.
+1–{0}
+{0} · plafond dépassé
+{0} · risque de dépasser le plafond
+{0} d’affilée dans la norme
+{0} dans le vert cette année
+Montant manquant le {0} pour les paiements
+{0} d’affilée avec des tâches
+{0} % du budget
+Aurore
+Anglais pour le voyage
+Hors {0} · vérifiez le taux de change
+Aucun changement
+Hors épargne et placements. Les dépenses courantes sont estimées sur les 60 derniers jours. Dès le 10, le rythme du mois en cours est aussi pris en compte.
+En fin de mois sans nouvelles rentrées d’argent
+Hors paiements sans taux de change
+Hors dépenses courantes, comptes d’épargne et de placement. Les revenus sont comptés s’ils arrivent à temps.
+Sans rentrées d’argent
+Prochain prélèvement
+Paiements à venir
+Prochain paiement
+Prochaine échéance
+Total de l’objectif après versement
+Changement de compte rapide
+Lancement rapide
+Budget mensuel
+Le total inclut uniquement les dettes en {0}
+Épargne
+En équivalent {0}
+Le mois prochain
+On vous doit
+Rouvrir la tâche
+Retour au budget
+Le versement est calculé sur le plus petit de deux montants, le solde quotidien le plus bas et le solde sans rentrées d’argent. Au moins un cinquième reste en réserve.
+Hors solde total
+Apparence
+Restaurer une sauvegarde
+Restauration
+Tous les événements
+Je m’en souviens
+Inclus dans le montant disponible
+Choisissez les sections et leur ordre.
+Choisir les éléments
+Sélectionnez une ligne, par exemple « Assurance 9 800, 23/11 »
+Monter : {0}
+Terminé. Prochaine leçon le {0}
+Vos données seront rétablies à leur état du {0}. Nous sauvegarderons d’abord les entrées actuelles sur cet appareil.
+Données sur cet appareil
+Les données ont déjà changé. L’état précédent est disponible dans les sauvegardes locales.
+Deux semaines écoulées. Phrases apprises : {0} sur {1}.
+Nous divisons par {0} et arrondissons à l’entier inférieur.
+Disponible
+Disponible au {0}
+D’ici la fin du mois, les comptes courants devraient recevoir {0} et être débités de {1}.
+Reste d’ici la fin du mois
+Aucun événement d’ici la fin du mois
+Jusqu’à hier
+Restera à épargner
+Ajouter aux tâches
+Accès
+Devise différente. Saisissez le montant en {0}.
+À votre rythme habituel, il restera environ {1} le {0}. Exemple de versement pour « {3} » : {2}.
+À votre rythme habituel, il restera environ {1} le {0}. Exemple de versement : {2}.
+Encore 14 jours
+Encore disponible aujourd’hui
+Encore possibles à ce prix
+Perle
+Depuis le début
+Ce mois-ci
+Aucune entrée sur cette période
+Terminer la tâche
+Téléchargement lancé. Vérifiez le fichier dans vos téléchargements.
+Épinglé
+Enregistrer le sommeil
+Entrée supprimée
+Planifier une dépense
+Éclipse
+Cet appareil conserve jusqu’à trois sauvegardes récentes. Elles disparaissent si vous effacez les données du navigateur. Pour changer de téléphone, enregistrez une copie dans un fichier.
+Détail du calcul
+Modifier le plafond
+Iris
+Exclu du montant disponible
+Sources de revenus
+Au {0}
+Au {0} · avec rentrées d’argent
+Comment ce montant est-il calculé ?
+Calcul du plafond
+Comment respecter le plafond
+Calendrier des paiements
+Catégories de dépenses
+Sauvegardes
+Taux de change
+Fil
+Sauvegarde locale enregistrée et vérifiée
+Sauvegardes locales
+Glace
+Cuivre
+Entre comptes
+Le repère indique la part du mois écoulée. Les hachures montrent les dépenses au-delà du plafond.
+Mes listes
+Menthe
+Pour {0}
+{0} de {1}
+Sur les comptes de placement
+Sur les comptes courants avant dépenses
+Pour aujourd’hui
+Plafond du jour atteint
+Solde après l’opération
+Impossible de confirmer l’enregistrement des données. L’état précédent figure dans les sauvegardes locales.
+Impossible de confirmer la suppression de toutes les données sur cet appareil.
+Impossible de lire les sauvegardes locales. Enregistrez les données actuelles dans un fichier.
+Impossible de lire les données enregistrées.
+Impossible d’enregistrer et de vérifier la sauvegarde locale. Vos données restent inchangées.
+Données incomplètes
+Aucune entrée
+Aucune dépense
+Aucun compte en {0}
+Descendre : {0}
+Montant quotidien de référence
+À rembourser
+Survol
+Dépenses courantes sur {0}
+Dépenses courantes du jour
+Rythme habituel
+Opérations uniquement sur cet appareil : {0}. Uniquement dans la sauvegarde : {1}.
+Paiement
+Reste du budget
+Reste aujourd’hui
+Reste pour {0}
+Solde en fin de journée hors dépenses courantes.
+Solde en fin de journée avec les dépenses courantes.
+Le solde des comptes courants intègre les rentrées d’argent, paiements, virements prévus et dépenses courantes. Les comptes d’épargne et de placement sont exclus.
+Solde disponible aujourd’hui
+Ouvrir le budget
+Les virements entre comptes inclus ne changent pas le total.
+Virements prévus
+Redémarrez l’appli. Si l’erreur persiste, enregistrez une copie dans un dossier privé. La copie de secours est en clair et sans photos.
+Paiements
+Paiements et dettes
+Paiements prévus
+Les paiements sont comptés à leur date. Les dépenses courantes se basent sur la moyenne des 60 derniers jours. Dès le 10, cette moyenne et le rythme du mois en cours comptent à parts égales.
+Paiement depuis une note
+Paiement supprimé
+Réviser
+Rechercher des catégories
+Tout afficher
+Afficher la traduction
+Afficher les montants
+Après remboursement, il restera {0}
+Il ne restera aucun montant disponible après les dépenses prévues.
+Après les opérations prévues
+Dernier export : {0}
+Voir le paiement
+Rentrées d’argent
+Rentrées prévues
+Dépenses : {0} sur {1}
+Dépassement
+Dépassement du budget global
+Si le taux change, votre solde en {0} reste identique. Seul l’équivalent en {1} varie.
+À ce rythme, vos dépenses du mois atteindront environ {0}. Le plafond est de {1}.
+À ce rythme, total mensuel estimé à
+Confidentialité et sécurité
+Exemple
+Exemple de montant
+Prix estimé d’un trajet
+Prix estimé d’un achat
+Nous avons vérifié chaque jour jusqu’à la fin du mois. Le plafond le plus strict s’applique jusqu’au {0} inclus.
+Vérifier un autre montant
+Vérifier le montant ne crée aucune opération.
+Vérifiez le solde. Exemple : −1 500,50
+Prévision au {0} : {1}. Le montant disponible risque d’être insuffisant pour un versement immédiat.
+Continuer
+Projets
+Les nuits sans entrée ne comptent pas dans la moyenne
+Rubriques des réglages
+Calcul selon le budget
+Calcul selon les comptes
+Récurrents
+Sauvegardes
+Risque de dépassement · prévision {0}
+Au-delà
+Aujourd’hui, le montant restant sur les comptes courants est plus bas.
+Aujourd’hui, le montant restant au budget est plus bas.
+Risque de solde insuffisant aujourd’hui
+Payé aujourd’hui comme prévu
+Combien de trajets reste-t-il ?
+Combien d’achats reste-t-il ?
+Copiez le texte dans un endroit sûr. Il contient des données personnelles et n’est pas chiffré.
+Tâche suivante
+Événements
+Créer une tâche depuis la note
+Enregistrer l’entrée
+Sauvegarder ou restaurer
+Nous comparons les dépenses courantes au montant de référence du jour. Les paiements prévus sont comptés séparément.
+Échéance passée
+Prix
+Montants et graphiques masqués
+Comptes et devise
+Copie texte en clair, sans photos. Ne la partagez pas. Vous pouvez vérifier son contenu avant de l’importer.
+Type de compte
+Prévu uniquement
+Prévu uniquement au {0}
+Supprimer l’entrée ?
+Indiquez des heures de coucher et de lever différentes.
+Indiquer le taux
+Le fichier n’est pas chiffré. Choisissez un dossier privé.
+Fichier transmis. Vérifiez où il a été enregistré.
+Le fichier contient vos données financières, vos notes et les photos disponibles. Il n’est pas chiffré. Enregistrez-le dans un dossier privé, par exemple sur iCloud Drive. Vérifiez qu’il y apparaît.
+Phrase {0} sur {1}
+Certains montants sont exclus du calcul
+Contenu
+Étapes
+Export il y a {0} j. Fichier non chiffré.
+Exporter dans un fichier
+par rapport au montant du jour
+à
+risque de dépasser le plafond
+que sur la période {0}
+CSV de 2 Mo maximum en UTF-8. Indiquez la date, la description et le montant signé dans la devise du compte. Le rapprochement ne modifie aucune opération.
+Doublons possibles dans le CSV
+Choisissez des colonnes distinctes
+Et si j’achetais maintenant ?
+Compact
+Minimum avant la rentrée du {0}
+Description
+Afficher plus
+Après l’achat
+Simulation. L’achat ne sera pas enregistré.
+Vérifier le relevé
+La prévision tient compte du nouveau rythme des dépenses.
+Même date et même montant
+Verre
+Style
+Ligne {0}. Vérifiez la date, la description, la devise et les montants.

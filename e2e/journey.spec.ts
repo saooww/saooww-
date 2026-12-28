@@ -74,9 +74,14 @@ test("путь пользователя: счёт → доход → расхо�
   await expect(goalSheet).toHaveCount(0);
   await page.getByRole("tab", { name: "Профиль" }).click();
   await onView(page).getByText("Цели", { exact: true }).first().click();
-  await onView(page).getByRole("button", { name: "Пополнить" }).first().click();
+  // The profile can also offer “Пополнить цель” while navigation is starting.
+  await expect(onView(page).getByRole("heading", { name: "Отпуск", exact: true })).toBeVisible();
+  await onView(page).getByRole("button", { name: "Пополнить", exact: true }).click();
   await keypad(page, "10000");
-  await page.getByRole("button", { name: "Пополнить цель" }).click();
+  const deposit = page.getByRole("dialog", { name: "Отпуск" });
+  await expect(onView(page).locator('[inert][aria-hidden="true"] .personal-list [data-action="goal"]')).toHaveCount(1);
+  await expect(page.getByRole("button", { name: "Пополнить цель · Отпуск" })).toHaveCount(0);
+  await deposit.getByRole("button", { name: "Пополнить цель", exact: true }).click();
   await expect(page.getByText("Цель пополнена")).toBeVisible();
   await expect(onView(page)).toContainText("10 000");
   await onView(page).getByRole("button", { name: "Назад" }).click();

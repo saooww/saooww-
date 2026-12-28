@@ -1,0 +1,4 @@
+interface:
+  display_name: "ARDESSA Financial Intelligence"
+  short_description: "Проверка прогноза, долгов и финансовых отчётов"
+  default_prompt: "Используй $ardessa-financial-intelligence. Сверь прогноз, дневной остаток и отчёт на одних данных."

@@ -31,6 +31,7 @@
       // Apply the saved theme before first paint, so there is no flash.
       (function () {
         try {
+          if (new URLSearchParams(location.search).get("demo") === "1") return;
           // A small mirror of visual settings (the data itself lives in IndexedDB).
           var p = JSON.parse(localStorage.getItem("kapital-prefs") || "null");
           if (!p) {

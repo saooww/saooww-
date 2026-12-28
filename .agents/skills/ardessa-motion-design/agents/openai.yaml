@@ -1,0 +1,4 @@
+interface:
+  display_name: "ARDESSA Motion Design"
+  short_description: "Анимация, жесты и камера башни ARDESSA"
+  default_prompt: "Используй $ardessa-motion-design. Проверь переходы камеры при быстрых сменах счетов."

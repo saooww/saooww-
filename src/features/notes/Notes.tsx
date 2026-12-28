@@ -1,3 +1,4 @@
+import { usePrivateText } from "../../ui/privateText";
 import { isTravel } from "../planner/travel";
 import { useOpticalMotion } from "../../ui/useOpticalMotion";
 import { useEffect, useMemo, useState } from "react";
@@ -20,6 +21,7 @@ import { Sheet, useSheet } from "../../ui/Sheet";
 import { Checklist } from "../planner/TaskSheet";
 import { usePhotoUrl } from "../transactions/Photos";
 import { RichEditor } from "./RichEditor";
+import { moveChecklist } from "./toTasks";
 import { photoIdsOf } from "../../lib/richText";
 import { tr } from "../../i18n/i18n";
 
@@ -160,6 +162,7 @@ function NoteCover({ id }: { id: string }) {
 }
 
 function NoteCard({ note: n, index }: { note: Note; index: number }) {
+  const display = usePrivateText();
   const animate = useOpticalMotion();
   const list = n.checklist ?? [];
   const done = list.filter((c) => c.done).length;
@@ -187,16 +190,16 @@ function NoteCard({ note: n, index }: { note: Note; index: number }) {
             <BookOpen size={12} strokeWidth={2.2} />{tr("Дневник")}</div>
         )}
         <div className="flex items-start gap-1.5">
-          <span className="line-clamp-2 min-w-0 flex-1 text-callout font-semibold text-ink">{n.journal ? journalTitle(n.journal) : n.title || tr("Без названия")}</span>
+          <span className="line-clamp-2 min-w-0 flex-1 text-callout font-semibold text-ink">{n.journal ? journalTitle(n.journal) : display(n.title) || tr("Без названия")}</span>
           {n.pinned && <Pin size={13} className="mt-0.5 shrink-0 fill-current text-[var(--plan)]" />}
         </div>
-        {n.body && <p className={cn("mt-1 whitespace-pre-line text-footnote text-ink-2", cover ? "line-clamp-3" : "line-clamp-6", n.font === "serif" && "font-serif", n.font === "mono" && "font-mono")}>{n.body}</p>}
+        {n.body && <p className={cn("mt-1 whitespace-pre-line text-footnote text-ink-2", cover ? "line-clamp-3" : "line-clamp-6", n.font === "serif" && "font-serif", n.font === "mono" && "font-mono")}>{display(n.body)}</p>}
         {list.length > 0 && (
           <div className="mt-2 flex flex-col gap-1">
             {list.slice(0, 4).map((c) => (
               <div key={c.id} className="flex items-center gap-1.5 text-footnote">
                 <span className={cn("h-3 w-3 shrink-0 rounded-[4px] border", c.done ? "border-positive bg-positive" : "border-ink-3")} />
-                <span className={cn("truncate", c.done ? "text-ink-3 line-through" : "text-ink-2")}>{c.title}</span>
+                <span className={cn("truncate", c.done ? "text-ink-3 line-through" : "text-ink-2")}>{display(c.title)}</span>
               </div>
             ))}
             {list.length > 4 && <div className="text-caption text-ink-3">{tr("и ещё")}{" "}{list.length - 4}</div>}
@@ -252,6 +255,7 @@ function useLinkLabel() {
 const LINK_KIND: Record<LinkType, string> = { project: tr("Список"), task: tr("Дело"), goal: tr("Цель"), plan: tr("План"), debt: tr("Долг") };
 
 export function NoteEditor({ id, isNew }: { id: ID; isNew?: boolean }) {
+  const [picked, setPicked] = useState<Set<ID> | null>(null);
   const note = useData((s) => s.notes.find((n) => n.id === id));
   const projects = useData((s) => s.projects);
   const label = useLinkLabel();
@@ -261,7 +265,7 @@ export function NoteEditor({ id, isNew }: { id: ID; isNew?: boolean }) {
   useEffect(
     () => () => {
       const n = useData.getState().notes.find((x) => x.id === id);
-      if (n && isNew && !n.title.trim() && !n.body.trim() && !photoIdsOf(n.html).length && !(n.checklist ?? []).some((c) => c.title.trim())) useData.getState().deleteNote(id);
+      if (n && isNew && !n.title.trim() && !n.body.trim() && !n.links.length && !photoIdsOf(n.html).length && !(n.checklist ?? []).some((c) => c.title.trim())) useData.getState().deleteNote(id);
     },
     [id, isNew]
   );
@@ -284,6 +288,7 @@ export function NoteEditor({ id, isNew }: { id: ID; isNew?: boolean }) {
   };
 
   const openItems = (note.checklist ?? []).filter((c) => !c.done && c.title.trim());
+  const chosen = picked ?? new Set(openItems.map(c => c.id));
 
   const toTasks = () => {
     const linkedProject = note.links.find((l) => l.type === "project")?.id;
@@ -292,16 +297,13 @@ export function NoteEditor({ id, isNew }: { id: ID; isNew?: boolean }) {
       value: linkedProject ?? "",
       options: [{ value: "", label: tr("Входящие"), sub: tr("Разберёте при планировании дня") }, ...projects.filter((p) => !p.archived).map((p) => ({ value: p.id, label: p.name, iconName: p.icon }))],
       onSelect: (v: string) => {
-        const st = useData.getState();
-        const ids = openItems.map((c) => st.addTask({ title: c.title.trim(), priority: 0, repeat: "none", projectId: v || undefined }));
-        const fresh = useData.getState().notes.find((n) => n.id === id);
-        if (!fresh) return;
-        st.updateNote(id, {
-          checklist: (fresh.checklist ?? []).filter((c) => !openItems.some((o) => o.id === c.id)),
-          links: [...fresh.links, ...ids.map((tid) => ({ type: "task" as const, id: tid }))]
-        });
+        const result = moveChecklist(id, chosen, v || undefined);
+        setPicked(null);
+        if (!result) return nav.toast(tr("Такое дело уже есть"));
         haptic("success");
-        nav.toast(`${pluralN(ids.length, ["дело создано", "дела созданы", "дел создано"])}`, { tone: "positive" });
+        nav.toast(pluralN(result.count, ["дело создано", "дела созданы", "дел создано"]), {
+          tone: "positive", action: { label: tr("Отменить"), run: result.undo }
+        });
       }
     });
   };
@@ -374,12 +376,30 @@ export function NoteEditor({ id, isNew }: { id: ID; isNew?: boolean }) {
       <div className="mt-2 flex flex-col gap-5">
         {note.checklist ? (
           <div>
-            <Checklist header={tr("Чек-лист")} items={note.checklist} onChange={(checklist) => update({ checklist })} />
+            {picked ? (
+              <fieldset className="panel mx-4 rounded-lg px-4">
+                <legend className="text-footnote font-medium text-ink-2">{tr("Выбрать пункты")}</legend>
+                {openItems.map(c => (
+                  <label key={c.id} className="flex min-h-11 items-center gap-3 text-body [overflow-wrap:anywhere]">
+                    <input type="checkbox" className="h-5 w-5 shrink-0 accent-[var(--plan)]" checked={picked.has(c.id)} onChange={e => {
+                      const next = new Set(picked);
+                      if (e.target.checked) next.add(c.id);
+                      else next.delete(c.id);
+                      setPicked(next);
+                    }} />
+                    {c.title}
+                  </label>
+                ))}
+              </fieldset>
+            ) : <Checklist header={tr("Чек-лист")} items={note.checklist} onChange={(checklist) => update({ checklist })} />}
             {openItems.length > 0 && (
-              <div className="px-4 pt-2">
-                <Button size="sm" variant="tinted" icon={ListPlus} onClick={toTasks}>
-                  {openItems.length === 1 ? tr("Сделать делом") : tr("Сделать делами: {0}", openItems.length)}
+              <div className="flex flex-wrap items-center gap-3 px-4 pt-2">
+                <Button size="sm" variant="tinted" icon={ListPlus} disabled={!chosen.size} onClick={toTasks}>
+                  {chosen.size === 1 ? tr("Сделать делом") : tr("Сделать делами: {0}", chosen.size)}
                 </Button>
+                {(picked || openItems.length > 1) && <button type="button" className="min-h-11 px-2 text-subhead font-medium text-accent-ink" onClick={() => setPicked(picked ? null : new Set())}>
+                  {picked ? tr("Отмена") : tr("Выбрать пункты")}
+                </button>}
               </div>
             )}
           </div>

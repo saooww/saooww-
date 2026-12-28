@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
-import { Plus, Search } from "../../ui/glyphs";
+import { Moon, Plus, Search } from "../../ui/glyphs";
 import { useData } from "../../store/store";
 import { nav, useUI, type PlannerView } from "../../store/ui";
 import { usePhone } from "../home/nightfall/City";
@@ -55,6 +55,7 @@ export function PlannerScreen() {
           <div className="nf-switch"><Segmented value={view} onChange={setView} options={VIEWS} /></div>
         </>} actions={
           <>
+            <IconButton icon={Moon} label={tr("Сон")} onClick={() => nav.push("sleep")} />
             <IconButton icon={Search} label={tr("Поиск")} onClick={() => nav.sheet("search")} />
             <IconButton icon={Plus} label={view === "notes" ? tr("Новая заметка") : tr("Новое дело")} onClick={add} />
           </>

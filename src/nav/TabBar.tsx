@@ -38,7 +38,7 @@ export function TabBar() {
     <>
     {/* wide screens: a rail on the left instead of the floating capsule */}
     <aside aria-label={tr("Разделы")} className="desk-rail hidden">
-      <div className="px-3 pb-6 pt-1"><FullLogo size={26} layout="row" /></div>
+      <div className="px-3 pb-6 pt-1"><FullLogo size={20} layout="row" /></div>
       <button type="button" onClick={() => { haptic("medium"); nav.sheet("create"); }} className="fill-accent mb-5 flex h-11 items-center justify-center gap-2 rounded-[14px] text-callout font-semibold text-[var(--accent-on)] shadow-[0_10px_24px_-12px_var(--accent)] transition-transform active:scale-[0.98]">
         <OpticalGlyph name="plus" size={19} />{tr("Создать")}
       </button>

@@ -1,0 +1,4 @@
+interface:
+  display_name: "ARDESSA Performance"
+  short_description: "Производительность ARDESSA и автономной сборки"
+  default_prompt: "Используй $ardessa-performance. Проверь скорость запуска и автономное обновление."

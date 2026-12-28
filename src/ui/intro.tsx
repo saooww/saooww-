@@ -1,3 +1,4 @@
+import { showcase } from "../store/showcase";
 import { type ReactNode } from "react";
 import { motion } from "framer-motion";
 import { useData } from "../store/store";
@@ -28,7 +29,7 @@ export function introEnabled(): boolean {
   return enabled;
 }
 
-const INTRO_DAY_KEY = "ardessa-intro-day";
+const INTRO_DAY_KEY = showcase ? "ardessa-intro-preview" : "ardessa-intro-day";
 
 /**
  * The full intro plays on the first launch of the day only; later launches

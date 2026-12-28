@@ -1,3 +1,4 @@
+import { GoalScenarios } from "./GoalScenarios";
 import { useMemo, useState } from "react";
 import { Check, TriangleAlert } from "../../ui/glyphs";
 import { cn } from "../../lib/cn";
@@ -77,6 +78,7 @@ export function GoalWhatIf({ goal, info }: { goal: Goal; info: GoalInfo }) {
           </span>
         </div>
       )}
+      <GoalScenarios goal={goal} info={info} monthly={now.monthly}/>
     </section>
   );
 }

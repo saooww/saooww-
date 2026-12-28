@@ -1,4 +1,5 @@
-import { addDays, addMonths, diffDays, endOfMonth, formatDate, MONTHS_GEN, parseDay, pluralN, startOfMonth, type DayKey } from "./dates";
+import { addDays, addMonths, diffDays, endOfMonth, formatDate, MONTHS_GEN, parseDay, pluralN, startOfMonth, startOfWeek, type DayKey } from "./dates";
+import type { SafeToSpend } from "./safeToSpend";
 import { categoryRows, type FreeCash } from "./analytics";
 import type { LedgerEntry } from "./finance";
 import { formatMoney, type Minor } from "./money";
@@ -10,7 +11,7 @@ import { tr } from "../i18n/i18n";
  * from the person's own records only — every figure is a sum of real
  * operations, and each answer says how it was counted. Nothing is guessed.
  */
-export type Intent = "top" | "why" | "save" | "upcoming";
+export type Intent = "top" | "why" | "save" | "upcoming" | "daily" | "lastWeek";
 
 export interface AnswerRow {
   icon: string;
@@ -22,6 +23,7 @@ export interface AnswerRow {
 }
 
 export interface Answer {
+  needsRates?: boolean;
   intent: Intent;
   text: string;
   rows: AnswerRow[];
@@ -43,11 +45,57 @@ const pct = (v: number) => `${Math.round(Math.abs(v) * 100)}%`;
 /** Which question a free-form text asks, in any of the app's languages. */
 export function intentOf(text: string): Intent | null {
   const t = text.toLowerCase();
+  // An explicit day or category takes precedence over the generic monthly summary.
+  const spending = /трат|расход|spen[dt]|expense|gast|dépens|ausgab|ausgeb|despesa|harca|花|支出|使|खर्च/.test(t);
+  if (/прошл\p{L}* недел|предыдущ\p{L}* недел|(?:last|previous) week|semana pasada|semaine dernière|letzte\w* woche|semana passada|geçen hafta|上周|上週|先週|पिछले हफ़?्ते/u.test(t)) {
+    return spending ? "lastWeek" : null;
+  }
+  if (/сегодня|на день|today|hoy|aujourd|heute|hoje|bugün|今天|今日|आज/.test(t) &&
+      /(?:можно|могу) (?:по)?трат|(?:по)?тратить.*(?:можно|могу)|лимит|осталось|норма|can i spend|how much.*left|allowance|limit|puedo gastar|puis.je dépenser|ausgeben|posso gastar|harcayabil|能花|使える|使えます|खर्च कर सकता/.test(t) &&
+      !/отлож|накоп|сэконом/.test(t)) return "daily";
   if (/вырос|выросл|почему|больше чем|why|grew|grow|rose|increase|subi|augment|gestiegen|warum|aument|por qué|neden|arttı|为什么|増え|なぜ|क्यों|बढ़/.test(t)) return "why";
-  if (/отлож|накоп|сэконом|сколько можно|save|saving|ahorr|épargn|économ|spar|guardar|poupar|biriktir|存|貯|बचा/.test(t)) return "save";
+  if (/отлож|накоп|сэконом|save|saving|ahorr|épargn|économ|spar|guardar|poupar|biriktir|存|貯|बचा/.test(t)) return "save";
   if (/скоро|подписк|платеж|платёж|спиш|списан|upcoming|bill|payment|subscription|pago|paiement|zahlung|pagamento|ödeme|付款|支払|भुगतान/.test(t)) return "upcoming";
-  if (/больше всего|куда|на что|траты|расход|top|most|spend|gast|dépens|ausgab|despesa|harca|花|支出|使|खर्च/.test(t)) return "top";
+  if (/недел|вчера|сегодня|week|today|yesterday|кафе|café|cafe/.test(t)) return null;
+  if (/больше всего|куда|на что|top|most/.test(t) || spending) return "top";
   return null;
+}
+
+export function answerDaily(s: SafeToSpend | null, base: string): Answer {
+  if (!s) return { intent: "daily", text: tr("Добавьте остатки — посчитаю сумму на день"), rows: [], how: tr("Сейчас на счетах для трат") };
+  const money = (v: Minor) => formatMoney(v, { currency: base });
+  const caption = s.today < 0 ? tr("Сегодня сверх нормы") : s.today > 0 ? tr("Можно потратить сегодня") : tr("На сегодня лимит исчерпан");
+  const rows: AnswerRow[] = [
+    { icon: "Wallet", title: tr("Норма на день"), value: money(s.allowance) },
+    { icon: "ShoppingBag", title: tr("Обычные траты сегодня"), value: money(s.spentToday) }
+  ];
+  if (s.shortfall) rows.push({ icon: "CalendarCheck", title: tr("{0} на платежи не хватит", formatDate(s.shortfall.day)), value: money(s.shortfall.amount), tone: "negative" });
+  return {
+    intent: "daily", text: [caption, money(Math.abs(s.today))].join(" · "), rows,
+    how: s.basis === "budget" ? tr("Сегодня меньше остаётся по бюджету.") :
+      tr("Проверили каждый день до конца месяца. Самый строгий лимит действует по {0} включительно.", formatDate(s.until))
+  };
+}
+
+/** Match one unambiguous expense category, including short names like «кафе».
+ * An unresolved category must never fall back to the entire month's spending. */
+export function answerLastWeek(question: string, entries: LedgerEntry[], categories: Map<ID, Category>, today: DayKey, base: string): Answer | null {
+  const words = (s: string) => s.toLowerCase().match(/[\p{L}\p{M}\d]+/gu) ?? [];
+  const tokens = new Set(words(question));
+  const matches = [...categories.values()].filter(c => c.kind === "expense" &&
+    words(c.name).some(w => w.length >= 3 && tokens.has(w)));
+  if (matches.length !== 1) return null;
+  const [category] = matches;
+  const thisMonday = startOfWeek(today);
+  const from = addDays(thisMonday, -7);
+  const to = addDays(thisMonday, -1);
+  const result = spendBy(entries.filter(e => e.tx.categoryId === category.id), from, to);
+  const period = [formatDate(from, { long: true }), formatDate(to, { long: true })].join(" – ");
+  return {
+    intent: "lastWeek", text: [tr("Прошлая неделя"), period].join(" · "),
+    rows: [{ icon: category.icon, color: category.color, title: category.name, sub: pluralN(result.count, ["операция", "операции", "операций"]), value: formatMoney(result.total, { currency: base }) }],
+    how: tr("Переводы между своими кошельками, долги и цели не считаются доходами и расходами.")
+  };
 }
 
 function spendBy(entries: LedgerEntry[], from: DayKey, to: DayKey): { by: Map<string, Minor>; total: Minor; count: number } {

@@ -1,0 +1,143 @@
+! Shortfall
+{0} mo.
+Audio isn’t saved. You’ll review the entry before adding it.
+No balance change
+Previously
+At the airport
+In town
+On the first day of the shortfall, your spending accounts will be {0} short.
+At a café
+In a shop
+At a hotel
+At a restaurant
+In a taxi
+The file includes amounts and category names. It isn’t encrypted.
+This browser doesn’t support sounds.
+Enter a task name
+Type a phrase
+Correct
+{0} of {1} correct
+Record again
+Correct answer — {0}
+Full dialogue
+Enable
+Enable all
+All debts
+You
+Choose a shorter period.
+Choose another period or add income and expenses.
+Choose a different account in the goal’s currency.
+This choice lasts until you close the app
+Choose a date on the chart
+Voice
+Shortfall
+Dialogue
+Conversations and listening
+Keyboard dictation
+For you
+Install an English voice on your device to hear the dialogue. You can read the lines for now.
+Show amounts on Home to view and export the report.
+Add an account and include it in your total balance.
+Dragon
+Set aside this amount monthly starting today. The forecast deducts the full balance on the due date. No interest is added.
+You have overdue debts
+Full period
+Завтра напомни оплатить интернет
+Delay
+{0} mo. of savings
+Reserve unknown
+App sounds
+Of the last three months, {0} had expenses and were included.
+Change
+Change in debt
+Due by {0}
+Current period
+How net worth is calculated
+Net worth by {0}
+Current net worth
+Koi
+Short tones on first tap and when saving transactions and goals. Sounds are off when amounts are hidden.
+On-device dictation is unavailable. Type or use your keyboard’s microphone under its privacy settings.
+Lowest spending balance of {0} on {1}.
+Мне Андрей должен 15 тысяч до пятницы
+At the station
+End of day
+Number of months
+Listening
+Current account balances
+Savings {0}. Average monthly spending {1}.
+In Russian, e.g. такси 850 вчера
+Customise
+Couldn’t recognise speech. Type instead or check microphone access.
+Couldn’t save report
+Weekly, monthly and yearly · PDF and Excel
+Not enough data to compare
+No transactions in this period
+No spending accounts to check payments against.
+Shortfall from {0}
+New practice
+At least one past month with expenses is needed.
+Usual daily spending is {0}.
+Required payments
+Say one phrase. Pause to see a draft.
+Ожидаемая зарплата 120 тысяч на 25 число
+Outstanding {0}. Due this period {1}.
+Set aside {0} a month
+Disable all
+Cancel recording
+Report unavailable
+Reports
+Clear phrase
+Repayment plan
+Planned payments are covered
+Daily spending down 10%. Scheduled payments stay the same.
+Review mistakes
+Repayments reduce your balance and debt equally. Net worth stays the same.
+Preparing…
+Suggestions use spending over 30 days, upcoming payments and goal progress. Your choices stay on this device.
+Suggestions appear when you have repeated expenses, payments or goals.
+Show amounts to use voice input.
+Show text
+Try an example
+Income and repayments to you arrive 14 days late. Payment dates stay the same.
+Потратил 850 на такси
+Previous dialogue
+Review entry
+Check the accounts used in this period.
+Check the account and currency.
+Checking availability…
+Net worth forecast
+Overdue receipts of {0} are excluded.
+Forecast section
+On-device recognition
+Spending beyond the plan hasn’t been calculated yet.
+Analytics view
+Result
+Speak in Russian
+Speech speed
+Hide translation
+Next dialogue
+Listening…
+Other speaker
+Health
+Scenario
+Spend −10%
+Practice complete
+No debts to repay
+Enter a name and check the due date.
+Enter the missing exchange rates.
+Enter a single amount and check the date.
+Set a due date for the calculation
+Confirm the date
+Specify an existing goal by name.
+Includes income and expenses across all accounts at your rates. Transfers, goals and debts are excluded.
+Only recorded plans, recurring transactions and debts with due dates are included.
+Financial health
+Phrase
+Phrase to review
+Goals outside accounts
+Frequent expense
+Silk
+vs
+vs current net worth
+• Payment or receipt

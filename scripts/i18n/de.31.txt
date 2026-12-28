@@ -1,0 +1,145 @@
+Englisch
+Ohne Anhänge und eigene Fotos auf Karten
+Bei fehlendem Wechselkurs kann die Summe unvollständig sein. Kurse prüfen
+Ohne Alltagsausgaben, Spar- und Anlagekonten.
+Ohne Eingänge entfallen auch eingehende Überweisungen.
+Tickets
+Nicht mehr fragen
+Buchungen
+Budget vor Ort
+Pro Tag nach geplanten Ausgaben
+Die Summe umfasst nur Einnahmen und Ausgaben.
+Ø {0} Std. {1} Min.
+Dateipasswort eingeben. Vor dem Ersetzen wird der Inhalt der Sicherung angezeigt.
+Betrag und Dauer von 1 bis 365 Tagen eingeben.
+Oben stehen nur die Zahlungen dieses Monats. Unten folgt der gesamte Zahlungsplan.
+Ursprüngliches Design wiederherstellen
+Zum aktuellen Zeitraum
+Monatlicher Sparbetrag
+Monatliche Einzahlungen ab nächsten Monat oder zum früheren Zieltermin. Der Tiefststand enthält übliche Ausgaben und Zahlungen von Ausgabenkonten. Es wird nichts gespeichert.
+Fotos einschließen
+Alle Buchungen zu aktuellen Kursen, auch Überweisungen.
+JPG, PNG oder WebP bis 18 MB auswählen
+Bis zu drei Aufgaben auswählen, um mit dem Wichtigsten zu beginnen
+Bis zu drei Aufgaben auswählen, um mit dem Wichtigsten zu beginnen.
+Eigenes Foto wählen
+Hohe Priorität
+Aufgabe für Montag · {0}
+Details
+Kartendesigns
+Kartendesign
+Kartendesign gespeichert
+Für die Berechnung fehlt der Kurs für {0}
+Tage
+Auswahl hinzufügen
+Notiz hinzufügen
+Buchungen aus CSV hinzufügen?
+Dokumente
+Einnahmen minus Ausgaben
+Wenn das Einkommen später kommt
+Wenn sich Eingänge verzögern
+Wunschtermin
+Kranich
+Wird geladen…
+Dateipasswort festlegen
+Notizen zu diesem Ziel. Keine Pass- oder Kartendaten eintragen.
+Verschlüsseln und speichern
+Geschützte Sicherung
+Änderung auf Ausgabenkonten
+Budget bearbeiten
+Plan bearbeiten
+Karte und Turm
+Layout
+Tageslimit
+Matt
+Minimalistisch
+Tiefststand bis Monatsende
+Mein Foto
+Auf dem gewählten Konto fehlen
+Auf der Startseite
+Für Zahlungen reicht es nicht
+Für die Reise
+Auf Ausgabenkonten
+Mindestens {0} Zeichen. Passwort separat aufbewahren. Ohne Passwort lässt sich die Sicherung nicht wiederherstellen.
+Geschützte Datei konnte nicht gespeichert werden
+Für geplante Ausgaben fehlt Geld
+Falsches Passwort oder beschädigte Datei
+Keine Daten
+Kein Konto in {0} verfügbar
+Keine Berechnung
+Heute kein Satz
+Motive
+Die normale Sicherung ist unverschlüsselt. Sie enthält Finanzdaten und Notizen. Bitte in einem privaten Ordner speichern.
+Bis Monatsende erwartet
+Opal
+Buchungen hinzugefügt
+Buchungen für {0}
+Umlaufbahn
+Noch {0} vom Tageslimit
+Noch ausstehend
+Übrig bleiben {0}
+Kontostand nach Import
+Offene Aufgaben
+Geschützte Sicherung öffnen
+Sicherung öffnen
+Nur Einnahmen und Ausgaben in {0} markieren. Überweisungen zwischen eigenen Konten manuell hinzufügen.
+Schlafzeiten und Befinden eintragen. Im Verlauf sind Schlafrhythmus und durchschnittliche Schlafdauer zu sehen.
+Panther
+Passwörter stimmen nicht überein
+Passwort für die neue Sicherung
+Dateipasswort
+Reisepass
+Überweisungen zwischen Konten ändern die Summe der Einnahmen und Ausgaben nicht.
+Zahlung
+Passwort wiederholen
+Reisevorbereitung
+Sparrate zum Termin berechnen
+An Motiv anpassen
+Zielbetrag zum Termin berechnen
+Wochendetails
+Kartenbeleuchtung
+Oberfläche
+Fotoposition
+Polarnacht
+Vorheriger Tag
+Brandung
+Ausgewählte Zeilen noch einmal prüfen.
+Wir prüfen Ausgaben und Zahlungen bis Monatsende ohne erwartete Einnahmen und eingehende Überweisungen.
+Überfällige Eingänge von {0} sind nicht enthalten
+Überfälliges Einkommen zählt nicht zum Limit
+Vormonate zählen nicht zur Summe
+Berechnung in der Reisewährung. Kontostände und Sparziel bleiben unverändert.
+Geplante Ausgaben der Kategorie sind berücksichtigt. Auch Gesamtbudget und Kontostand prüfen.
+Satin
+Ersparnisse, Anlagen und Konten außerhalb des Gesamtsaldos bleiben unberücksichtigt.
+Über dem Limit
+Geschwindigkeit
+Nächster Eingang
+Nächster Tag
+Zufälliges Motiv
+Schlaf im Wochenrückblick
+Art und Währung des verknüpften Plans beibehalten
+Sparrate und Betrag beibehalten
+Morgens nach dem Schlaf fragen
+Wir vergleichen die Kontostände am Tagesende. Die genaue Uhrzeit der Buchungen ist unbekannt.
+Drei Varianten vergleichen
+Termin zu weit entfernt
+Versicherung
+Konto „{0}“ · {1}. Ausgewählte Zeilen: {2}. Einnahmen und Ausgaben werden ohne Kategorie mit dem Tag CSV erfasst. Zuerst wird eine lokale Sicherung erstellt.
+Aktueller Monat
+Nur Turm
+Nur Abgleich
+Aus dem Fokus nehmen
+Muster
+Sparbetrag über null eingeben
+Positiven Betrag mit höchstens zwei Nachkommastellen eingeben.
+Für den Import die Währungsspalte auswählen.
+Einreisebestimmungen
+Limit festlegen
+Folie
+Foto nicht verfügbar
+Fuji
+Farbe statt Motiv
+Inhalte der Widgets
+Dieser Browser unterstützt keine Verschlüsselung
+bei einer Einzahlung heute

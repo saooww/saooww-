@@ -1,0 +1,236 @@
+Data was migrated from the previous version of the app.
+Transactions with a different amount · {0}.
+14 days in Tasks. One new phrase and up to two reviews a day.
+1–{0}
+{0} · over the limit
+{0} · at risk of going over
+{0} in a row within limit
+{0} in the black this year
+{0} · payment shortfall
+{0} in a row with tasks done
+{0}% of budget
+Aurora
+English for travel
+Excludes {0} · check the exchange rate
+No change
+Excludes savings and investments. Everyday spending is based on the last 60 days. Starting on the 10th, we also factor in this month’s pace.
+Month-end balance without new income
+Excludes payments with no exchange rate
+Excludes everyday spending, savings accounts and investment accounts. Assumes income arrives on time.
+Without income
+Next charge
+Upcoming payments
+Next payment
+Next due date
+Goal balance after deposit
+Quick account switch
+Quick launch
+Monthly budget
+Total only includes debts in {0}
+In savings
+Converted to {0}
+Next month
+Owed to you
+Reopen task
+Back to budget
+We use the lower of the minimum daily balance and the balance without new income. At least one fifth stays in reserve.
+Excluded from total balance
+Appearance
+Restore from backup
+Restore
+All events
+I remembered
+Included in available spending money
+Choose sections and arrange them.
+Choose items
+Select a line like “Insurance 9 800, 23/11”
+Move up · {0}
+Done. Next lesson on {0}
+Your data will be restored to {0}. First, we’ll make a local backup of your current records.
+Data on this device
+Your data has changed. The previous version is in your local backups.
+Two weeks complete. You learned {0} of {1} phrases.
+Divide by {0} and round down to a whole amount.
+For spending
+For spending by {0}
+Expected on spending accounts by month-end · {0} in and {1} out.
+Left for the month
+No events left this month
+Before today
+Still needed for goal
+Add to Tasks
+Access
+Different currency. Enter the amount in {0}
+At your usual pace, you’ll have about {1} left by {0}. You could add {2} to “{3}”.
+At your usual pace, you’ll have about {1} left by {0}. You could set aside {2}.
+14 more days
+Still available today
+More at this price
+Pearl
+All time
+This month
+No entries for this period
+Complete task
+Download started. Check your Downloads folder.
+Pinned
+Log sleep
+Entry deleted
+Plan an expense
+Eclipse
+This device stores up to three recent backups. Clearing browser data deletes them. Save a file to move your data to another phone.
+Breakdown
+Edit limit
+Iris
+Excluded from available spending money
+Income sources
+By {0}
+By {0} · with income
+How was this amount calculated?
+How we calculated the limit
+How to stay within the limit
+Payment calendar
+Expense categories
+Backups
+Exchange rate
+Timeline
+Local backup saved and verified
+Local backups
+Ice
+Copper
+Between accounts
+The marker shows how much of the month has passed. Stripes show spending above the limit.
+My lists
+Mint
+For {0}
+{0} {1}
+In investment accounts
+Spending accounts before expenses
+For today
+Today’s limit reached
+Account balance after transaction
+We couldn’t verify that your data was saved. You can find the previous version in local backups.
+We couldn’t confirm that all data was deleted from this device.
+We couldn’t read local backups. Save your current data to a file.
+We couldn’t read the saved data.
+We couldn’t save and verify a local backup. Your data is unchanged.
+Incomplete data
+No entries
+No expenses
+No account in {0}
+Move down · {0}
+Daily allowance
+You owe
+Flyby
+Everyday spending for {0}
+Everyday spending today
+Usual pace
+Transactions only on this device · {0}. Only in the backup · {1}.
+Payment
+Budget remaining
+Left today
+Balance on {0}
+End-of-day balance before everyday spending.
+End-of-day balance after everyday spending.
+The spending account balance includes income, payments, scheduled transfers and everyday spending. Savings and investment accounts are excluded.
+Remaining today
+Open budget
+Transfers between included accounts don’t change the total.
+Scheduled transfers
+Restart the app. If the problem persists, save a backup in a private folder. The emergency backup is unencrypted and doesn’t include photos.
+Payments
+Payments and debts
+Scheduled payments
+Payments are included on their due dates. We use 60 days of average everyday spending. From the 10th, we give that average and this month’s pace equal weight.
+Payment from note
+Payment deleted
+Review again
+Search categories
+Show all
+Show translation
+Show amounts
+{0} will remain after repayment
+Nothing will be left after planned expenses.
+After planned transactions
+Last export · {0}
+View payment
+Income
+Expected income
+Spent {0} of {1}
+Over limit
+Over total budget
+Changing the exchange rate leaves the balance in {0} intact. Only its value in {1} changes.
+At this pace, you’ll spend about {0} this month. Your limit is {1}.
+At this pace, monthly spending will be about
+Privacy and security
+Example
+Sample amount
+Estimated fare
+Estimated purchase price
+We checked every day through month-end. The tightest limit applies through {0}, inclusive.
+Try a different amount
+Trying an amount doesn’t create a transaction.
+Check your balance. For example, −1 500.50
+The forecast for {0} is {1}. There may not be enough available to contribute right now.
+Continue
+Projects
+Unlogged nights don’t affect the average
+Settings sections
+Based on budget
+Based on accounts
+Recurring
+Backups
+At risk of going over · forecast {0}
+Over by
+Spending accounts leave less for today.
+The budget leaves less for today.
+Funds may run short today
+Scheduled payments made today
+How many rides are left?
+How many purchases are left?
+Copy the text to a safe place. It’s unencrypted and contains personal data.
+Next task
+Events
+Create task from note
+Save entry
+Save or restore
+We compare everyday spending with today’s allowance. Scheduled payments are counted separately.
+Overdue
+Cost
+Amounts and charts are hidden
+Accounts and currency
+Text backup without encryption or photos. Don’t share it with anyone. You can review the contents before importing.
+Account type
+Plans only
+Plans only by {0}
+Delete entry?
+Enter different times for bedtime and waking up
+Set exchange rate
+The file is unencrypted. Choose a private folder.
+File sent. Check where it was saved.
+The file contains financial records, notes and available photos. It’s unencrypted. Save it in a private folder, for example in iCloud Drive. Check that the file is there.
+Phrase {0} of {1}
+Some amounts are excluded
+What’s inside
+Steps
+Days since export · {0}. The file is unencrypted.
+Export to file
+compared with today’s amount
+at
+at risk of going over
+than in {0}
+UTF-8 CSV up to 2 MB. Select the date, description and signed amount in the account currency. Reconciliation won’t change any transactions.
+Possible duplicates in CSV
+Choose different columns
+What if I buy it now?
+Compact
+Lowest balance before income on {0}
+Description
+Show more
+After purchase
+Preview only. The purchase won’t be saved.
+Check statement
+The forecast reflects your new spending pace.
+Matches by date and amount
+Glass
+Style
+Row {0}. Check the date, description, currency and amounts.

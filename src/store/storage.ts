@@ -1,3 +1,4 @@
+import { showcase } from "./showcase";
 import type { PersistStorage, StateStorage, StorageValue } from "zustand/middleware";
 
 /**
@@ -10,7 +11,8 @@ import type { PersistStorage, StateStorage, StorageValue } from "zustand/middlew
  * localStorage.
  */
 
-const DB_NAME = "kapital";
+const DB_NAME = showcase ? "ardessa-showcase" : "kapital";
+const previewData = new Map<string,string>();
 const DB_VERSION = 1;
 export const KV = "kv";
 export const PHOTOS = "photos";
@@ -18,10 +20,11 @@ export const PHOTOS = "photos";
 let dbPromise: Promise<IDBDatabase> | null = null;
 
 export function hasIDB(): boolean {
-  return typeof indexedDB !== "undefined";
+  return !showcase && typeof indexedDB !== "undefined";
 }
 
 export function openDB(): Promise<IDBDatabase> {
+  if (showcase) return Promise.reject(new Error("No database in demo mode"));
   if (!dbPromise) {
     dbPromise = new Promise<IDBDatabase>((resolve, reject) => {
       const req = indexedDB.open(DB_NAME, DB_VERSION);
@@ -110,6 +113,7 @@ function lsGet(key: string): string | null {
 }
 
 export async function kvGet(key: string): Promise<string | null> {
+  if (showcase) return previewData.get(key) ?? null;
   if (hasIDB()) {
     try {
       const v = await idb.get<string>(KV, key);
@@ -122,6 +126,7 @@ export async function kvGet(key: string): Promise<string | null> {
 }
 
 export async function kvSet(key: string, value: string): Promise<void> {
+  if (showcase) { previewData.set(key,value); return; }
   if (hasIDB()) {
     try {
       await idb.set(KV, key, value);
@@ -147,6 +152,7 @@ export async function kvSet(key: string, value: string): Promise<void> {
 }
 
 export async function kvDel(key: string): Promise<void> {
+  if (showcase) { previewData.delete(key); return; }
   if (hasIDB()) {
     try {
       await idb.del(KV, key);
@@ -243,6 +249,7 @@ function writePending(): Promise<unknown> {
  * localStorage, synchronously. The next launch prefers that copy.
  */
 export function rescuePending() {
+  if (showcase) return;
   const latest = pending ? { name: pending.name, json: JSON.stringify(pending.value), seq: seq + 1 } : inFlight;
   if (!latest || latest.seq === rescueSeq) return;
   try {
@@ -263,6 +270,7 @@ export function flushPersist(): Promise<unknown> {
 export function persistStorage<S>(): PersistStorage<S> {
   return {
     async getItem(name) {
+      if (showcase) return null;
       // Changes rescued when the app last went away are newer than the database.
       let rescued: string | null = null;
       try {

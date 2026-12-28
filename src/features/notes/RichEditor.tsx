@@ -7,6 +7,9 @@ import { haptic } from "../../lib/haptics";
 import { MARK_COLORS, TEXT_COLORS, htmlToText, sanitizeHtml, textToHtml } from "../../lib/richText";
 import { photoUrl, savePhoto, photosSupported } from "../../store/photos";
 import { nav } from "../../store/ui";
+import { useData } from "../../store/store";
+import { todayKey } from "../../lib/dates";
+import { paymentFromLine } from "./payment";
 import { PhotoViewer } from "../transactions/Photos";
 import { tr } from "../../i18n/i18n";
 
@@ -76,6 +79,7 @@ export function RichEditor({
   const [block, setBlock] = useState("p");
   const [panel, setPanel] = useState<Panel>(null);
   const [empty, setEmpty] = useState(true);
+  const [selection, setSelection] = useState("");
   const [viewer, setViewer] = useState<{ ids: string[]; i: number } | null>(null);
   const [busy, setBusy] = useState(false);
   const latest = useRef(onChange);
@@ -116,7 +120,11 @@ export function RichEditor({
     const onSel = () => {
       const sel = window.getSelection();
       const el = root.current;
-      if (!sel || !el || !sel.rangeCount || !el.contains(sel.anchorNode)) return;
+      if (!sel || !el || !sel.rangeCount || !el.contains(sel.anchorNode) || !el.contains(sel.focusNode)) {
+        setSelection("");
+        return;
+      }
+      setSelection(sel.isCollapsed ? "" : sel.toString().trim());
       range.current = sel.getRangeAt(0).cloneRange();
       const st: Record<string, boolean> = {};
       for (const c of ["bold", "italic", "underline", "strikeThrough", "insertUnorderedList", "insertOrderedList"] as Cmd[]) st[c] = document.queryCommandState(c);
@@ -196,9 +204,24 @@ export function RichEditor({
   );
   const Sep = () => <span aria-hidden className="mx-1 h-5 w-px shrink-0 bg-[var(--line)]" />;
 
+  const draftPayment = () => {
+    const { wallets, settings } = useData.getState();
+    const draft = paymentFromLine(selection, todayKey(), settings.baseCurrency);
+    if (!draft) return nav.toast(tr("Выделите строку, например «Страховка 9 800, 23 ноября»"));
+    const matching = wallets.filter(w => !w.archived && w.currency === draft.currency);
+    const wallet = matching.find(w => w.id === settings.defaultWalletId) ?? matching[0];
+    if (!wallet) return nav.toast(tr("Нет счёта в валюте {0}", draft.currency));
+    flush();
+    nav.sheet("plan", { kind: "expense", date: draft.date, fromNote: { noteId, walletId: wallet.id, amount: draft.amount, title: draft.title } });
+  };
+
   return (
     <div>
       <div className="rich-bar sticky top-0 z-10 -mx-5 mb-1 px-3 py-1.5">
+        {selection && (
+          <button type="button" className="min-h-11 px-2 text-subhead font-medium text-accent-ink"
+            onPointerDown={e => e.preventDefault()} onClick={draftPayment}>{tr("Платёж из заметки")}</button>
+        )}
         <div className="scroll-x flex items-center gap-0.5" role="toolbar" aria-label={tr("Оформление текста")}>
           <Btn label={tr("Заголовок")} on={block === "h2"} onClick={() => setBlockTo("h2")} wide><b className="text-[15px]">H1</b></Btn>
           <Btn label={tr("Подзаголовок")} on={block === "h3"} onClick={() => setBlockTo("h3")} wide><b className="text-[14px]">H2</b></Btn>
