@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { applyAllocation, type AllocationDraft } from "../lib/allocation36";
 import { showcase } from "./showcase";
 import { persist } from "zustand/middleware";
 import { useCallback, useContext, useRef, useSyncExternalStore } from "react";
@@ -43,6 +44,7 @@ export type TxInput = Omit<Transaction, "id" | "createdAt" | "tags"> & { tags?: 
 
 export interface DataActions {
   // ledger
+  allocateIncome(draft: AllocationDraft): boolean;
   addTransaction(input: TxInput): ID;
   updateTransaction(id: ID, patch: Partial<Transaction>): void;
   deleteTransaction(id: ID): void;
@@ -160,6 +162,13 @@ const useDataStore = create<DataState>()(
       ...initialData(),
 
       /* ---------------- ledger ---------------- */
+
+      allocateIncome(draft) {
+        const transactions = applyAllocation(get(), draft, nowISO());
+        if (!transactions) return false;
+        set({ transactions });
+        return true;
+      },
 
       addTransaction(input) {
         const now = nowISO();

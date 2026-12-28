@@ -2,16 +2,16 @@ import { tr } from "../../i18n/i18n";
 import { formatDate } from "../../lib/dates";
 import { formatPercent } from "../../lib/money";
 import { toBase } from "../../lib/finance";
-import { spendableBalance, spendingWallets } from "../../lib/analytics";
+import { spendableBalance, spendingBalances, spendingWallets } from "../../lib/analytics";
 import type { SafeToSpend } from "../../lib/safeToSpend";
 import { Money } from "../../ui/Money";
 import { ChevronDown, Clock, TriangleAlert, WalletCards } from "../../ui/glyphs";
-import { useAppData, useBalances } from "../../store/hooks";
+import { useAppData, useBalances, useToday } from "../../store/hooks";
 import "./allowance.css";
 
 export function AllowanceSummary({ limit: s, conservative, accountsOpen, showAccounts, children }: { showAccounts:boolean; children:React.ReactNode; accountsOpen?:boolean; limit: SafeToSpend; conservative: SafeToSpend | null }) {
   const data = useAppData();
-  const balances = useBalances();
+  const balances = spendingBalances(data, useBalances(), useToday());
   const { baseCurrency: base, hideAmounts: hidden } = data.settings;
   const over = s.today < 0;
   const ratio = s.allowance ? Math.max(0, s.today / s.allowance) : 0;

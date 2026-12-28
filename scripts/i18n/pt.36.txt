@@ -1,0 +1,146 @@
++14 dias
++3 dias
++7 dias
+Adiantamento previsto
+Sem as cotações de {0}, o limite pode ficar alto demais.
+O próximo pagamento vence em {0}. Confira o valor de {1}.
+Aumento
+Atalhos e Botão de Ação
+No app Atalhos, abra o ARDESSA e escolha adicionar uma despesa, escanear um recibo ou ver o resumo semanal. É preciso ter o ARDESSA para iPhone.
+No prazo
+Neste navegador, confira os dados na foto ou cole o texto do recibo.
+Moeda do recibo
+Digite um valor com até duas casas decimais.
+O aporte supera o que falta para a meta.
+Mostre os valores na tela inicial para ver o cálculo e as datas de recebimento.
+Mostre os valores na tela inicial para ver a comparação e as dicas.
+Todos os dias
+Pagamentos até o dia de receber
+Colar texto do recibo
+Cole o texto do recibo ou copie os dados da foto.
+Selecione
+Escolha um recebimento nos próximos 365 dias.
+Escolha outra entrada
+Escolha outra semana ou adicione uma transação.
+Escolha uma conta separada para a reserva.
+Escolha uma conta para a reserva
+Escolha uma meta
+Escolher semana
+Profundezas
+Mesmo sem gastar mais, você precisa depositar pelo menos {0} na conta.
+Data da compra
+Vai faltar dinheiro em {0}
+Dia do pagamento
+Para comparar, informe as cotações de {0}.
+Até {0}
+Não há pagamentos até o dia de receber.
+Escolha um recebimento
+Antes de receber
+Faltam {0} para a meta
+Adicionar pagamento
+Adicionar conta
+Adicionar conta em {0}
+Adicionar meta em {0}
+Receita distribuída
+E se o salário atrasar?
+Nos mesmos dias, você gastou {0} a mais. Confira suas compras.
+Não há registros nos mesmos dias da semana anterior.
+Você gastou {0} neste período. Veja os detalhes.
+Nenhuma despesa em categorias ativas nesta semana.
+Preencher com o texto
+Salário em partes
+Aqui aparecem as entradas já recebidas em contas ativas. O cálculo exclui os valores previstos.
+Alterar data
+Valor a confirmar
+Como a receita é distribuída
+Câmera
+Quando é o próximo pagamento?
+Limite diário e atraso do salário
+Loja
+Loja, data, valor total
+Redução
+Menor saldo · {0}
+Pode gastar
+Pode distribuir
+Mustang
+Não há pagamentos previstos nesta conta nos próximos 30 dias.
+Dia a dia
+Para pagamentos
+A conta não tem saldo disponível.
+Meta
+Esta conta não tem saldo disponível.
+Esta conta já tem uma despesa do mesmo valor na mesma data.
+Poupança e investimentos ficam fora deste orçamento.
+Definir cotações
+Não foi possível identificar o total. Digite o valor.
+Não foi possível abrir a foto. Escolha um JPEG ou PNG de até 24 MB.
+Não foi possível ler o recibo. Copie os dados da foto.
+Sem receitas ou despesas
+Falta a cotação
+Você precisa de uma conta de gastos
+Resumo semanal
+Saldo no fim do dia
+O que sobrar da receita após a distribuição ficará nesta conta.
+O saldo considera o uso de todo o limite diário e exclui o salário. Reservamos com antecedência o valor das contas que vencem no dia de receber.
+Recalcular
+Pagamentos desta conta · Próximos 30 dias · {0}
+Pagamentos, metas e reserva
+As dicas aparecem quando há despesas por categoria, pagamentos próximos ou metas.
+Confirmar
+Mostrar dicas
+Após receber {0}
+A entrada ou o saldo mudou. Recalcule os valores.
+Parece um reembolso. Registre como receita.
+Revisar pagamentos
+Revisar despesa
+Distribuição
+Não foi possível salvar a distribuição. Confira as contas e recalcule os valores.
+Distribuir receita
+Distribuir após salvar
+Despesa com recibo
+Cálculo do limite
+Reserva
+Escolha contas diferentes para a reserva e a meta.
+Reserva da receita
+Falcão-peregrino
+Confira o valor, a data e a categoria no recibo.
+Seu orçamento mensal total reduz o limite de hoje.
+Escanear recibo
+Ocultar dicas
+Troque de conta ou digite o valor debitado na moeda da conta.
+Registre uma receita primeiro
+Primeiro descontamos as despesas previstas e recorrentes dos próximos 30 dias. Se você tiver uma poupança ou uma meta, sugerimos reservar 10% do que sobrar para cada uma. Você pode ajustar os valores.
+Fotografe o recibo inteiro, incluindo o total e a data.
+Escolha a meta novamente.
+O ARDESSA vai transferir {0} desta conta. Da receita, sobrarão {1} para pagamentos e gastos do dia a dia.
+A data já passou. Confirme o recebimento ou altere a data.
+As barras mostram o saldo e os pontos indicam os pagamentos.
+O valor supera o saldo disponível.
+Os valores estão ocultos. Exiba-os para distribuir a receita.
+Conta de reserva
+O saldo da conta é menor que a receita recebida. O cálculo usa apenas o saldo disponível.
+Mesmos dias da semana anterior
+Nenhum texto encontrado. Tire a foto mais de perto ou preencha os campos.
+Texto do recibo
+Ampliar
+Informe o valor e a data. Se receber um adiantamento, divida o salário em partes.
+Confira a data da compra.
+Contamos as receitas e despesas de todas as contas pelas cotações atuais. Excluímos transferências, dívidas, metas e ajustes de saldo.
+Incluir o adiantamento desde o dia do recebimento
+Só entram as contas de gastos do dia a dia. Recalculamos o menor saldo após cada transação e no início de cada dia.
+Foto ou texto do recibo
+A foto fica no seu dispositivo. A despesa será salva após sua confirmação.
+Recibo
+O recibo fica no seu dispositivo. A primeira leitura requer internet para baixar cerca de 9 MB.
+Lendo o recibo…
+O que mudou nos gastos
+Para executar um atalho com o botão, acesse Ajustes → Botão de Ação → Atalho. Escolha um atalho do ARDESSA. A despesa é salva após sua confirmação.
+Mostre os valores para ler o recibo.
+Esta é a meta mais próxima. Falta economizar {0}.
+É outra compra
+É só um registro no ARDESSA. Nenhum valor é transferido no banco. Os pagamentos continuam pendentes.
+Não é possível distribuir esta entrada.
+Esta é uma simulação. A data prevista para receber não muda.
+A receita foi distribuída assim naquela data. Não é possível distribuí-la de novo.
+Este valor diário se baseia nos saldos das suas contas. Seu orçamento total pode limitar ainda mais os gastos.
+Os dados mudaram após esta operação. Não é mais possível desfazê-la.

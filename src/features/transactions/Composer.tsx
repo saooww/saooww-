@@ -98,6 +98,7 @@ export function ComposerSheet(props: ComposerProps) {
   const [note, setNote] = useState(editing?.note ?? props.note ?? "");
   const [tags, setTags] = useState<string[]>(editing?.tags ?? []);
   const [repeat, setRepeat] = useState<"none" | Frequency>("none");
+  const [distribute, setDistribute] = useState(false);
   const [saveFav, setSaveFav] = useState(false);
   // an income that arrived by itself can be counted against an expected one (the salary), so it is not awaited twice
   const [planId, setPlanId] = useState<string>("");
@@ -288,6 +289,7 @@ export function ComposerSheet(props: ComposerProps) {
     const isNew = !editing;
     const label = isNew ? (effectiveKind === "income" ? tr("Доход добавлен") : effectiveKind === "expense" ? tr("Расход добавлен") : tr("Перевод выполнен")) : tr("Изменения сохранены");
 
+    let addedId: string | undefined;
     saved.current = true;
     undoable(label, () => {
       let recurringId = editing?.recurringId;
@@ -319,7 +321,7 @@ export function ComposerSheet(props: ComposerProps) {
         if (remainder > 0) st.addTransaction({ ...base, amount: remainder, categoryId, splitId });
         for (const p of splitParts) st.addTransaction({ ...base, amount: (parseBalance(p.buf) ?? 0), categoryId: p.categoryId, splitId });
       } else {
-        st.addTransaction({ ...(fields as Omit<Transaction, "id" | "createdAt">), recurringId });
+        addedId = st.addTransaction({ ...(fields as Omit<Transaction, "id" | "createdAt">), recurringId });
         if (fields.planId && !editing) st.syncPlan(fields.planId);
       }
       if (saveFav && kind !== "transfer") {
@@ -327,6 +329,10 @@ export function ComposerSheet(props: ComposerProps) {
       }
     });
     haptic("success");
+    if (distribute && addedId && isNew && effectiveKind === "income" && !settings.hideAmounts && dayOf(date) <= today) {
+      nav.allocation(addedId);
+      return;
+    }
     close();
     // On the home screen the amount flies into the card.
     if (isNew && (effectiveKind === "income" || effectiveKind === "expense") && useUI.getState().tab === "home") {
@@ -675,6 +681,10 @@ export function ComposerSheet(props: ComposerProps) {
         {view === "details" && (
           <motion.div key="details" initial={animated ? { opacity: 0, x: 14 } : false} animate={{ opacity: 1, x: 0 }} exit={animated ? { opacity: 0, x: 14 } : { opacity: 0 }} transition={{ duration: animated ? 0.18 : 0, ease: ease.out }} className="flex flex-col gap-5 pt-1">
             <Group>
+              {!editing && kind === "income" && !settings.hideAmounts && dayOf(date) <= today &&
+                <FormRow label={tr("Распределить после добавления")}>
+                  <Toggle checked={distribute} onChange={setDistribute} label={tr("Распределить после добавления")} />
+                </FormRow>}
               <FormRow label={tr("Дата и время")}>
                 <input type="datetime-local" value={date} max={`${addDays(todayKey(), 366)}T23:59`} onChange={(e) => e.target.value && setDate(e.target.value.slice(0, 16))} className={cn(inputCls, "text-right")} />
               </FormRow>

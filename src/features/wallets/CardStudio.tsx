@@ -2,7 +2,7 @@ import { useRef, useState, type ReactNode } from "react";
 import { useReducedMotion, motion } from "framer-motion";
 import { tr } from "../../i18n/i18n";
 import { haptic } from "../../lib/haptics";
-import { ARTWORK, CARD_MATERIALS, materialFor, walletKindInfo, type CardLook } from "../../store/catalog";
+import { ARTWORK, CARD_MATERIALS, materialFor, walletKindInfo, withCardArtwork, type CardLook } from "../../store/catalog";
 import { useBalances } from "../../store/hooks";
 import { photosSupported, savePhoto } from "../../store/photos";
 import { useData } from "../../store/store";
@@ -71,7 +71,7 @@ export function CardStudio({id, draft, onApply}:StudioProps) {
   const update = (patch:Partial<CardDesign>)=>setLook({...look, design:{...style,...patch}});
   const art = (item:typeof ARTWORK[number])=>{
     haptic();
-    setLook({...look, pattern:"none", customColor:undefined,design:{...style,art:item.id,photo:undefined,crop:undefined}});
+    setLook(withCardArtwork(look,item));
   };
   const solid = (base:CardLook)=>{
     setLook({...base,pattern:style.art || style.photo ? "sail" : look.pattern,design:{...style,art:undefined,photo:undefined,crop:undefined}});

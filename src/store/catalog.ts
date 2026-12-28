@@ -233,7 +233,7 @@ export function customMaterial(hex: string): CardMaterial {
 export type CardLook = Pick<Wallet, "style" | "customColor" | "pattern" | "design">;
 
 /** Atlas positions are fixed at build time. A backup can only select a known artwork or a local photo id. */
-export const ARTWORK = [
+const DEFAULT_ARTWORK = [
   { id: "ivory", name: tr("Дракон"), pos: "var(--art-nocturne) 0% 0% / 201% 201%", color: "#e7bb72", light: false },
   { id: "koi", name: tr("Кои"), pos: "var(--art-nocturne) 100% 0% / 201% 201%", color: "#fa4f52", light: false },
   { id: "midnight", name: tr("Полночь"), pos: "var(--art-nocturne) 0% 100% / 201% 201%", color: "#427ffd", light: false },
@@ -249,6 +249,27 @@ export const ARTWORK = [
   { id: "tower", name: "Nightfall", pos: "var(--art-tower) 52% 38% / cover", color: "#fb4057", light: false },
   { id: "metal", name: "Ardessa", pos: "var(--art-metal) center / cover", color: "#cf273a", light: false }
 ];
+
+/** Keep the rotation for new wallets stable as the studio catalogue grows. */
+export function defaultCardArt(walletCount: number) {
+  return DEFAULT_ARTWORK[walletCount % DEFAULT_ARTWORK.length].id;
+}
+
+export const ARTWORK = [
+  { id: "horse", name: tr("Мустанг"), pos: "var(--art-horse) center top / cover", color: "#e5aa61", light: false },
+  { id: "falcon", name: tr("Сапсан"), pos: "var(--art-falcon) center top / cover", color: "#94cdff", light: false },
+  { id: "summit", name: tr("Вершина"), pos: "var(--art-summit) center top / cover", color: "#ff845e", light: false },
+  { id: "whale", name: tr("Глубина"), pos: "var(--art-whale) center top / cover", color: "#54efd8", light: false },
+  ...DEFAULT_ARTWORK
+];
+
+/** Applying a cover replaces the image source, preserving the selected finish, pattern and layout. */
+export function withCardArtwork(look: CardLook, item: typeof ARTWORK[number]): CardLook {
+  return {
+    ...look, pattern: look.pattern ?? "none", customColor: undefined,
+    design: { ...look.design, art: item.id, photo: undefined, crop: undefined }
+  };
+}
 
 const hex = (color?: string) => typeof color === "string" && /^#[0-9a-f]{6}$/i.test(color) ? color : undefined;
 export function materialFor(w: CardLook): CardMaterial {

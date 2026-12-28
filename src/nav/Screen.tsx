@@ -97,7 +97,7 @@ export function Screen({ title, large, ownTitle, actions, header, pinned, childr
               <div className="flex min-w-[40px] items-center">
                 {!isRoot && <IconButton icon={ChevronLeft} label={tr("Назад")} iconSize={22} onClick={onBack ?? pop} />}
               </div>
-              <motion.div className="pointer-events-none absolute inset-x-24 truncate text-center text-headline font-semibold" style={{ opacity: compactTitle }}>
+              <motion.div className={cn("pointer-events-none absolute truncate text-center text-headline font-semibold", actions ? "inset-x-24" : "inset-x-16")} style={{ opacity: compactTitle }}>
                 {title}
               </motion.div>
               <div className="ml-auto flex items-center gap-2">{actions}</div>

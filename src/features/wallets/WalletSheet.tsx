@@ -2,7 +2,7 @@ import { useState } from "react";
 import { cn } from "../../lib/cn";
 import { haptic } from "../../lib/haptics";
 import { amountToInput, CURRENCIES, parseBalance } from "../../lib/money";
-import { ARTWORK, type CardLook, materialFor, walletKindInfo, WALLET_KINDS } from "../../store/catalog";
+import { defaultCardArt, type CardLook, materialFor, walletKindInfo, WALLET_KINDS } from "../../store/catalog";
 import { useBalances } from "../../store/hooks";
 import { useData } from "../../store/store";
 import type { ID, WalletKind } from "../../store/types";
@@ -28,7 +28,7 @@ export function WalletSheet({ editId }: { editId?: ID }) {
   const hidden = useData(s=>s.settings.hideAmounts);
   const [look,setLook] = useState<CardLook>(()=>existing
     ? { style:existing.style, customColor:existing.customColor, pattern:existing.pattern, design:existing.design }
-    : { style:"obsidian",design:{art:ARTWORK[count % ARTWORK.length].id} });
+    : { style:"obsidian",design:{art:defaultCardArt(count)} });
   const [ident, setIdent] = useState(existing?.ident ?? "");
   const current = existing ? balances[existing.id] ?? 0 : 0;
   const [balance, setBalance] = useState(() => (current < 0 ? "-" : "") + amountToInput(current));

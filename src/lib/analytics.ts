@@ -17,7 +17,7 @@ import {
   weekdayIndex,
   type DayKey
 } from "./dates";
-import { balanceSeries, sumWallets, debtInfo, rateOf, toBase, totalWallets, type LedgerEntry, type Range } from "./finance";
+import { availableBalances, balanceSeries, sumWallets, debtInfo, rateOf, toBase, totalWallets, type LedgerEntry, type Range } from "./finance";
 import type { Minor } from "./money";
 import { planItems } from "./plans";
 import { occurrencesInRange } from "./recurrence";
@@ -273,6 +273,9 @@ export function pendingPlans(data: AppData, today: DayKey, lateIncome: Scheduled
 /** Cash the user can spend without drawing on savings or investments. */
 export function spendingWallets(data: AppData) {
   return totalWallets(data.wallets).filter(w => w.kind !== "savings" && w.kind !== "investment");
+}
+export function spendingBalances(data: AppData, balances: Record<ID, Minor>, today: DayKey) {
+  return availableBalances(data, balances, today, new Set(spendingWallets(data).map(w => w.id)));
 }
 export function spendableBalance(data: AppData, balances: Record<ID, Minor>) {
   return sumWallets(spendingWallets(data), balances, data.settings);

@@ -19,7 +19,7 @@ import type { ID, Plan } from "../../store/types";
 import { nav } from "../../store/ui";
 import { undoable } from "../../store/undo";
 import { Money } from "../../ui/Money";
-import { Chip, Group, inputCls } from "../../ui/primitives";
+import { Chip, Group, Toggle, inputCls } from "../../ui/primitives";
 import { DateField } from "../../ui/DateField";
 import { uid } from "../../lib/id";
 import { X, Pencil, Trash2, Repeat } from "../../ui/glyphs";
@@ -305,6 +305,7 @@ export function IncomesSheet() {
  */
 export function ReceiveSheet({ planId, slotId, whole }: { planId: ID; slotId?: string; whole?: boolean }) {
   const { close } = useSheet();
+  const [distribute, setDistribute] = useState(false);
   const plan = useData((s) => s.plans.find((p) => p.id === planId));
   const txs = useData((s) => s.transactions);
   const wallets = useData((s) => s.wallets);
@@ -356,9 +357,9 @@ export function ReceiveSheet({ planId, slotId, whole }: { planId: ID; slotId?: s
     }
     busy.current = true;
     const when = date === todayKey() ? undefined : `${date}T12:00`;
-    let saved = false;
+    let saved: string | undefined;
     undoable(total >= planRest ? tr("Доход получен") : tr("Часть записана"), () => {
-      saved = !!useData.getState().receivePlan(plan.id, read(lines[0].buf), {
+      saved = useData.getState().receivePlan(plan.id, read(lines[0].buf), {
         walletId: lines[0].walletId, date: when, partId: !whole && plan.parts?.length ? partId : undefined,
         additional: lines.slice(1).map(l => ({ walletId: l.walletId, amount: read(l.buf) }))
       });
@@ -369,7 +370,8 @@ export function ReceiveSheet({ planId, slotId, whole }: { planId: ID; slotId?: s
       return;
     }
     haptic("success");
-    close();
+    if (distribute && !hidden && lines.length === 1) nav.allocation(saved);
+    else close();
   };
 
   return (
@@ -439,6 +441,10 @@ export function ReceiveSheet({ planId, slotId, whole }: { planId: ID; slotId?: s
           </div>
         </div>
 
+        {!hidden && lines.length === 1 && <div className="mx-5 flex min-h-11 items-center justify-between gap-3 text-subhead">
+          {tr("Распределить после добавления")}
+          <Toggle checked={distribute} onChange={setDistribute} label={tr("Распределить после добавления")} />
+        </div>}
         {!valid && !!live.length && <p role="status" className="mx-5 text-footnote text-warning">
           {plan.status !== "planned" ? tr("Доход получен") : date > todayKey() || !isIncomeDate(date) ? tr("Укажите дату не позднее сегодняшней.") : tr("Введите положительную сумму для каждого счёта.")}
         </p>}

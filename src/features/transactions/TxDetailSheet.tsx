@@ -4,7 +4,7 @@ import { personKey } from "../../lib/debts";
 import { useEnvelopes } from "../../store/hooks";
 import { neededGoalDeposit, toBase } from "../../lib/finance";
 import { useMemo } from "react";
-import { Copy, Pencil, Star, Trash2 } from "../../ui/glyphs";
+import { Copy, WalletCards, Pencil, Star, Trash2 } from "../../ui/glyphs";
 import { formatDayHeading, dayOf, pluralN, timeOf } from "../../lib/dates";
 import { haptic } from "../../lib/haptics";
 import { KIND_LABEL, presentTx } from "../../lib/present";
@@ -161,6 +161,9 @@ export function TxDetailSheet({ id }: { id: ID }) {
         )}
 
         <Group>
+          {tx.kind === "income" && !settings.hideAmounts && dayOf(tx.date) <= useUI.getState().today &&
+            <Row icon={WalletCards} title={tx.allocation36 ? tr("Как распределён доход") : tr("Распределить доход")}
+              onClick={() => nav.allocation(tx.id)} />}
           {(isFlow || tx.kind === "transfer" || tx.kind === "adjustment") && <Row icon={Pencil} title={tr("Изменить")} onClick={edit} />}
           {debt && <Row icon={Pencil} title={tr("Изменить")} onClick={()=>{
             close();

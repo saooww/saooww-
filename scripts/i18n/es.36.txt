@@ -1,0 +1,146 @@
++14 días
++3 días
++7 días
+Anticipo previsto
+Sin el cambio de {0}, el límite puede ser excesivo.
+El próximo pago vence el {0}. Revisa el importe de {1}.
+Aumento
+Atajos y botón de acción
+En la app Atajos, abre ARDESSA y elige añadir un gasto, escanear un recibo o ver el resumen semanal. Necesitas ARDESSA para iPhone.
+A tiempo
+En este navegador, comprueba los datos con la foto o pega el texto del recibo.
+Moneda del recibo
+Introduce un importe con un máximo de dos decimales.
+La aportación supera lo que falta para la meta.
+Muestra los importes en Inicio para ver el cálculo y el calendario de cobros.
+Muestra los importes en Inicio para ver la comparación y los consejos.
+Todos los días
+Pagos hasta el día de cobro
+Pegar texto del recibo
+Pega el texto del recibo o copia los datos de la foto.
+Elige
+Elige un cobro de los próximos 365 días.
+Elige otro ingreso
+Elige otra semana o añade una operación.
+Elige una cuenta aparte para la reserva.
+Elige una cuenta para la reserva
+Elige una meta
+Elegir semana
+Profundidades
+Aunque no gastes más, tendrás que ingresar al menos {0} en la cuenta.
+Fecha de compra
+Te faltará dinero el {0}
+Día de cobro
+Añade los tipos de cambio de {0} para comparar.
+Hasta el {0}
+No hay pagos hasta el día de cobro.
+Elige un cobro
+Antes de cobrar
+Faltan {0} para la meta
+Añadir pago
+Añadir cuenta
+Añadir cuenta en {0}
+Añadir meta en {0}
+Ingreso distribuido
+¿Y si se retrasa el sueldo?
+Gastaste {0} más en los mismos días. Revisa tus compras.
+No hay registros para los mismos días de la semana anterior.
+Gastaste {0} en este periodo. Consulta el desglose.
+No hay gastos en categorías activas esta semana.
+Rellenar con el texto
+Sueldo en varias partes
+Aquí verás los ingresos recibidos en cuentas activas. El cálculo excluye los ingresos previstos.
+Cambiar fecha
+Importe por confirmar
+Cómo se distribuye el ingreso
+Cámara
+¿Cuándo vuelves a cobrar?
+Límite diario y retrasos del sueldo
+Tienda
+Tienda, fecha, importe total
+Disminución
+Saldo mínimo · {0}
+Puedes gastar
+Puedes distribuir
+Mustang
+No hay pagos previstos desde esta cuenta en los próximos 30 días.
+Gastos diarios
+Para pagos
+La cuenta no tiene saldo disponible.
+Meta
+Esta cuenta no tiene saldo disponible.
+Ya hay un gasto por el mismo importe en esta cuenta el mismo día.
+Este presupuesto excluye los ahorros y las inversiones.
+Configurar tipos de cambio
+No se detectó el total. Introduce el importe a mano.
+No se pudo abrir la foto. Elige un archivo JPEG o PNG de hasta 24 MB.
+No se pudo leer el recibo. Copia los datos de la foto.
+Sin ingresos ni gastos
+Falta el tipo de cambio
+Necesitas una cuenta de gastos
+Resumen semanal
+Saldo al final del día
+Lo que quede del ingreso tras distribuirlo se mantendrá en esta cuenta.
+El saldo supone que gastas todo el límite diario y excluye el sueldo. Reservamos por adelantado el dinero para los pagos del día de cobro.
+Recalcular
+Pagos de esta cuenta · Próximos 30 días · {0}
+Pagos, metas y reserva
+Verás consejos cuando tengas gastos por categoría, próximos pagos o metas.
+Confirmar
+Mostrar consejos
+Tras cobrar {0}
+El ingreso o el saldo ha cambiado. Vuelve a calcular los importes.
+Parece un reembolso. Regístralo como ingreso.
+Revisar pagos
+Revisar gasto
+Distribución
+No se guardó la distribución. Revisa las cuentas y vuelve a calcular los importes.
+Distribuir ingreso
+Distribuir al guardar
+Gasto con recibo
+Cálculo del límite
+Reserva
+Elige cuentas distintas para la reserva y la meta.
+Reserva del ingreso
+Halcón peregrino
+Compara importe, fecha y categoría con el recibo.
+Tu presupuesto mensual total reduce el límite de hoy.
+Escanear recibo
+Ocultar consejos
+Cambia de cuenta o introduce el importe del cargo en la moneda de la cuenta.
+Registra primero un ingreso
+Primero descontamos los gastos previstos y recurrentes de los próximos 30 días. Si tienes una cuenta de ahorro o una meta, te sugerimos destinar un 10 % del resto a cada una. Puedes ajustar los importes.
+Fotografía el recibo completo, con el total y la fecha.
+Vuelve a elegir la meta.
+ARDESSA transferirá {0} de esta cuenta. Te quedarán {1} del ingreso para pagos y gastos diarios.
+La fecha ya pasó. Confirma el cobro o cambia la fecha.
+Las barras indican el saldo y los puntos, los pagos.
+El importe supera el saldo disponible.
+Los importes están ocultos. Muéstralos para distribuir el ingreso.
+Cuenta de reserva
+El saldo de la cuenta es inferior al ingreso recibido. Solo se usa el saldo disponible.
+Mismos días de la semana anterior
+No se detectó texto. Haz la foto más de cerca o rellena los campos.
+Texto del recibo
+Ampliar
+Indica el importe y la fecha. Si recibes un anticipo, divide el sueldo en varias partes.
+Revisa la fecha de compra.
+Contamos los ingresos y gastos de todas las cuentas al tipo de cambio actual. Excluimos transferencias, deudas, metas y ajustes de saldo.
+Contar el anticipo desde el día de cobro
+Solo incluimos las cuentas de gastos diarios. Recalculamos el saldo mínimo tras cada operación y al empezar el día.
+Foto o texto del recibo
+La foto se queda en tu dispositivo. El gasto se guardará cuando lo confirmes.
+Recibo
+El recibo se queda en tu dispositivo. El primer escaneo requiere internet para descargar unos 9 MB.
+Leyendo el recibo…
+Cambios en tus gastos
+Para ejecutar un atajo con el botón, ve a Ajustes → Botón de acción → Atajo. Elige un atajo de ARDESSA. El gasto se guarda cuando lo confirmas.
+Muestra los importes para leer el recibo.
+Esta es tu meta más cercana. Te falta ahorrar {0}.
+Es otra compra
+Solo se registra en ARDESSA. No se mueve dinero en el banco. Los pagos siguen pendientes.
+No se puede distribuir este ingreso.
+Es una simulación. La fecha de cobro prevista no cambiará.
+Así se distribuyó el ingreso en esa fecha. No puedes volver a distribuirlo.
+Este importe diario se basa en los saldos de tus cuentas. Tu presupuesto total puede limitar aún más el gasto.
+Los datos han cambiado desde esta operación. Ya no puedes deshacerla.

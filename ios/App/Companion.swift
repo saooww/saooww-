@@ -18,8 +18,8 @@ private struct Dashboard: View {
             DashboardView(bridge: bridge).ignoresSafeArea(.container)
             if phase != .active { Color.black.ignoresSafeArea() }
         }
-        .sheet(isPresented: $bridge.showImport) { ImportScreen() }
-        .sheet(isPresented: Binding(get: { bridge.exportFile != nil }, set: { if !$0 { bridge.finishExport("cancelled") } })) {
+        .sheet(isPresented: $bridge.showImport, onDismiss: bridge.resume) { ImportScreen() }
+        .sheet(isPresented: Binding(get: { bridge.exportFile != nil }, set: { if !$0 { bridge.finishExport("cancelled") } }), onDismiss: bridge.resume) {
             if let file = bridge.exportFile {
                 ExportPicker(file: file, finish: bridge.finishExport).interactiveDismissDisabled()
             }

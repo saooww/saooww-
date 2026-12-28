@@ -11,6 +11,7 @@ struct DashboardView: UIViewRepresentable {
         config.userContentController.addScriptMessageHandler(bridge, contentWorld: .page, name: "ardessaVoice")
         config.userContentController.addScriptMessageHandler(bridge, contentWorld: .page, name: "ardessaWidgets")
         config.userContentController.addScriptMessageHandler(bridge, contentWorld: .page, name: "ardessaExport")
+        config.userContentController.addScriptMessageHandler(bridge, contentWorld: .page, name: "ardessaReceipt")
         let view = WKWebView(frame: .zero, configuration: config)
         view.navigationDelegate = bridge
         view.isOpaque = false
@@ -23,6 +24,7 @@ struct DashboardView: UIViewRepresentable {
 
     func updateUIView(_ uiView: WKWebView, context: Context) {}
     static func dismantleUIView(_ uiView: WKWebView, coordinator: ()) {
+        uiView.configuration.userContentController.removeScriptMessageHandler(forName: "ardessaReceipt", contentWorld: .page)
         uiView.configuration.userContentController.removeScriptMessageHandler(forName: "ardessaVoice", contentWorld: .page)
         uiView.configuration.userContentController.removeScriptMessageHandler(forName: "ardessaWidgets", contentWorld: .page)
         uiView.configuration.userContentController.removeScriptMessageHandler(forName: "ardessaExport", contentWorld: .page)
@@ -46,12 +48,14 @@ final class DashboardBridge: NSObject, ObservableObject, WKNavigationDelegate, W
     private weak var view: WKWebView?
     private let bundled = Bundle.main.url(forResource: "Ardessa", withExtension: "html")
     private var ready = false
-    private var wantsExpense = false
+    private var pendingRoute: QuickRoute?
+    private var readingReceipt = false
 
     func attach(_ view: WKWebView) {
         voice.cancel()
         self.view = view
         ready = false
+        QuickActions.shared.connect(self)
         if let bundled {
             view.loadFileURL(bundled, allowingReadAccessTo: bundled)
         }
@@ -74,9 +78,10 @@ final class DashboardBridge: NSObject, ObservableObject, WKNavigationDelegate, W
 
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { attach(webView) }
 
-    func requestExpense() {
-        wantsExpense = true
-        showImport = false
+    func requestExpense() { request(.expense) }
+
+    func request(_ route: QuickRoute) {
+        pendingRoute = route
         deliver()
     }
 
@@ -86,9 +91,10 @@ final class DashboardBridge: NSObject, ObservableObject, WKNavigationDelegate, W
     }
 
     private func deliver() {
-        guard wantsExpense, ready, let view else { return }
-        wantsExpense = false
-        view.evaluateJavaScript("window.dispatchEvent(new Event('ardessa-expense'))")
+        guard let route = pendingRoute, ready, let view, !showImport, exportFile == nil,
+              UIApplication.shared.applicationState == .active else { return }
+        pendingRoute = nil
+        view.evaluateJavaScript("window.dispatchEvent(new Event('ardessa-\(route.rawValue)'))")
     }
 
     func userContentController(_ userContentController: WKUserContentController,
@@ -98,6 +104,19 @@ final class DashboardBridge: NSObject, ObservableObject, WKNavigationDelegate, W
               let source = message.frameInfo.request.url, local(source), source.query == nil,
               let body = message.body as? [String:Any], let op = body["op"] as? String else {
             replyHandler(nil, "Unsupported document")
+            return
+        }
+        if message.name == "ardessaReceipt" {
+            guard op == "read", ready, !readingReceipt, !showImport, exportFile == nil,
+                  UIApplication.shared.applicationState == .active else {
+                replyHandler(nil, "Receipt unavailable")
+                return
+            }
+            readingReceipt = true
+            ReceiptVision.read(base64: body["base64"] as? String) { [weak self] value, error in
+                self?.readingReceipt = false
+                replyHandler(value, error)
+            }
             return
         }
         if message.name == "ardessaVoice" {

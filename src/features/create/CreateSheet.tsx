@@ -1,3 +1,4 @@
+import { FinanceLink } from "../../ui/FinanceLink";
 import { useMemo, useState, type CSSProperties } from "react";
 import "./create.css";
 import { walletKindInfo } from "../../store/catalog";
@@ -135,6 +136,9 @@ export function CreateSheet() {
           {value:"all",label:tr("Все")}, {value:"recent",label:tr("Повторить")}, {value:"line",label:tr("Строкой")}, {value:"voice",label:tr("Голосом")}
         ]}/>
       </div>
+      {tab==="all" && <div className="mb-3 px-4">
+        <FinanceLink to="receipt" onClick={go(() => nav.sheet("receipt", {walletId}))} />
+      </div>}
       {tab==="all" && <div className="create-actions">
         {MORE.map(a => {
           return <button type="button" key={a.label} onClick={go(a.run)} className="create-action" aria-label={a.label}>

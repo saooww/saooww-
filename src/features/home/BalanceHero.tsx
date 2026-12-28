@@ -1,6 +1,6 @@
 import { useMemo, useRef } from "react";
 import { motion, useReducedMotion } from "framer-motion";
-import { capitalChange, spendableBalance } from "../../lib/analytics";
+import { capitalChange, spendableBalance, spendingBalances } from "../../lib/analytics";
 import { formatMoney, formatPercent } from "../../lib/money";
 import { useAppData, useBalances, useToday } from "../../store/hooks";
 import { ChevronDown, Eye, EyeOff } from "../../ui/glyphs";
@@ -33,7 +33,7 @@ export function BalanceHero({ actions, children }: { actions: (id?: string) => R
   const today = useToday();
   const change = useMemo(() => capitalChange(data, balances, today), [data, balances, today]);
 
-  const spendable = useMemo(() => spendableBalance(data, balances), [data, balances]);
+  const spendable = useMemo(() => spendableBalance(data, spendingBalances(data, balances, today)), [data, balances, today]);
   const mobile = usePhone();
   const swiped = useRef(false);
   const go = (n: number) => {

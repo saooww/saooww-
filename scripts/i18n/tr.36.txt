@@ -1,0 +1,146 @@
++14 gün
++3 gün
++7 gün
+Planlanan avans
+{0} kuru olmadan limit yüksek çıkabilir.
+Sıradaki ödeme {0} tarihinde. {1} tutarını kontrol edin.
+Artış
+Kestirmeler ve Eylem düğmesi
+Kestirmeler uygulamasında ARDESSA’yı açıp gider kaydını, fiş tarayıcıyı veya haftalık özeti seçin. Bunun için ARDESSA’nın iPhone sürümü gerekir.
+Zamanında
+Bu tarayıcıda alanları fotoğrafla karşılaştırın veya fiş metnini yapıştırın.
+Fişin para birimi
+Tutarı virgülden sonra en fazla iki basamakla girin.
+Katkı, hedefe kalan tutarı aşıyor.
+Hesaplamayı ve ödeme takvimini görmek için ana ekranda tutarları gösterin.
+Karşılaştırmayı ve önerileri görmek için ana ekranda tutarları gösterin.
+Tüm günler
+Gelir yatana kadarki ödemeler
+Fiş metnini yapıştır
+Fiş metnini yapıştırın veya alanları fotoğrafa bakarak doldurun.
+Seçin
+Önümüzdeki 365 gün içinde yatacak bir gelir seçin.
+Başka bir gelir seçin
+Başka bir hafta seçin veya işlem ekleyin.
+Yedek akçe için ayrı bir hesap seçin.
+Yedek akçe hesabı seçin
+Hedef seçin
+Hafta seç
+Derinlik
+Yeni harcama yapmasanız bile hesaba en az {0} yatırmanız gerekiyor.
+Satın alma tarihi
+{0} tarihinde para yetmeyecek
+Ödeme günü
+Karşılaştırma için {0} kuru gerekli.
+{0} tarihine kadar
+Gelir yatana kadar ödeme yok.
+Hangi gelire kadar?
+Gelir yatmadan önce
+Hedefe {0} kaldı
+Ödeme ekle
+Hesap ekle
+{0} cinsinden hesap ekle
+{0} cinsinden hedef ekle
+Gelir paylaştırıldı
+Maaş gecikirse
+Geçen haftanın aynı günlerine göre {0} fazla harcadınız. Alışverişlerinizi kontrol edin.
+Geçen haftanın aynı günleri için kayıt yok.
+Bu dönemde {0} harcadınız. Harcama ayrıntılarını inceleyin.
+Bu hafta etkin kategorilerde harcama yok.
+Metinden doldur
+Parça parça ödenen maaş
+Aktif hesaplara gelen para burada görünür. Beklenen tutarlar hesaba katılmaz.
+Tarihi değiştir
+Onaylanacak tutar
+Gelir nasıl paylaştırıldı?
+Kamera
+Bir sonraki gelir ne zaman yatacak?
+Günlük limit ve ödeme erteleme
+Mağaza
+Mağaza, tarih, toplam tutar
+Azalış
+En düşük bakiye · {0}
+Harcanabilir tutar
+Paylaştırılacak tutar
+Mustang
+Önümüzdeki 30 gün için bu hesapta planlı ödeme yok.
+Günlük yaşam
+Ödemeler
+Hesapta kullanılabilir bakiye yok.
+Hedef
+Bu hesapta kullanılabilir bakiye yok.
+Bu hesapta aynı gün ve aynı tutarda bir gider zaten var.
+Birikimler ve yatırımlar bu bütçeye dahil değil.
+Kurları ayarla
+Toplam belirlenemedi. Tutarı elle girin.
+Fotoğraf açılamadı. En fazla 24 MB boyutunda bir JPEG veya PNG dosyası seçin.
+Fiş okunamadı. Alanları fotoğrafa bakarak doldurun.
+Gelir veya gider yok
+Döviz kuru gerekli
+Harcama hesabı gerekli
+Haftalık özet
+Gün sonu bakiyesi
+Gelirin paylaştırılmayan kısmı bu hesapta kalır.
+Bakiye, günlük limitin tamamını harcayacağınız varsayılarak hesaplanır. Maaş dahil değildir. Maaş günündeki ödemeler için önceden para ayırırız.
+Yeniden hesapla
+Hesaptan 30 günde yapılacak ödemeler · {0}
+Ödemeler, hedefler ve yedek akçe
+Kategorilere ayrılmış harcamalar, yaklaşan ödemeler veya hedefler olduğunda öneriler görünür.
+Onayla
+Önerileri göster
+{0} yattıktan sonra
+Gelen tutar veya bakiye değişti. Hesaplamayı yenileyin.
+Bu bir iade gibi görünüyor. Gelir olarak kaydedin.
+Ödemeleri kontrol et
+Gideri kontrol et
+Paylaştırma
+Paylaştırma kaydedilmedi. Hesapları kontrol edip tutarları yeniden hesaplayın.
+Geliri paylaştır
+Ekledikten sonra paylaştır
+Fişten gider
+Limit hesabı
+Yedek akçe
+Yedek akçe ve hedef için farklı hesaplar seçin.
+Gelirden ayrılan yedek akçe
+Gökdoğan
+Tutarı, tarihi ve kategoriyi fişle karşılaştırın.
+Aylık toplam bütçe nedeniyle bugünkü limit düşürüldü.
+Fiş tara
+Önerileri gizle
+Hesabı değiştirin veya çekilen tutarı hesabın para biriminde girin.
+Önce gelir kaydedin
+Önce 30 günlük planlı ve düzenli giderleri hesaba katıyoruz. Kalan tutardan varsa birikim hesabına ve hedefe ayrı ayrı %10 ayırmanızı öneriyoruz. Tutarları değiştirebilirsiniz.
+Toplam ve tarih dahil fişin tamamını çekin.
+Hedefi yeniden seçin.
+Hesaptan {0} aktarılacak. Ödemeler ve günlük giderler için gelirden {1} kalacak.
+Tarih geçti. Paranın yattığını onaylayın veya tarihi değiştirin.
+Sütunlar bakiyeyi, noktalar ödemeleri gösterir.
+Tutar kullanılabilir bakiyeyi aşıyor.
+Tutarlar gizli. Geliri paylaştırmak için tutarları gösterin.
+Yedek akçe hesabı
+Hesap bakiyesi gelir tutarından düşük. Yalnızca kullanılabilir bakiye hesaba katıldı.
+Geçen haftanın aynı günleri
+Metin bulunamadı. Fişi daha yakından çekin veya alanları doldurun.
+Fiş metni
+Büyüt
+Tutarı ve tarihi girin. Avans alıyorsanız maaşınızı birden fazla ödemeye bölün.
+Satın alma tarihini kontrol edin.
+Tüm hesapların gelir ve giderlerini güncel kurlarla hesaplıyoruz. Transferler, borçlar, hedefler ve bakiye düzeltmeleri dahil değil.
+Avansı ödeme gününden itibaren hesaba kat
+Yalnızca günlük harcama hesapları dahil. En düşük bakiye her işlemden sonra ve gün başında yeniden hesaplanır.
+Fiş fotoğrafı veya metni
+Fotoğraf cihazınızda kalır. Gider onayınızdan sonra kaydedilir.
+Fiş
+Fiş cihazınızda kalır. İlk taramada yaklaşık 9 MB indirmek için internet bağlantısı gerekir.
+Fiş okunuyor…
+Harcamalarda ne değişti?
+Kestirmeyi düğmeyle çalıştırmak için Ayarlar → Eylem Düğmesi → Kestirme yolunu izleyin. Bir ARDESSA kestirmesi seçin. Gider onayınızdan sonra kaydedilir.
+Fişi okumak için tutarları gösterin.
+En yakın hedefiniz bu. Hedefe {0} kaldı.
+Bu farklı bir alışveriş
+Bu işlem yalnızca ARDESSA’ya kaydedilir. Bankada para aktarılmaz. Ödemeler yapılmış sayılmaz.
+Bu gelir paylaştırılamaz.
+Bu bir deneme. Plandaki ödeme tarihi değişmez.
+Burada paylaştırma günündeki tutarlar gösterilir. Aynı işlem tekrarlanamaz.
+Bu günlük tutarlar hesap bakiyelerine göre belirlenir. Toplam bütçe harcamaları daha da sınırlayabilir.
+Bu işlemden sonra veriler değişti. İşlem artık geri alınamaz.

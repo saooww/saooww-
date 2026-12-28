@@ -1,3 +1,4 @@
+import { FinanceLinks } from "../../ui/FinanceLink";
 import { showcase, exitShowcase } from "../../store/showcase";
 import "./profile.css";
 import { Personal } from "./Personal";
@@ -102,6 +103,7 @@ export function MoreScreen() {
           <Icon size={20} /><span>{title}</span>
         </button>)}
       </nav>
+      <FinanceLinks />
       <Personal data={data} today={today} balances={balances} env={env} />
       <div className="mt-5 flex flex-col gap-5">
         <div className="af-life-deck grid grid-cols-2 gap-2.5 px-4">

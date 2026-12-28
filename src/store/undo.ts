@@ -12,11 +12,18 @@ export function undoable(message: string, change: () => void) {
   const snapshot = pickData(previous);
   change();
   // Rejected mutations have nothing to undo and must not signal success.
-  if (useData.getState() === previous) return false;
+  const committed = useData.getState();
+  if (committed === previous) return false;
   nav.toast(message, {
     action: {
       label: tr("Отменить"),
       run: () => {
+        // Two toasts can overlap. An older snapshot would discard later edits,
+        // including a just-confirmed allocation of the same income.
+        if (useData.getState() !== committed) {
+          nav.toast(tr("После этой операции данные изменились. Отмена недоступна."));
+          return;
+        }
         haptic();
         useData.getState().replaceAll(snapshot);
       }
