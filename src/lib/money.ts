@@ -154,6 +154,22 @@ export function parseAmount(input: string): Minor {
   return major * 100 + frac2 + roundUp;
 }
 
+/** Signed balance fields accept pasted amounts. Reject ambiguous separators
+ * and overflow instead of silently turning an invalid balance into zero. */
+export function parseBalance(input: string): Minor | null {
+  const raw = input.trim().replace(/^−/, "-").replace(/[\u00a0\u202f]/g, " ");
+  if (!raw) return 0;
+  const negative = raw.startsWith("-");
+  const digits = raw.replace(/^[+-]/, "");
+  const match = digits.match(/^(\d+|\d{1,3}(?: \d{3})+)?(?:[.,](\d{1,2}))?$/)
+    ?? digits.match(/^(\d{1,3}(?:\.\d{3})+),(\d{1,2})$/)
+    ?? digits.match(/^(\d{1,3}(?:,\d{3})+)\.(\d{1,2})$/);
+  if (!match || !digits) return null;
+  const amount = Number((match[1] ?? "0").replace(/\D/g, "") + (match[2] ?? "").padEnd(2, "0"));
+  if (!Number.isSafeInteger(amount)) return null;
+  return negative && amount ? -amount : amount;
+}
+
 /** Minor units → keypad buffer: 125050 → "1250,5" */
 export function amountToInput(minor: Minor): string {
   if (!minor) return "";

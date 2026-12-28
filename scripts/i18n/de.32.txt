@@ -1,0 +1,9 @@
+In 7 Tagen bei Wiederholungen gewusst: {0} von {1}
+Gelernte Sätze
+Neuer Satz
+Stopp
+Wiederholung
+Nach mindestens einer Woche Pause · {0} von {1}
+Anhören
+Mein Tag
+Nur Finanzen

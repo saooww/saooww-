@@ -393,7 +393,7 @@ export function SectionHeader({ title, action, className }: { title: ReactNode; 
     <div className={cn("flex items-center justify-between gap-3 px-5 pb-3 pt-1", className)}>
       <h2 className="section-label">{title}</h2>
       {action && (
-        <button type="button" onClick={action.onClick} className="-my-2 flex items-center gap-0.5 py-2 text-footnote font-medium text-ink-2 active:opacity-60">
+        <button type="button" onClick={action.onClick} className="-my-2 flex min-h-11 min-w-11 items-center justify-end gap-0.5 py-2 text-footnote font-medium text-ink-2 active:opacity-60">
           {action.label}
           <ChevronRight size={14} strokeWidth={2.2} className="text-ink-3" />
         </button>

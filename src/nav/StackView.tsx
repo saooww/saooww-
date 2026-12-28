@@ -1,5 +1,5 @@
-import { createContext, memo, useContext, useLayoutEffect, useMemo, useState, type ComponentType, Suspense } from "react";
-import { AnimatePresence, motion, useDragControls } from "framer-motion";
+import { createContext, memo, useContext, useLayoutEffect, useMemo, useRef, useState, type ComponentType, Suspense } from "react";
+import { AnimatePresence, motion, useDragControls, useIsPresent } from "framer-motion";
 import { useUI, type Route, type RouteName, type Tab } from "../store/ui";
 import { ease, gpu } from "../ui/motion";
 import { useOpticalMotion } from "../ui/useOpticalMotion";
@@ -54,6 +54,12 @@ export function StackView({ tab, active }: { tab: Tab; active: boolean }) {
  */
 const Layer = memo(function Layer({ route, index, depth, tab, coverIsHero }: { route: Route; index: number; depth: number; tab: Tab; coverIsHero: boolean }) {
   const controls = useDragControls();
+  // Covered routes stay mounted for the back gesture. Only the visible route
+  // should take keyboard focus or offer actions to assistive technology.
+  const layer = useRef<HTMLDivElement>(null);
+  const present = useIsPresent();
+  const covered = depth > 0 || !present;
+  useLayoutEffect(() => { layer.current?.toggleAttribute("inert", covered); }, [covered]);
   const animated = useOpticalMotion();
   const transition = animated ? navTransition : { duration: 0 };
   const pop = useUI((s) => s.pop);
@@ -65,6 +71,8 @@ const Layer = memo(function Layer({ route, index, depth, tab, coverIsHero }: { r
 
   return (
     <motion.div
+      ref={layer}
+      aria-hidden={covered || undefined}
       className="absolute inset-0"
       style={{
         zIndex: index,

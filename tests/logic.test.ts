@@ -19,14 +19,18 @@ import { dayPlan, nextOccurrence, nextRepeatDate } from "../src/lib/tasks";
 import { taskToICS } from "../src/lib/ics";
 import { hm, lastDays, meanBed, sleepMinutes, sleepScore, sleepStats, sleepStreak } from "../src/lib/sleep";
 import { htmlToText, photoIdsOf, textToHtml } from "../src/lib/richText";
+import { paymentFromLine } from "../src/features/notes/payment";
+import { moveChecklist } from "../src/features/notes/toTasks";
 import { decodeBackup, encodeBackup, remapBackupPhotos } from "../src/lib/backupArchive";
-import { exportJSON, parseImport } from "../src/store/store";
+import { autoBackup, exportJSON, freshData, listBackups, parseImport, STORAGE_KEY } from "../src/store/store";
+import { BackupActionError, replaceWithBackup } from "../src/features/settings/restore";
 import { applyCalcKey, evaluate, formatExpression } from "../src/lib/calc";
 import { SAVE_EVERY, appStorage, persistStorage, rescuePending, flushPersist } from "../src/store/storage";
 import { STORAGE_KEY } from "../src/store/store";
 import { CARD_MATERIALS, materialOf } from "../src/store/catalog";
 import { weekSummary, weekToReview } from "../src/lib/week";
 import { goalStatus } from "../src/lib/goals";
+import { lesson, answerPhrase, phrases, usableCourse, type TravelEnglish } from "../src/lib/travelEnglish";
 import { parseSmart } from "../src/lib/smart";
 import { monthDots } from "../src/lib/monthRing";
 import { personalProgress } from "../src/lib/progress";
@@ -57,6 +61,39 @@ const today = todayKey();
 const month = () => periodStats(buildLedger(data()).entries, periodRange("month", 0, today), today);
 
 console.log("Ardessa — проверка учёта и дел");
+
+test("английский: одна новая фраза, два повтора, интервалы 1/3/7, пауза и конец пилота", () => {
+  assert.equal(new Set(phrases.map(p => p[0])).size, 20);
+  let course: TravelEnglish = { goalId: "g-japan", started: today, cards: {} };
+  const key = phrases[0][0];
+  assert.equal(lesson(course, today).total, 1);
+  for (const [day, next] of [[0, 1], [1, 4], [4, 11]]) {
+    const date = addDays(today, day);
+    course = answerPhrase(course, date, key, true);
+    assert.equal(course.cards[key].due, addDays(today, next));
+    assert.equal(answerPhrase(course, date, key, true), course);
+  }
+  const date = addDays(today, 11);
+  course = answerPhrase(course, date, key, false);
+  assert.equal(course.cards[key].due, addDays(date, 1));
+  assert.equal(course.cards[key].stage, 0);
+  for (const [id] of phrases.slice(1, 10)) course.cards[id] = { stage: 1, due: today, answered: today, fresh: false };
+  const day = addDays(today, 12);
+  for (let n = 0; n < 3; n++) {
+    const session = lesson(course, day);
+    assert.equal(session.total, 3);
+    assert.equal(session.position, n + 1);
+    assert.equal(!!course.cards[session.phrase![0]], n < 2);
+    course = answerPhrase(course, day, session.phrase![0], true);
+  }
+  assert.equal(lesson(course, day).phrase, undefined);
+  assert.equal(lesson({ ...course, paused: true }, addDays(today, 13)).phrase, undefined);
+  assert.equal(lesson(course, addDays(today, 14)).expired, true);
+  assert.equal(lesson(course, addDays(today, 14)).phrase, undefined);
+  assert.equal(usableCourse(course), true);
+  assert.equal(usableCourse({ ...course, started: "oops" }), false);
+  assert.equal(usableCourse({ ...course, cards: { gate: { ...course.cards.gate, due: "2026-02-31" } } }), false);
+});
 
 test("демо-данные сходятся к 2 480 000 ₽", () => {
   const b = computeBalances(st().wallets, st().transactions);
@@ -212,6 +249,12 @@ test("перенос данных первой версии сохраняет �
     isDark: true
   };
   const m = migrateFromV1(JSON.stringify(v1))!;
+  for (const payload of [v1, { app: "Капитал", version: 1, data: v1 }]) {
+    const imported = parseImport(JSON.stringify(payload));
+    assert.deepEqual(computeBalances(imported.wallets, imported.transactions), computeBalances(m.wallets, m.transactions));
+    assert.equal(imported.transactions.find((tx) => tx.id === "c")!.amount, 85_000);
+  }
+  assert.throws(() => parseImport(JSON.stringify({ ...v1, transactions: [{ ...v1.transactions[0], amount: null }] })));
   const b = computeBalances(m.wallets, m.transactions);
   assert.equal(b["w1"], 8_450_000);
   assert.equal(b["w2"], 1_230_000);
@@ -713,10 +756,38 @@ test("заметка: обычный текст в абзацы и обратн�
   assert.equal(n.html, undefined);
 });
 
+test("заметка: преобразование отдельных пунктов, без дубликатов, с точечной отменой", () => {
+  const checklist = ["Чай", "Кофе", "кофе ", "Вода", "Хлеб"].map((title, i) => ({ id: String(i), title, done: i === 4 }));
+  const id = st().addNote({ checklist });
+  const note = () => st().notes.find(n => n.id === id)!;
+  const picked = new Set(["1", "2", "3", "4"]);
+  const moved = moveChecklist(id, picked)!;
+  assert.equal(moved.count, 2);
+  assert.equal(note().links.length, 2);
+  assert.deepEqual(note().checklist?.map(c => c.title), ["Чай", "кофе ", "Хлеб"]);
+  assert.equal(moveChecklist(id, picked), undefined);
+  st().updateNote(id, { title: "Купить" });
+  moved.undo();
+  assert.deepEqual(note().checklist, checklist);
+  assert.equal(note().links.length, 0);
+  assert.equal(note().title, "Купить");
+});
+
+test("заметка: из выделения получается только черновик с одной суммой и датой", () => {
+  const parse = (text: string) => paymentFromLine(text, "2026-11-11", "RUB");
+  assert.deepEqual(parse("Страховка 9 800, 23 ноября"), { title: "Страховка", amount: 980000, currency: "RUB", date: "2026-11-23" });
+  assert.deepEqual(parse("Билет 15,95 EUR, 04.01"), { title: "Билет", amount: 1595, currency: "EUR", date: "2027-01-04" });
+  for (const line of ["Платёж 500, 31 февраля", "Платёж -500, 23 ноября", "Платёж 500, 200, завтра", "Платёж 500", "Платёж 500, завтра\nЕда 500, завтра"]) {
+    assert.equal(parse(line), undefined, line);
+  }
+});
+
 test("сон: длительность через полночь, средний отход ко сну, долг и оценка", () => {
   assert.equal(sleepMinutes("23:30", "07:00"), 450);
   assert.equal(sleepMinutes("00:30", "07:30"), 420);
-  assert.equal(sleepMinutes("22:00", "22:00"), 1440);
+  assert.equal(sleepMinutes("22:00", "22:00"), 0);
+  assert.equal(sleepMinutes("", "08:00"), 0);
+  assert.equal(sleepMinutes("23:59", "00:00"), 1);
   const mk = (day: string, bed: string, wake: string, quality: 1 | 2 | 3 | 4 | 5, mood?: 1 | 2 | 3 | 4 | 5) => ({ id: day, day, bed, wake, quality, mood, updatedAt: "2026-01-01T00:00:00" });
   const es = [mk("2026-03-01", "23:30", "07:30", 4, 4), mk("2026-03-02", "00:30", "07:30", 3, 3)];
   // 23:30 и 00:30 — в среднем 00:00, а не полдень
@@ -793,3 +864,82 @@ console.log("  ✓ полная копия: остатки, сон, фото ч�
   assert.ok(badIcs.includes("DTSTART;VALUE=DATE:20261201"));
   console.log("  ✓ текстовая копия без PIN, округление сна, точный parseAmount, ICS-санитизация и фильтр курсов");
 }
+
+{
+  const finora = { wallets: [{ id: "w", name: "Карта", opening: 1_000 }], transactions: [] };
+  for (const payload of [finora, { app: "Капитал", version: 2, data: finora }, { app: "Finora", data: portable },
+      { app: "kapital", version: 99, data: portable }, { wallets: [], transactions: [] }]) {
+    assert.throws(() => parseImport(JSON.stringify(payload)));
+  }
+  const transfer = { ...portable.transactions[0], kind: "transfer", walletId: "w-main", toWalletId: "w-usd" };
+  const broken = [
+    { wallets: [{ ...portable.wallets[0], openingBalance: undefined }] },
+    { transactions: [{ ...portable.transactions[0], amount: 10.1 }] },
+    { transactions: [{ ...portable.transactions[0], amount: undefined }] },
+    { transactions: [{ ...portable.transactions[0], kind: "expense", walletId: undefined }] },
+    { transactions: [{ ...portable.transactions[0], date: "2025-02-31" }] },
+    { transactions: [transfer] },
+    { transactions: [portable.transactions[0], portable.transactions[0]] },
+    { transactions: [null] },
+    { goals: null },
+    { budgets: [{ ...portable.budgets[0], limit: 0 }] },
+    { recurring: [{ ...portable.recurring[0], interval: 0 }] },
+    { plans: [{ ...portable.plans[0], parts: [{ id: "one", date: today, amount: 1 }] }] },
+    { debts: [{ ...portable.debts[0], amount: "12" }] }
+  ];
+  for (const patch of broken) {
+    const data = { ...portable, ...patch };
+    assert.throws(() => parseImport(JSON.stringify({ app: "kapital", version: 2, data })));
+    assert.throws(() => decodeBackup({ ...JSON.parse(exported), data }));
+  }
+  console.log("  ✓ импорт отклоняет несовместимые файлы, пропущенные суммы и повреждённые записи");
+}
+
+{
+  // tests/setup.ts supplies an isolated, in-memory Storage.
+  const key = "kapital-backups";
+  const write = localStorage.setItem;
+  const before = freshData("empty");
+  before.settings.lockEnabled = true;
+  before.settings.lockPinHash = "device-pin";
+  before.wallets[0].openingBalance = 12_345;
+  useData.getState().replaceAll(before);
+  await flushPersist();
+  try {
+    for (const fail of ["throw", "silent"]) {
+      localStorage.setItem = (k, value) => {
+        if (k !== key) return write(k, value);
+        if (fail === "throw") throw new Error("Quota exceeded");
+      };
+      for (const kind of ["empty", "demo"] as const) {
+        await assert.rejects(() => replaceWithBackup(freshData(kind)), BackupActionError);
+        assert.deepEqual(pickData(useData.getState()), before);
+      }
+    }
+    write(key, "{");
+    localStorage.setItem = write;
+    await assert.rejects(() => listBackups());
+    await assert.rejects(() => autoBackup(true, true));
+    assert.equal(localStorage.getItem(key), "{");
+    localStorage.removeItem(key);
+    // A replacement may fail silently even if the snapshot write succeeded.
+    localStorage.setItem = (k, value) => { if (k !== STORAGE_KEY) write(k, value); };
+    await assert.rejects(() => replaceWithBackup(freshData("demo")), BackupActionError);
+    assert.deepEqual(pickData(useData.getState()), before);
+    localStorage.setItem = write;
+    await replaceWithBackup(freshData("demo"));
+    const copy = (await listBackups())[0].data;
+    assert.equal(copy.wallets[0].openingBalance, 12_345);
+    assert.equal(useData.getState().settings.lockPinHash, "device-pin");
+    assert.equal(useData.getState().meta.demo, true);
+    await replaceWithBackup(copy);
+    assert.equal(useData.getState().wallets[0].openingBalance, 12_345);
+    assert.equal((await listBackups())[0].data.meta.demo, true);
+    assert.equal((await listBackups()).length, 3);
+  } finally {
+    localStorage.setItem = write;
+  }
+  console.log("  ✓ замена данных требует читаемую локальную копию и подтверждение записи, сохраняет блокировку");
+}
+
+import "./statement.test";

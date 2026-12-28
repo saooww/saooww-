@@ -1,7 +1,9 @@
+import { saveNativeFile } from "./nativeExport";
 import { nowISO } from "./dates";
 import { pickData, useData } from "../store/store";
 import { readBackupPhoto } from "../store/photos";
 import { encodeBackup } from "./backupArchive";
+import { protectBackup, withoutPhotos } from "./protectedBackup";
 import { tr } from "../i18n/i18n";
 
 /** Inside an embedding frame (e.g. a Claude artifact) file saving and sharing are blocked. */
@@ -15,8 +17,15 @@ export function isEmbedded(): boolean {
 
 export type SaveResult = "shared" | "downloaded" | "cancelled" | "failed";
 
-function backupFile(text: string): File {
-  return new File([text], `ardessa-${nowISO().slice(0, 10)}.json`, { type: "application/json" });
+/** Browser APIs confirm hand-off only. The destination can still cancel a save. */
+export function exportNotice(result: "shared" | "downloaded"): string {
+  return result === "shared"
+    ? tr("Файл передан. Проверьте, где он сохранён.")
+    : tr("Загрузка началась. Проверьте файл в загрузках.");
+}
+
+function backupFile(text: string, encrypted = false): File {
+  return new File([text], `ardessa-${encrypted ? "protected-" : ""}${nowISO().slice(0, 10)}.json`, { type: "application/json" });
 }
 
 function download(file: File) {
@@ -35,12 +44,29 @@ function download(file: File) {
  * «Save to Files» (iCloud Drive), AirDrop, Mail; elsewhere the file downloads.
  * `raw` lets the crash screen save what is in storage without the store.
  */
-export async function saveBackupFile(raw?: string): Promise<SaveResult> {
+export async function saveBackupFile(raw?: string, options: {
+  includePhotos: boolean;
+  protection?: { password: string };
+} = {includePhotos:true}): Promise<SaveResult> {
   let file: File;
   try {
-    file = backupFile(raw ?? await encodeBackup(pickData(useData.getState()), nowISO(), readBackupPhoto));
+    if (raw !== undefined) {
+      if (options.protection || !options.includePhotos) return "failed";
+      file = backupFile(raw);
+    } else {
+      const current = pickData(useData.getState());
+      const text = await encodeBackup(options.includePhotos ? current : withoutPhotos(current), nowISO(),
+        options.includePhotos ? readBackupPhoto : async () => undefined);
+      file = options.protection ? backupFile(await protectBackup(text, options.protection.password), true) : backupFile(text);
+    }
   } catch {
     return "failed";
+  }
+  const native = saveNativeFile(file, "json");
+  if (native) {
+    const result = await native;
+    if (result === "shared" && !raw) useData.getState().updateSettings({ lastExternalBackup:nowISO() });
+    return result;
   }
   try {
     if (navigator.canShare?.({ files: [file] })) {

@@ -1,0 +1,9 @@
+Você lembrou de {0} de {1} nas revisões de 7 dias
+Frases aprendidas
+Nova frase
+Parar
+Revisão
+Após uma semana ou mais · {0} de {1}
+Ouvir
+Meu dia
+Só finanças

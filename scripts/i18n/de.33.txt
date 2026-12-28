@@ -1,0 +1,176 @@
+{0} pro Woche
+Automatische Updates gibt es in der ARDESSA-App für das iPhone. Im Browser kannst du die Übersicht manuell übertragen. Die unverschlüsselte Datei ist bis zu zwei Stunden gültig.
+Aktiv
+Der Kontostand ändert sich, sobald du den Eingang bestätigst.
+Wir vergleichen mit gleich vielen Tagen vor Beginn des Zeitraums.
+Nächste 7 Tage
+Schnellaktionen
+Ohne Währungen mit fehlendem Kurs: {0}
+Nur Ziele in {0} werden berücksichtigt
+Pro Woche
+Pro Woche · {0}
+Im Zeitraum
+Unterwegs
+Im Zeitplan
+Zurückerhalten
+Gib die vertragliche Gesamtsumme ein. Zinsen werden nicht automatisch berechnet.
+Gib für jedes Konto einen positiven Betrag ein.
+Gib einen positiven Betrag mit höchstens zwei Nachkommastellen ein.
+Gib einen Betrag über null ein
+Widgets
+Villa
+Aktiviere Updates aus dieser App oder wähle eine Datei aus dem Browser.
+Alle Daten
+Alle Änderungen
+Alle offenen Darlehen
+Alles
+Zurückgezahlt
+Wähle ein verfügbares Konto in {0}
+Wähle einen Eintrag, prüfe den Betrag und bestätige ihn.
+Konto wählen
+Wähle ein Konto.
+Sprache wählen
+Startseite
+Zahlungstermin und Lektion für eine Woche. Beträge gelten bis Mitternacht. iOS zeigt Änderungen eventuell verzögert an.
+Die Zahlung darf weder vor dem Darlehen noch in der Zukunft liegen.
+Der Betrag wird dem gewählten Konto gutgeschrieben.
+Bei Geldbeträgen öffnet sich die Prüfung. Aufgaben werden sofort gespeichert.
+Füge die nächste Zahlung hinzu. Datum und Betrag kannst du später ändern.
+Bei gleichem Limit
+Zahlungen geplant
+Weitere {0} werden auf andere Zahlungen angerechnet.
+Ausstehend
+Berechnung abschließen
+Darlehen
+Ohne weitere Zahlung geschlossen
+Geschlossen
+Ohne Zahlung schließen?
+Notiere, wem du Geld geliehen oder von wem du es bekommen hast. Trage die Rückzahlungsfrist ein, um den Termin im Blick zu behalten.
+Darlehen
+Aus meinen Plänen
+Änderungen nach Kategorie. Tippe auf einen Betrag, um die Buchungen zu öffnen.
+Änderungen erscheinen automatisch in den Widgets.
+Zahlung bearbeiten
+Import
+Name oder Kommentar
+Summe mit bekannten Kursen
+Automatische Updates aktivieren
+Profiltaste
+Monatsende
+Korrekturen
+Kredit
+Coupé
+Privatdarlehen
+Gib „>500“, „25 USD“ oder mehrere Wörter ein.
+Meine Konten
+Für 7 Tage
+Für dieses Konto gibt es noch keine Einträge zum Wiederholen.
+Nach oben
+Kategorie suchen
+Einstellung suchen
+An die Schuld erinnern: {0}
+Widgets konnten nicht aktualisiert werden. Prüfe den Zugriff auf die App-Gruppe.
+Nicht genug Guthaben auf dem Konto
+Keine verfügbaren Darlehen
+Keine Zahlungen oder Eingänge
+Kein freies Konto
+Keine Treffer
+Kein Konto in {0}. Die Zahlung wird ohne Geldbewegung erfasst.
+Tageslimit um {0} überschritten
+Du brauchst ein verfügbares Konto in der Zielwährung
+Du brauchst einen iOS-Build aus Xcode. Übertrage deine Daten einmalig über ein Backup. Aktiviere in den Einstellungen dieses Builds „Automatisch aktualisieren“ und füge das Widget zum iPhone-Home-Bildschirm hinzu. Erfasse Buchungen danach in der App.
+Zielbild
+Wird aktualisiert…
+Automatisch aktualisieren
+Gesamtlimit
+Heute noch verfügbar
+Restschuld und Kontostand werden neu berechnet.
+Der Restbetrag dieses Darlehens wird nicht mehr berücksichtigt. Der Kontostand bleibt gleich.
+Widgets öffnen
+Ausgabenformular öffnen
+Hinter dem Plan · {0}
+Erste Einzahlung
+Erstes verfügbares Konto
+Frist verschieben
+Der Plan hat sich geändert. Öffne ihn erneut.
+Für künftige Tage werden nur Ausgabenkonten berücksichtigt.
+Sparplan
+Plan nicht verfügbar
+Zahlungen und Zielfristen für 30 Tage. Aufgaben ohne Zeitbegrenzung.
+Zahlung geändert
+Mit deinen Kursen
+Nach Tagen
+Nach Name
+Nach Kalender
+Zum Kurs · {0}
+Nach Fälligkeit
+Nach Betrag
+Die Wiederholung endet für die ganze Serie. Bestehende Pläne bleiben erhalten.
+Löschen erneut versuchen
+Getilgt
+Restbetrag einsetzen
+Keine passenden Schulden
+Einstellungen durchsuchen
+Betragssuche deaktiviert
+Diagramm anzeigen
+Zum Bearbeiten anzeigen
+Betrag anzeigen
+Konten tauschen
+Gleiche Anzahl Tage
+Eingang nicht erfasst. Prüfe Betrag und Konto.
+Bonus
+Beim Eingang kannst du eine Zahlung wählen. Der Rest wird zuerst den frühesten Terminen zugeordnet.
+Prüfen
+Prüfe Darlehensdatum, erste Zahlung und Fälligkeit.
+Betrag prüfen
+Prüfe den Betrag. Bis zu zwei Nachkommastellen sind zulässig.
+Prüfe die Teilbeträge des Belegs
+Gleichmäßig aufteilen
+Aufgeteilte Belege
+Differenz
+Früher
+Verteilung auf Darlehen
+Ratenzahlung
+Berechnung
+Schlafmodus
+Mit Belegfoto
+{0} mehr als geplant gehen ein. Die erwartete Zahlung wird abgeschlossen.
+Übersicht aus Datei
+Übersicht um {0} gespeichert
+Heute, Zahlung und Englisch
+Diagramm ausblenden
+Als Liste
+Aufgabenliste
+Die Sparmethode ist festgelegt, damit der Buchungsverlauf erhalten bleibt.
+Vergleich mit {0}
+Zeiträume vergleichen
+Eine Zeile
+Der Betrag ist kleiner als die bereits zurückgezahlte Summe.
+Der Betrag ist für eine genaue Berechnung zu groß.
+Beträge auf dem Home-Bildschirm
+Konten, Schutz und Schnellaktionen
+Buchungskonto
+Standardkonto
+Diese Einnahme ist für dieses Datum bereits geplant.
+Darlehensart
+Erfordern Aufmerksamkeit
+Beim aktuellen Zeitraum vergleichen wir die vergangenen Tage, bei abgeschlossenen Zeiträumen den gesamten Zeitraum.
+Zahlung löschen
+Zahlung löschen?
+Gib für jede Zahlung Datum und Betrag ein.
+Gib ein Datum bis einschließlich heute ein.
+Frist für die Berechnung festlegen
+Separat erfassen
+Buchungsfilter
+Teilweise
+In 3 Monaten
+In einem Monat
+In einer Woche
+Zeitleiste
+Export
+Japan
+kein Zuwachs
+Ganze Woche
+Zum aktuellen Kurs
+Zuerst Daten prüfen
+Foto mit Beträgen ausgeblendet

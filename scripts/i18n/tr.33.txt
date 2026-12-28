@@ -1,0 +1,176 @@
+Haftada {0}
+Otomatik güncelleme iPhone için ARDESSA uygulamasında kullanılabilir. Tarayıcıdan özeti elle aktarabilirsiniz. Şifrelenmemiş dosya en fazla iki saat geçerlidir.
+Aktif
+Ödemenin geldiğini işaretlediğinizde bakiye değişir.
+Dönem başlangıcından önceki aynı sayıda günü kullanıyoruz.
+Önümüzdeki 7 gün
+Hızlı işlemler
+Kuru olmayan para birimleri toplama dahil değil: {0}
+Toplam yalnızca {0} cinsinden hedefleri içerir
+Haftalık
+Haftalık · {0}
+Dönemde
+Yolda
+Programda
+Size geri ödendi
+Sözleşmedeki toplam tutarı girin. Faiz otomatik olarak hesaplanmaz.
+Her hesap için pozitif bir tutar girin.
+En fazla iki ondalık basamaklı pozitif bir tutar girin.
+Sıfırdan büyük bir tutar girin
+Araç takımları
+Villa
+Bu uygulamadan güncellemeyi açın veya tarayıcıdan bir dosya seçin.
+Tüm tarihler
+Tüm değişiklikler
+Tüm açık borçlar
+Tümü
+Geri ödediniz
+{0} cinsinden kullanılabilir bir hesap seçin
+Bir kayıt seçin, tutarı kontrol edip onaylayın.
+Hesap seçin
+Bir hesap seçin.
+Dil seçin
+Ana ekran
+Ödeme tarihi ve bir haftalık ders. Tutarlar gece yarısına kadar geçerlidir. iOS değişiklikleri gecikmeli gösterebilir.
+Ödeme tarihi borç tarihinden önce veya bugünden sonra olamaz.
+Para seçtiğiniz hesaba yatırılır.
+Para işlemleri için kontrol formu açılır. Görevler hemen kaydedilir.
+Bir sonraki ödemeyi ekleyin. Tarihi ve tutarı sonra değiştirebilirsiniz.
+Limit aynı kalırsa
+Ödemeler var
+Ek olarak {0} diğer ödemelere sayılacak.
+Bekliyorum
+Hesaplamayı tamamlayın
+Borçlar
+Ek ödeme olmadan kapatıldı
+Kapalı
+Ödeme yapmadan kapatılsın mı?
+Kime borç verdiğinizi veya kimden borç aldığınızı kaydedin. Takip etmek için geri ödeme tarihini girin.
+Borç
+Planlarımdan
+Kategoriye göre değişimler. İşlemleri açmak için tutara dokunun.
+Değişiklikler otomatik olarak araç takımlarına yansır.
+Ödemeyi düzenle
+İçe aktar
+Ad veya yorum
+Bilinen kurlarla toplam
+Otomatik güncelleme nasıl açılır?
+Profil düğmesi
+Ay sonu
+Düzeltmeler
+Kredi
+Coupé
+Kişisel borç
+“>500”, “25 USD” veya birkaç kelime girebilirsiniz.
+Hesaplarım
+7 gün için
+Bu hesapta henüz tekrarlanacak kayıt yok.
+Yukarı
+Kategori ara
+Ayar ara
+Borcu hatırlat: {0}
+Araç takımları güncellenemedi. Uygulama grubuna erişimi kontrol edin.
+Hesap bakiyesi yetersiz
+Kullanılabilir borç yok
+Ödeme veya giriş yok
+Boş hesap yok
+Eşleşme yok
+{0} cinsinden hesap yok. Ödeme para hareketi olmadan kaydedilir.
+Günlük sınır {0} aşıldı
+Hedefin para biriminde kullanılabilir bir hesap gerekiyor
+Xcode ile oluşturulmuş bir iOS sürümü gerekir. Verileri bir defaya mahsus yedekten aktarın. Bu sürümün ayarlarında “Otomatik güncelle” seçeneğini açın ve araç takımını iPhone ana ekranına ekleyin. Ardından işlemleri uygulamaya girin.
+Hedef kapağı
+Güncelleniyor…
+Otomatik güncelle
+Toplam limit
+Bugün kalacak
+Kalan borç ve hesap bakiyesi yeniden hesaplanır.
+Bu borcun kalanı artık hesaba katılmaz. Hesap bakiyesi değişmez.
+Araç takımlarını aç
+Gider formunu aç
+Planın gerisinde · {0}
+İlk ödeme
+Kullanılabilir ilk hesap
+Vadeyi değiştir
+Plan değişti. Yeniden açın.
+Gelecek tarihlerin planında yalnızca harcama hesapları dikkate alınır.
+Birikim planı
+Plan kullanılamıyor
+30 günlük ödemeler ve hedef tarihleri. Görevler için tarih sınırı yok.
+Ödeme değiştirildi
+Kurlarınıza göre
+Günlere göre
+Ada göre
+Takvime göre
+Kurla · {0}
+Vadeye göre
+Tutara göre
+Tüm seri için tekrar durdurulur. Önceden oluşturulan planlar korunur.
+Silmeyi tekrar dene
+Ödendi
+Kalanı gir
+Eşleşen borç yok
+Ayarlarda ara
+Tutara göre arama kapalı
+Grafiği göster
+Düzenlemek için göster
+Tutarı göster
+Hesapları değiştir
+Eşit gün sayısı
+Gelen ödeme kaydedilmedi. Tutarı ve hesabı kontrol edin.
+Prim
+Para geldiğinde bir ödeme seçebilirsiniz. Kalan tutar en erken tarihlerden başlayarak dağıtılır.
+Kontrol et
+Borç tarihini, ilk ödemeyi ve vadeyi kontrol edin.
+Tutarı kontrol edin
+Tutarı kontrol edin. En fazla iki ondalık basamak kullanın.
+Fişin bölünen tutarlarını kontrol edin
+Eşit böl
+Bölünmüş fişler
+Fark
+Önce
+Borçlara dağılım
+Taksit
+Hesaplama
+Uyku modu
+Fiş fotoğraflı
+Planlanandan {0} fazla gelecek. Beklenen ödeme kapanacak.
+Dosyadan özet
+Özet {0} itibarıyla kaydedildi
+Bugün, ödeme ve İngilizce
+Grafiği gizle
+Liste
+Görev listesi
+İşlem geçmişini korumak için birikim şekli sabitlendi.
+{0} dönemiyle karşılaştırma
+Dönemleri karşılaştır
+Tek satır
+Tutar, geri ödenen miktardan az.
+Tutar doğru hesaplama için çok büyük.
+Ana ekrandaki tutarlar
+Hesaplar, koruma ve hızlı işlemler
+İşlem hesabı
+Varsayılan hesap
+Bu gelir zaten bu tarih için planlanmış.
+Borç türü
+İlgilenmeniz gerekiyor
+Güncel dönemde geçen günleri, biten dönemlerde ise tüm dönemi karşılaştırıyoruz.
+Ödemeyi sil
+Ödeme silinsin mi?
+Her ödeme için tarih ve tutar girin.
+Bugünü veya daha eski bir tarih girin.
+Hesaplama için tarih belirle
+Ayrı kaydet
+İşlem filtreleri
+Kısmen
+3 ay sonra
+Bir ay sonra
+Bir hafta sonra
+Zaman çizelgesi
+Dışa aktar
+Japonya
+artış yok
+Tüm hafta
+Güncel kurla
+Önce verileri kontrol et
+Fotoğraf tutarlarla birlikte gizlendi

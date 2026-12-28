@@ -104,11 +104,11 @@ export function createDemoData(today: DayKey = todayKey()): AppData {
   const created = `${addMonths(today, -7, 1)}T09:00`;
 
   const wallets: Wallet[] = [
-    { id: "w-main", name: tr("Основная карта"), kind: "card", currency: "RUB", style: "ardessa", ident: "4821", openingBalance: 0, includeInTotal: true, createdAt: created },
-    { id: "w-cash", name: tr("Наличные"), kind: "cash", currency: "RUB", style: "graphite", openingBalance: 0, includeInTotal: true, createdAt: created },
-    { id: "w-savings", name: tr("Накопительный счёт"), kind: "savings", currency: "RUB", style: "titanium", ident: "7710", openingBalance: 0, includeInTotal: true, createdAt: created },
-    { id: "w-broker", name: tr("Брокерский счёт"), kind: "investment", currency: "RUB", style: "obsidian", ident: tr("ИИС"), openingBalance: 0, includeInTotal: true, createdAt: created },
-    { id: "w-usd", name: tr("Валютный счёт"), kind: "bank", currency: "USD", style: "ivory", ident: "0392", openingBalance: 0, includeInTotal: true, createdAt: created }
+    { id: "w-main", name: tr("Основная карта"), kind: "card", currency: "RUB", style: "ardessa", design: { art: "fuji", finish: "foil" }, ident: "4821", openingBalance: 0, includeInTotal: true, createdAt: created },
+    { id: "w-cash", name: tr("Наличные"), kind: "cash", currency: "RUB", style: "graphite", design: { art: "panther", layout: "minimal" }, openingBalance: 0, includeInTotal: true, createdAt: created },
+    { id: "w-savings", name: tr("Накопительный счёт"), kind: "savings", currency: "RUB", style: "titanium", design: { art: "wave", finish: "foil" }, ident: "7710", openingBalance: 0, includeInTotal: true, createdAt: created },
+    { id: "w-broker", name: tr("Брокерский счёт"), kind: "investment", currency: "RUB", style: "obsidian", design: { art: "orbit", layout:"classic" }, ident: tr("ИИС"), openingBalance: 0, includeInTotal: true, createdAt: created },
+    { id: "w-usd", name: tr("Валютный счёт"), kind: "bank", currency: "USD", style: "ivory", design: { art: "crane", finish:"matte" }, ident: "0392", openingBalance: 0, includeInTotal: true, createdAt: created }
   ];
 
   const targets: Record<string, number> = {
@@ -455,4 +455,3 @@ export function createDemoData(today: DayKey = todayKey()): AppData {
     meta: { demo: true, createdAt: now }
   };
 }
-

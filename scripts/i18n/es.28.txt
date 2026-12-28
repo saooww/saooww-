@@ -1,0 +1,236 @@
+Los datos se han transferido desde la versión anterior de la aplicación.
+Operaciones con un importe distinto · {0}.
+14 días en Tareas. Una frase nueva y hasta dos repasos al día.
+1–{0}
+{0} · límite superado
+{0} · riesgo de superar el límite
+{0} seguidos dentro del límite
+{0} con saldo positivo este año
+{0} · faltará para pagar
+{0} seguidos con tareas completadas
+{0} % del presupuesto
+Aurora
+Inglés para viajar
+Sin {0} · revisa el tipo de cambio
+Sin cambios
+No incluye ahorros ni inversiones. Calculamos los gastos diarios con los últimos 60 días. A partir del día 10 también consideramos el ritmo de gasto del mes en curso.
+Saldo a fin de mes sin nuevos ingresos
+No incluye pagos sin tipo de cambio
+No incluye gastos diarios ni cuentas de ahorro o inversión. Se supone que los ingresos llegarán a tiempo.
+Sin ingresos
+Próximo cargo
+Próximos pagos
+Próximo pago
+Próximo vencimiento
+Saldo de la meta tras aportar
+Cambio rápido de cuenta
+Inicio rápido
+Presupuesto mensual
+El total solo incluye deudas en {0}
+En ahorros
+Conversión a {0}
+El mes que viene
+Te deben
+Reabrir tarea
+Volver al presupuesto
+Tomamos el menor valor entre el saldo diario mínimo y el saldo sin nuevos ingresos. Queda en reserva al menos una quinta parte.
+Fuera del saldo total
+Aspecto
+Restaurar una copia
+Restauración
+Todos los eventos
+Lo recordé
+Incluida en el dinero disponible para gastar
+Elige las secciones y su orden.
+Elegir elementos
+Selecciona una línea como «Seguro 9 800, 23/11»
+Subir · {0}
+Listo. Próxima lección el {0}
+Los datos volverán al estado del {0}. Primero guardaremos una copia local de tus registros actuales.
+Datos en este dispositivo
+Tus datos han cambiado. La versión anterior está en las copias locales.
+Has completado dos semanas. Has aprendido {0} de {1} frases.
+Dividimos entre {0} y redondeamos hacia abajo al entero más próximo.
+Para gastar
+Para gastar a fecha de {0}
+Previsión para las cuentas de gastos hasta fin de mes · {0} en entradas y {1} en salidas.
+Disponible hasta fin de mes
+Sin eventos hasta fin de mes
+Antes de hoy
+Faltará para la meta
+Añadir a Tareas
+Acceso
+Otra moneda. Introduce el importe en {0}
+A tu ritmo habitual, te quedarán unos {1} el {0}. Podrías aportar {2} a «{3}».
+A tu ritmo habitual, te quedarán unos {1} el {0}. Podrías apartar {2}.
+14 días más
+Aún puedes gastar hoy
+Más a este precio
+Perla
+Todo el período
+Este mes
+Sin registros en este período
+Completar tarea
+Descarga iniciada. Busca el archivo en Descargas.
+Fijado
+Registrar sueño
+Registro eliminado
+Planificar un gasto
+Eclipse
+Este dispositivo conserva hasta tres copias recientes. Se eliminan al borrar los datos del navegador. Guarda un archivo para transferir los datos a otro teléfono.
+Desglose
+Editar límite
+Iris
+Excluida del dinero disponible para gastar
+Fuentes de ingresos
+A fecha de {0}
+A fecha de {0} · con ingresos
+¿Cómo se ha calculado este importe?
+Cómo calculamos el límite
+Cómo respetar el límite
+Calendario de pagos
+Categorías de gastos
+Copias
+Tipo de cambio
+Cronología
+Copia local guardada y verificada
+Copias locales
+Hielo
+Cobre
+Entre cuentas
+La marca indica cuánto ha transcurrido del mes. Las rayas muestran el gasto que supera el límite.
+Mis listas
+Menta
+Para {0}
+{0} {1}
+En cuentas de inversión
+En cuentas de gastos antes de gastar
+Para hoy
+Límite de hoy agotado
+Saldo tras la operación
+No hemos podido confirmar que se guardaran los datos. La versión anterior está en las copias locales.
+No hemos podido confirmar que se borraran todos los datos del dispositivo.
+No hemos podido leer las copias locales. Guarda los datos actuales en un archivo.
+No hemos podido leer los datos guardados.
+No hemos podido guardar y verificar una copia local. Tus datos no han cambiado.
+Datos incompletos
+Sin registros
+Sin gastos
+No hay cuentas en {0}
+Bajar · {0}
+Límite diario
+Debes
+Vuelo
+Gastos diarios de {0}
+Gastos habituales de hoy
+Ritmo habitual
+Operaciones solo en este dispositivo · {0}. Solo en la copia · {1}.
+Pago
+Presupuesto restante
+Queda hoy
+Saldo a fecha de {0}
+Saldo al cierre del día sin gastos habituales.
+Saldo al cierre del día con gastos habituales.
+El saldo de las cuentas de gastos incluye ingresos, pagos, transferencias previstas y gastos habituales. No incluye cuentas de ahorro ni de inversión.
+Disponible hoy
+Abrir presupuesto
+Las transferencias entre las cuentas incluidas no cambian el total.
+Transferencias previstas
+Reinicia la aplicación. Si el error se repite, guarda una copia en una carpeta privada. La copia de emergencia no está cifrada y no incluye fotos.
+Pagos
+Pagos y deudas
+Pagos previstos
+Contamos los pagos en sus fechas. Para los gastos habituales usamos la media de 60 días. Desde el día 10 damos el mismo peso a esa media y al ritmo del mes actual.
+Pago desde una nota
+Pago eliminado
+Repetir
+Buscar categorías
+Mostrar todo
+Mostrar traducción
+Mostrar importes
+Quedarán {0} tras el pago
+No quedará dinero disponible tras los gastos previstos.
+Tras las operaciones previstas
+Última exportación · {0}
+Ver pago
+Ingresos
+Ingresos previstos
+Gastado {0} de {1}
+Exceso
+Presupuesto total superado
+Al cambiar el tipo de cambio se conserva el saldo en {0}. Solo cambia su valor en {1}.
+A este ritmo, gastarás unos {0} este mes. Tu límite es de {1}.
+A este ritmo, el gasto mensual será de unos
+Privacidad y seguridad
+Ejemplo
+Importe de ejemplo
+Precio estimado del viaje
+Precio estimado de la compra
+Hemos revisado cada día hasta fin de mes. El límite más estricto se aplica hasta el {0} inclusive.
+Probar otro importe
+Probar un importe no crea ninguna operación.
+Revisa el saldo. Por ejemplo, −1 500,50
+La previsión para el {0} es de {1}. Puede que ahora no tengas suficiente para hacer un aporte.
+Continuar
+Proyectos
+Las noches sin registrar no afectan a la media
+Secciones de ajustes
+Cálculo por presupuesto
+Cálculo por cuentas
+Recurrentes
+Copias de seguridad
+Riesgo de superar el límite · previsión {0}
+Exceso de
+Hoy queda menos en las cuentas de gastos.
+Hoy queda menos según el presupuesto.
+Hoy podría faltar dinero
+Pagos previstos realizados hoy
+¿Cuántos viajes quedan?
+¿Cuántas compras quedan?
+Copia el texto en un lugar seguro. No está cifrado y contiene datos personales.
+Siguiente tarea
+Eventos
+Crear tarea desde una nota
+Guardar registro
+Guardar o restaurar
+Comparamos los gastos habituales con el límite de hoy. Los pagos previstos se cuentan aparte.
+Plazo vencido
+Coste
+Importes y gráficos ocultos
+Cuentas y moneda
+Copia de texto sin cifrar y sin fotos. No la compartas con otras personas. Puedes revisar el contenido antes de importarla.
+Tipo de cuenta
+Solo planes
+Solo planes hasta el {0}
+¿Eliminar el registro?
+Indica horas distintas para acostarte y levantarte
+Indicar tipo de cambio
+El archivo no está cifrado. Elige una carpeta privada.
+Archivo enviado. Comprueba dónde se ha guardado.
+El archivo contiene registros financieros, notas y fotos disponibles. No está cifrado. Guárdalo en una carpeta privada, por ejemplo, en iCloud Drive. Comprueba que se haya guardado.
+Frase {0} de {1}
+Algunos importes no se incluyen
+Contenido
+Pasos
+Días desde la exportación · {0}. El archivo no está cifrado.
+Exportar a un archivo
+respecto al importe de hoy
+a
+riesgo de superar el límite
+que en {0}
+CSV en UTF-8 de hasta 2 MB. Indica la fecha, la descripción y el importe con signo en la moneda de la cuenta. La conciliación no modifica las operaciones.
+Posibles duplicados en el CSV
+Elige columnas distintas
+¿Y si lo compro ahora?
+Compacto
+Saldo mínimo antes del ingreso del {0}
+Descripción
+Mostrar más
+Tras la compra
+Solo es una simulación. La compra no se guardará.
+Verificar extracto
+La previsión incluye tu nuevo ritmo de gasto.
+Coincidencias por fecha e importe
+Cristal
+Estilo
+Fila {0}. Revisa la fecha, la descripción, la moneda y los importes.

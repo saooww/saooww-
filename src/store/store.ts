@@ -1,11 +1,13 @@
 import { create } from "zustand";
+import { showcase } from "./showcase";
 import { persist } from "zustand/middleware";
 import { useCallback, useContext, useRef, useSyncExternalStore } from "react";
-import { kvDel, kvGet, kvSet, persistStorage } from "./storage";
+import { hasIDB, idb, kvDel, kvGet, kvSet, persistStorage, PHOTOS } from "./storage";
 import { FreezeContext } from "./freeze";
-import { MONTHS_GEN, addMonths, nowISO, parseDay, startOfMonth, todayKey, type DayKey } from "../lib/dates";
-import { computeBalances, crossAmount, debtInfo } from "../lib/finance";
+import { MONTHS_GEN, addDays, addMonths, nowISO, parseDay, startOfMonth, todayKey, type DayKey } from "../lib/dates";
+import { computeBalances, crossAmount, debtInfo, goalEnvelopes, neededGoalDeposit } from "../lib/finance";
 import { uid } from "../lib/id";
+import { portableSettings, validateBackupData, validateV1 } from "../lib/backupArchive";
 import type { Minor } from "../lib/money";
 import { nextMonthPlan, planReceived } from "../lib/plans";
 import { nextAfter } from "../lib/recurrence";
@@ -35,7 +37,7 @@ import {
 } from "./types";
 import { tr } from "../i18n/i18n";
 
-export const STORAGE_KEY = "kapital-v2";
+export const STORAGE_KEY = showcase ? "ardessa-showcase" : "kapital-v2";
 
 export type TxInput = Omit<Transaction, "id" | "createdAt" | "tags"> & { tags?: string[] };
 
@@ -84,7 +86,7 @@ export interface DataActions {
   /** Re-reads the plan from the money received against it: closed when the whole sum is in, open again otherwise */
   syncPlan(id: ID): void;
   /** Money that came in (or went out) against a plan, one part at a time: the plan closes when the whole sum is in */
-  receivePlan(id: ID, amount: Minor, opts?: { walletId?: ID; date?: string; partId?: ID }): ID | undefined;
+  receivePlan(id: ID, amount: Minor, opts?: { walletId?: ID; date?: string; partId?: ID; additional?: Array<{ walletId: ID; amount: Minor }> }): ID | undefined;
   /** Keeps every monthly expected income one month ahead: creates the copies that are due, once */
   rollPlans(today: DayKey): ID[];
   /** Removes a plan; for a monthly one, `series: true` also stops the repeat (otherwise only this month is skipped) */
@@ -176,8 +178,11 @@ const useDataStore = create<DataState>()(
       },
 
       deleteTransaction(id) {
-        const planId = get().transactions.find((t) => t.id === id)?.planId;
-        set((s) => ({ transactions: s.transactions.filter((t) => t.id !== id) }));
+        const { transactions } = get();
+        const tx = transactions.find(t => t.id === id);
+        if (!tx || (tx.kind === "goal" && neededGoalDeposit(tx, goalEnvelopes(transactions)))) return;
+        const { planId } = tx;
+        set({ transactions: transactions.filter(t => t.id !== id) });
         if (planId) get().syncPlan(planId);
       },
 
@@ -409,7 +414,10 @@ const useDataStore = create<DataState>()(
       payDebt(debtId, amount, walletId, date, note) {
         const s = get();
         const debt = s.debts.find((d) => d.id === debtId);
-        if (!debt || amount <= 0) return;
+        if (!debt || debt.closedAt || !Number.isSafeInteger(amount) || amount <= 0) return;
+        const day = date?.slice(0, 10) ?? todayKey();
+        if (day < debt.date || !/^\d{4}-\d{2}-\d{2}$/.test(day) || addDays(day, 0) !== day) return;
+        if (walletId !== undefined && !s.wallets.some(w => w.id === walletId && !w.archived && w.currency === debt.currency)) return;
         // never more than is still owed, whatever the caller passes
         const left = debtInfo(debt, s.transactions, todayKey()).remaining;
         if (left <= 0) return;
@@ -506,39 +514,44 @@ const useDataStore = create<DataState>()(
       },
 
       deletePlan(id) {
-        set((s) => ({
-          plans: s.plans.filter((p) => p.id !== id),
-          transactions: s.transactions.map((t) => (t.planId === id ? { ...t, planId: undefined } : t)),
-          notes: s.notes.map((n) => ({ ...n, links: n.links.filter((l) => !(l.type === "plan" && l.id === id)) }))
-        }));
+        get().removePlan(id, false);
       },
 
       completePlan(id, opts) {
         const s = get();
         const plan = s.plans.find((p) => p.id === id);
-        if (!plan) return undefined;
+        if (plan?.status !== "planned") return undefined;
         // what is still left of the plan: parts already received don't count twice
         const left = Math.max(0, plan.amount - planReceived(plan, s.transactions));
-        return get().receivePlan(id, opts?.amount ?? (left || plan.amount), { walletId: opts?.walletId });
+        return get().receivePlan(id, opts?.amount ?? left, { walletId: opts?.walletId });
       },
 
       receivePlan(id, amount, opts) {
         const s = get();
         const plan = s.plans.find((p) => p.id === id);
         const walletId = opts?.walletId ?? plan?.walletId ?? s.settings.defaultWalletId;
-        if (!plan || !walletId || amount <= 0) return undefined;
-        const txId = s.addTransaction({
-          kind: plan.kind,
-          amount,
-          walletId,
-          categoryId: plan.categoryId,
-          note: plan.title,
-          planId: plan.id,
-          planPartId: opts?.partId && plan.parts?.some((p) => p.id === opts.partId) ? opts.partId : undefined,
-          date: opts?.date ?? nowISO()
+        if (plan?.status !== "planned" || !walletId) return undefined;
+        // A single confirmation can split a receipt across accounts. Validate
+        // all legs before updating the plan and the ledger in one store write.
+        const lines = [{ walletId, amount }, ...(opts?.additional ?? [])];
+        const currency = s.wallets.find(w => w.id === plan.walletId)?.currency ?? s.settings.baseCurrency;
+        const before = planReceived(plan, s.transactions);
+        const after = lines.reduce((sum, line) => sum + line.amount, before);
+        if (before >= plan.amount || !Number.isSafeInteger(after) || lines.some(line =>
+          !Number.isSafeInteger(line.amount) || line.amount <= 0 ||
+          !s.wallets.some(w => w.id === line.walletId && !w.archived && w.currency === currency))) return undefined;
+        const now = nowISO();
+        const txs: Transaction[] = lines.map(line => ({
+          ...line, id: uid("t-"), kind: plan.kind, note: plan.title, createdAt: now, tags: [],
+          categoryId: plan.categoryId, planId: plan.id, date: opts?.date ?? now,
+          planPartId: opts?.partId && plan.parts?.some(p => p.id === opts.partId) ? opts.partId : undefined
+        }));
+        set({
+          transactions: [...txs, ...s.transactions],
+          plans: mapById(s.plans, id, { status: after >= plan.amount ? "done" : "planned", txId: txs[0].id }),
+          meta: { ...s.meta }
         });
-        get().syncPlan(id);
-        return txId;
+        return txs[0].id;
       },
 
       rollPlans(today) {
@@ -583,11 +596,15 @@ const useDataStore = create<DataState>()(
           }));
           return;
         }
+        // rollPlans already creates next month's estimate. Remove it along
+        // with later dates, and stop earlier members from generating it again.
         const key = plan.seriesId ?? plan.id;
+        const sameSeries = (p: Plan) => series && (p.seriesId ?? p.id) === key;
+        const removed = new Set(get().plans.filter(p => p.id === id || (sameSeries(p) && p.date >= plan.date)).map(p => p.id));
         set((s) => ({
-          plans: s.plans.filter((p) => p.id !== id).map((p) => ((p.seriesId ?? p.id) === key && series ? { ...p, repeat: undefined } : p)),
-          transactions: s.transactions.map((t) => (t.planId === id ? { ...t, planId: undefined, planPartId: undefined } : t)),
-          notes: s.notes.map((n) => ({ ...n, links: n.links.filter((l) => !(l.type === "plan" && l.id === id)) }))
+          plans: s.plans.filter(p => !removed.has(p.id)).map(p => sameSeries(p) ? { ...p, repeat: undefined } : p),
+          transactions: s.transactions.map(t => t.planId && removed.has(t.planId) ? { ...t, planId: undefined, planPartId: undefined } : t),
+          notes: s.notes.map(n => ({ ...n, links: n.links.filter(l => l.type !== "plan" || !removed.has(l.id)) }))
         }));
       },
 
@@ -826,48 +843,53 @@ export const useData = Object.assign(useDataHook, useDataStore) as unknown as ty
 
 export function exportJSON(): string {
   const picked = pickData(useData.getState());
-  const portable: AppData = {
-    ...picked,
-    settings: {
-      ...picked.settings,
-      lockEnabled: false,
-      lockPinHash: undefined,
-      lockSalt: undefined,
-      lockCredentialId: undefined
-    }
-  };
+  const portable = { ...picked, settings: portableSettings(picked.settings) };
   return JSON.stringify({ app: "kapital", version: 2, exportedAt: nowISO(), data: portable }, null, 2);
 }
 
-export function parseImport(text: string): AppData {
-  const raw = JSON.parse(text);
-  if (raw?.app === "kapital" && raw.version >= 3) throw new Error(tr("Для этой копии выберите «Импорт из файла»"));
-  const data = raw && raw.data ? raw.data : raw;
-  if (!data || !Array.isArray(data.wallets) || !Array.isArray(data.transactions)) {
-    // Maybe a file from the first version of the app
-    const migrated = migrateFromV1(text);
-    if (migrated) return migrated;
-    throw new Error(tr("Файл не похож на резервную копию Ardessa"));
+/** v2 and older local snapshots may predate lists, sleep tracking and some
+ * preferences. Fill absent fields only. An invalid existing row must never
+ * silently turn into an empty list or a zero balance. */
+function readLegacyData(data: Record<string, unknown>, version?: unknown): AppData {
+  const invalid = () => new Error(tr("Резервная копия повреждена или имеет неподдерживаемый формат"));
+  if (!data || !Array.isArray(data.wallets)) throw invalid();
+  const first = data.wallets[0];
+  if (version === 1 || (version === undefined && first && typeof first === "object" && "balance" in first)) {
+    validateV1(data);
+    return validateBackupData(migrateFromV1(JSON.stringify(data)));
   }
+  if (!Array.isArray(data.transactions) || (!data.wallets.length && !data.settings && !data.meta)) throw invalid();
   const base = createEmptyData();
-  const out = { ...base } as Record<string, unknown>;
-  for (const k of DATA_KEYS) {
-    if (k === "settings") {
-      const merged = { ...defaultSettings(), ...(data.settings && typeof data.settings === "object" ? data.settings : {}) };
-      const cleanRates: Record<string, number> = {};
-      if (merged.rates && typeof merged.rates === "object") {
-        for (const [code, val] of Object.entries(merged.rates)) {
-          if (typeof val === "number" && Number.isFinite(val) && val > 0) cleanRates[code] = val;
-        }
-      }
-      out[k] = { ...merged, rates: cleanRates };
-    } else if (k === "meta") {
-      out[k] = { ...base.meta, ...(data.meta && typeof data.meta === "object" ? data.meta : {}), demo: !!data.meta?.demo };
+  const out: Record<string, unknown> = { ...base };
+  for (const key of DATA_KEYS) {
+    const field = data[key];
+    if (field === undefined) continue;
+    if (key === "settings" || key === "meta") {
+      if (!field || typeof field !== "object" || Array.isArray(field)) throw invalid();
+      out[key] = { ...base[key], ...field };
     } else {
-      out[k] = Array.isArray(data[k]) ? data[k].filter((item: unknown) => item && typeof item === "object") : (base as unknown as Record<string, unknown>)[k];
+      out[key] = field;
     }
   }
-  return out as unknown as AppData;
+  return validateBackupData(out);
+}
+
+export function parseImport(text: string): AppData {
+  let raw;
+  try {
+    raw = JSON.parse(text);
+  } catch {
+    throw new Error(tr("Текст не похож на резервную копию"));
+  }
+  if (!raw || typeof raw !== "object" || Array.isArray(raw) ||
+      (raw.app !== undefined && !["kapital", "ardessa", "капитал"].includes(String(raw.app).toLowerCase()))) {
+    throw new Error(tr("Файл не похож на резервную копию Ardessa"));
+  }
+  if (raw.app === "kapital" && raw.version === 3) throw new Error(tr("Для этой копии выберите «Импорт из файла»"));
+  if ((raw.version !== undefined && raw.version !== 1 && raw.version !== 2) || "photos" in raw || "missing" in raw) {
+    throw new Error(tr("Резервная копия повреждена или имеет неподдерживаемый формат"));
+  }
+  return readLegacyData("data" in raw ? raw.data : raw, raw.version);
 }
 
 const BACKUP_KEY = "kapital-backups";
@@ -878,23 +900,29 @@ export interface BackupEntry {
 }
 
 export async function listBackups(): Promise<BackupEntry[]> {
-  try {
-    const raw = await kvGet(BACKUP_KEY);
-    return raw ? (JSON.parse(raw) as BackupEntry[]) : [];
-  } catch {
-    return [];
-  }
+  const raw = await kvGet(BACKUP_KEY);
+  if (raw === null) return [];
+  const entries = JSON.parse(raw);
+  if (!Array.isArray(entries)) throw new Error("Unreadable backup list");
+  return entries.map((entry) => {
+    if (typeof entry?.at !== "string" || !Number.isFinite(Date.parse(entry.at))) throw new Error("Unreadable backup date");
+    return { at: entry.at, data: readLegacyData(entry.data) };
+  });
 }
 
-/** Keeps one automatic copy per day, the three most recent. */
+/** Automatic copies are best-effort. User-initiated writes also verify that
+ * the data can be read back through the same path used for recovery. */
 export async function autoBackup(force = false, requireSave = false): Promise<void> {
   try {
     const list = await listBackups();
     const today = todayKey();
-    if (!force && list[0] && list[0].at.slice(0, 10) === today) return;
-    const at = nowISO();
-    const next = [{ at, data: pickData(useData.getState()) }, ...list.filter((b) => b.at !== at && (force || b.at.slice(0, 10) !== today))].slice(0, 3);
-    await kvSet(BACKUP_KEY, JSON.stringify(next));
+    if (!force && list[0]?.at.slice(0, 10) === today) return;
+    const entry = { at: nowISO(), data: validateBackupData(pickData(useData.getState())) };
+    // Two manual saves can share the same minute and still be different.
+    const next = [entry, ...list.filter((b) => force || b.at.slice(0, 10) !== today)].slice(0, 3);
+    const serialized = JSON.stringify(next);
+    await kvSet(BACKUP_KEY, serialized);
+    if (requireSave && await kvGet(BACKUP_KEY) !== serialized) throw new Error("Backup read-back failed");
   } catch {
     if (requireSave) throw new Error(tr("Не удалось сохранить текущую резервную копию"));
   }
@@ -905,17 +933,25 @@ export async function clearBackups(): Promise<void> {
 }
 
 /** Erases everything this app keeps on the device: backups, photos, legacy data. */
-export async function wipeDevice(): Promise<void> {
+export async function wipeDevice(verify = false): Promise<void> {
+  if (!showcase && typeof window !== "undefined") {
+    const {setWidgetMode, useWidgetSync} = await import("./widgetSync");
+    await setWidgetMode("off");
+    if (useWidgetSync.getState().error) throw Error("Widget cleanup failed");
+  }
   await clearBackups();
   await clearPhotos();
   try {
-    localStorage.removeItem(V1_KEY);
-  } catch {
-    /* ignore */
+    if (!showcase) localStorage.removeItem(V1_KEY);
+    localStorage.removeItem(STORAGE_KEY + "-unsaved");
+  } catch (error) {
+    if (verify) throw error;
+  }
+  if (verify && (await kvGet(BACKUP_KEY) !== null || (hasIDB() && (await idb.keys(PHOTOS)).length))) {
+    throw new Error("Device wipe could not be verified");
   }
 }
 
 export function freshData(kind: "demo" | "empty"): AppData {
   return kind === "demo" ? createDemoData() : createEmptyData();
 }
-

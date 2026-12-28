@@ -1,3 +1,4 @@
+import { usePrivateText } from "../../ui/privateText";
 import { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ChevronDown, ChevronLeft, ChevronRight } from "../../ui/glyphs";
@@ -20,7 +21,9 @@ export function MonthCalendar() {
   const tasks = useData((s) => s.tasks);
   const [month, setMonth] = useState(startOfMonth(today));
   const [picked, setPicked] = useState<DayKey | null>(null);
-  const [open, setOpen] = useState(false);
+  const display = usePrivateText();
+  const open = useData(s => s.settings.plannerMonthOpen === true);
+  const setOpen = (plannerMonthOpen: boolean) => useData.getState().updateSettings({plannerMonthOpen});
 
   const byDay = useMemo(() => {
     const m = new Map<DayKey, string[]>();
@@ -47,21 +50,21 @@ export function MonthCalendar() {
       <div className="af-life-calendar panel rounded-[22px] px-3 pb-2 pt-2.5">
         <div className="flex items-center justify-between px-1">
           {open ? (
-            <button type="button" aria-label={tr("Предыдущий месяц")} onClick={() => setMonth((x) => addMonths(x, -1, 1))} className="grid h-8 w-8 place-items-center rounded-full text-ink-2 active:bg-surface-press">
+            <button type="button" aria-label={tr("Предыдущий месяц")} onClick={() => setMonth((x) => addMonths(x, -1, 1))} className="grid h-11 w-11 place-items-center rounded-full text-ink-2 active:bg-surface-press">
               <ChevronLeft size={18} />
             </button>
           ) : (
-            <span className="h-8 w-8" />
+            <span className="h-11 w-11" />
           )}
           <button type="button" onClick={() => setMonth(startOfMonth(today))} className="text-headline font-semibold">
             {capitalize(MONTHS_NOM[m.getMonth()])} {m.getFullYear() !== parseDay(today).getFullYear() ? m.getFullYear() : ""}
           </button>
           {open ? (
-            <button type="button" aria-label={tr("Следующий месяц")} onClick={() => setMonth((x) => addMonths(x, 1, 1))} className="grid h-8 w-8 place-items-center rounded-full text-ink-2 active:bg-surface-press">
+            <button type="button" aria-label={tr("Следующий месяц")} onClick={() => setMonth((x) => addMonths(x, 1, 1))} className="grid h-11 w-11 place-items-center rounded-full text-ink-2 active:bg-surface-press">
               <ChevronRight size={18} />
             </button>
           ) : (
-            <button type="button" aria-label={tr("Показать месяц")} aria-expanded={false} onClick={() => setOpen(true)} className="grid h-8 w-8 place-items-center rounded-full text-ink-2 active:bg-surface-press">
+            <button type="button" aria-label={tr("Показать месяц")} aria-expanded={false} onClick={() => setOpen(true)} className="grid h-11 w-11 place-items-center rounded-full text-ink-2 active:bg-surface-press">
               <ChevronDown size={18} />
             </button>
           )}
@@ -89,7 +92,7 @@ export function MonthCalendar() {
                   haptic();
                   setPicked((p) => (p === d ? null : d));
                 }}
-                className={cn("relative grid place-items-center", open ? "h-10 lg:block lg:h-[92px] lg:rounded-[14px] lg:p-2 lg:text-left" : "h-10")}
+                className={cn("relative grid place-items-center", open ? "h-11 lg:block lg:h-[92px] lg:rounded-[14px] lg:p-2 lg:text-left" : "h-11")}
                 style={open ? ({ ["--tp" as string]: isToday ? "var(--pastel-pink)" : n > 0 ? "var(--pastel-lilac)" : undefined } as React.CSSProperties) : undefined}
               >
                 {open && <span aria-hidden className={cn("absolute inset-0 hidden rounded-[14px] lg:block", isToday || n > 0 ? "tile-pastel" : "tile", isPicked && "ring-1 ring-[var(--plan)]", !inMonth && "opacity-40")} style={{ ["--tp" as string]: isToday ? "var(--pastel-pink)" : n > 0 ? "var(--pastel-lilac)" : undefined }} />}
@@ -107,7 +110,7 @@ export function MonthCalendar() {
                 {open && names.length > 0 && (
                   <span className="relative mt-1 hidden min-w-0 flex-col gap-0.5 lg:flex">
                     {names.slice(0, 2).map((x, k) => (
-                      <span key={k} className="truncate rounded-[6px] bg-[color-mix(in_srgb,var(--pastel-ink)_10%,transparent)] px-1.5 py-[1px] text-[11px] leading-[15px]">{x}</span>
+                      <span key={k} className="truncate rounded-[6px] bg-[color-mix(in_srgb,var(--pastel-ink)_10%,transparent)] px-1.5 py-[1px] text-[11px] leading-[15px]">{display(x)}</span>
                     ))}
                     {names.length > 2 && <span className="px-1 text-[11px] text-[var(--pastel-ink-2)]">+{names.length - 2}</span>}
                   </span>
@@ -118,7 +121,7 @@ export function MonthCalendar() {
           })}
         </div>
         {open && (
-          <button type="button" aria-label={tr("Свернуть месяц")} onClick={() => { setOpen(false); setMonth(startOfMonth(today)); }} className="mx-auto mt-1 grid h-6 w-12 place-items-center rounded-full text-ink-3 active:bg-surface-press">
+          <button type="button" aria-label={tr("Свернуть месяц")} onClick={() => { setOpen(false); setPicked(null); setMonth(startOfMonth(today)); }} className="mx-auto mt-1 grid h-11 w-12 place-items-center rounded-full text-ink-3 active:bg-surface-press">
             <ChevronDown size={16} className="rotate-180" />
           </button>
         )}

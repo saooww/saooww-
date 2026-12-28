@@ -1,0 +1,236 @@
+Veriler uygulamanın önceki sürümünden aktarıldı.
+Tutarı değişen işlem sayısı: {0}.
+14 gün boyunca Görevler’de her gün bir yeni cümle ve en fazla iki tekrar.
+1–{0}
+{0} · limit aşıldı
+{0} · limit aşımı riski
+{0} üst üste limit içinde
+{0} bu yıl artıda
+{0} tarihindeki ödemeler için eksik tutar
+{0} üst üste görev tamamlandı
+Bütçe kullanımı: %{0}
+Aurora
+Seyahat İngilizcesi
+{0} hariç · kuru kontrol et
+Değişiklik yok
+Birikim ve yatırımlar hariç. Günlük harcamalar son 60 güne göre hesaplanır. Ayın 10’undan itibaren bu ayın harcama hızı da dikkate alınır.
+Yeni para girişi olmadan ay sonunda
+Kuru olmayan ödemeler hariç
+Günlük harcamalar, birikim ve yatırım hesapları hariç. Gelirlerin zamanında yatacağı varsayılır.
+Para girişi olmadan
+Sıradaki kesinti
+Yaklaşan ödemeler
+Sıradaki ödeme
+En yakın vade
+Hedefteki yeni tutar
+Hızlı hesap değişimi
+Hızlı başlatma
+Aylık bütçe
+Toplama yalnızca {0} cinsinden borçlar dahil
+Birikimlerde
+{0} karşılığı
+Gelecek ay
+Alacağın tutar
+Yeniden aç
+Bütçeye dön
+Katkı payı, en düşük günlük bakiye ile para girişi olmadığında kalan tutardan küçük olanına göre hesaplanır. Bunun en az beşte biri yedekte kalır.
+Toplam bakiyeye dahil değil
+Görünüm
+Yedekten geri yükle
+Geri yükleme
+Tüm etkinlikler
+Hatırladım
+Harcanabilir tutara dahil
+Bölümleri ve sıralarını seç.
+Maddeleri seç
+Bir satır seç, örneğin “Sigorta 9 800, 23.11”
+Yukarı taşı: {0}
+Tamamlandı. Sonraki ders {0}
+Verilerin {0} tarihindeki hâline geri dönecek. Önce mevcut kayıtlarını bu cihaza yedekleyeceğiz.
+Bu cihazdaki veriler
+Veriler zaten değişti. Önceki hâline yerel yedeklerden ulaşabilirsin.
+İki hafta tamamlandı. {1} cümleden {0} tanesini öğrendin.
+Tutarı {0} eşit parçaya bölüp sonucu aşağı yuvarlıyoruz.
+Harcanabilir
+{0} itibarıyla harcanabilir
+Ay sonuna kadar harcama hesaplarına {0} girmesi ve hesaplardan {1} çıkması bekleniyor.
+Ay sonuna kadar kalan
+Ay sonuna kadar etkinlik yok
+Düne kadar
+Hedef için kalacak tutar
+Görevlere ekle
+Erişim
+Para birimi farklı. Tutarı {0} cinsinden gir.
+Her zamanki gibi harcarsan {0} itibarıyla yaklaşık {1} kalır. “{3}” için örnek katkı: {2}.
+Her zamanki gibi harcarsan {0} itibarıyla yaklaşık {1} kalır. Örnek katkı: {2}.
+14 gün daha
+Bugün hâlâ harcanabilir
+Bu fiyata kalan adet
+İnci
+Tüm zamanlar
+Bu ay
+Bu dönemde kayıt yok
+Görevi tamamla
+İndirme başladı. Dosyayı İndirilenler’de kontrol et.
+Sabitlendi
+Uykuyu kaydet
+Kayıt silindi
+Gider planla
+Tutulma
+En son üç yedek bu cihazda saklanır. Tarayıcı verileri temizlenince yedekler silinir. Başka bir telefona aktarmak için dosyayı kaydet.
+Tutarın dağılımı
+Limiti değiştir
+İris
+Harcanabilir tutara dahil değil
+Gelir kaynakları
+{0} itibarıyla
+{0} · para girişleriyle
+Bu tutar nasıl hesaplandı?
+Limit nasıl hesaplandı?
+Limit içinde nasıl kalırım?
+Ödeme takvimi
+Gider kategorileri
+Yedekler
+Döviz kuru
+Akış
+Yerel yedek kaydedildi ve doğrulandı
+Yerel yedekler
+Buz
+Bakır
+Hesaplar arası
+İşaret, ayın ne kadarının geçtiğini gösterir. Taralı alan, limiti aşan harcamaları gösterir.
+Listelerim
+Nane
+{0} için
+{0} daha {1}
+Yatırım hesaplarında
+Harcamalardan önce harcama hesaplarında
+Bugün için
+Bugünkü limit doldu
+İşlem sonrası bakiye
+Verilerin kaydedildiği doğrulanamadı. Önceki hâli yerel yedeklerde bulunuyor.
+Tüm verilerin cihazdan silindiği doğrulanamadı.
+Yerel yedekler okunamadı. Mevcut verileri dosyaya kaydet.
+Kayıtlı veriler okunamadı.
+Yerel yedek kaydedilip doğrulanamadı. Veriler değişmedi.
+Eksik veriler
+Kayıt yok
+Gider yok
+{0} cinsinden hesap yok
+Aşağı taşı: {0}
+Günlük sınır
+Geri ödenecek
+Uçuş
+{0} için günlük harcamalar
+Bugünkü olağan harcamalar
+Normal hız
+Yalnızca cihazdaki işlemler: {0}. Yalnızca yedektekiler: {1}.
+Ödeme
+Bütçede kalan
+Bugün kalan
+{0} için kalan
+Günlük harcamalar hariç gün sonu bakiyesi.
+Günlük harcamalar dahil gün sonu bakiyesi.
+Harcama hesaplarının bakiyesine para girişleri, ödemeler, planlanan transferler ve günlük harcamalar dahil. Birikim ve yatırım hesapları hariç.
+Bugün kalan tutar
+Bütçeyi aç
+Dahil edilen hesaplar arasındaki transferler toplam tutarı değiştirmez.
+Planlı transferler
+Uygulamayı yeniden başlat. Hata tekrarlanırsa bir kopyayı kişisel klasörüne kaydet. Acil durum kopyası şifrelenmez ve fotoğraf içermez.
+Ödemeler
+Ödemeler ve borçlar
+Planlı ödemeler
+Ödemeler tarihlerine göre hesaba katılır. Günlük harcamalar için 60 günlük ortalama kullanılır. Ayın 10’undan itibaren bu ortalama ve ayın harcama hızı eşit ağırlıkla hesaplanır.
+Nottan ödeme oluştur
+Ödeme silindi
+Tekrarla
+Kategori ara
+Tümünü göster
+Çeviriyi göster
+Tutarları göster
+Geri ödemeden sonra {0} kalır
+Planlı giderlerden sonra kullanılabilir para kalmayacak.
+Planlardan sonra
+Son dışa aktarma: {0}
+Ödemeyi gör
+Para girişleri
+Planlı para girişleri
+{1} tutarından {0} harcandı
+Aşım
+Toplam bütçe aşıldı
+Kur değiştiğinde {0} bakiyen aynı kalır. Yalnızca {1} karşılığı değişir.
+Bu hızla aylık harcaman yaklaşık {0} olacak. Limit {1}.
+Bu hızla tahmini aylık harcama
+Gizlilik ve güvenlik
+Örnek
+Örnek tutar
+Tahmini yolculuk ücreti
+Tahmini alışveriş tutarı
+Ay sonuna kadar her gün kontrol edildi. En düşük limit {0} tarihine kadar geçerli (o gün dahil).
+Başka tutar dene
+Tutarı kontrol etmek işlem oluşturmaz.
+Bakiyeyi kontrol et. Örnek: −1 500,50
+{0} için tahmin: {1}. Şu an katkı için yeterli para olmayabilir.
+Devam et
+Projeler
+Kaydedilmeyen geceler ortalamayı etkilemez
+Ayar bölümleri
+Bütçeye göre hesaplama
+Hesaplara göre hesaplama
+Düzenli
+Yedekler
+Limit aşımı riski · tahmin {0}
+Aşan
+Bugün harcama hesaplarında daha az para kalıyor.
+Bugün bütçeye göre daha az para kalıyor.
+Bugün para yetmeyebilir
+Bugün plana göre ödenen
+Kaç yolculuk daha yapabilirsin?
+Kaç alışveriş daha yapabilirsin?
+Metni güvenli bir yere kopyala. Metin şifrelenmemiştir ve kişisel veriler içerir.
+Sonraki görev
+Etkinlikler
+Nottan görev oluştur
+Kaydı kaydet
+Yedekle veya geri yükle
+Günlük harcamalar bugünkü sınırla karşılaştırılır. Planlı ödemeler ayrı hesaplanır.
+Vadesi geçti
+Fiyat
+Tutarlar ve grafikler gizlendi
+Hesaplar ve para birimi
+Metin yedeği şifrelenmez ve fotoğraf içermez. Başkalarıyla paylaşma. İçe aktarmadan önce içeriği kontrol edebilirsin.
+Hesap türü
+Yalnızca planlar
+{0} itibarıyla yalnızca planlar
+Kayıt silinsin mi?
+Yatış ve kalkış saatleri farklı olmalı.
+Kuru gir
+Dosya şifrelenmemiş. Kişisel bir klasör seç.
+Dosya aktarıldı. Nereye kaydedildiğini kontrol et.
+Dosyada finansal kayıtlar, notlar ve erişilebilen fotoğraflar bulunur. Dosya şifrelenmemiştir. Örneğin iCloud Drive’da kişisel bir klasöre kaydet. Dosyanın orada göründüğünü kontrol et.
+Cümle {0} / {1}
+Bazı tutarlar hesaba katılmadı
+İçerik
+Adımlar
+{0} gün önce dışa aktarıldı. Dosya şifresiz.
+Dosyaya aktar
+bugünkü tutara göre
+×
+limit aşımı riski
+{0} dönemine göre
+UTF-8 biçiminde, en fazla 2 MB boyutunda CSV. Tarihi, açıklamayı ve hesap para birimindeki tutarı işaretiyle belirt. Karşılaştırma işlemleri değiştirmez.
+CSV’de olası tekrarlar
+Farklı sütunlar seç
+Şimdi alırsam
+Kompakt
+{0} tarihli girişten önceki en düşük bakiye
+Açıklama
+Daha fazla göster
+Alışveriş sonrası
+Deneme hesabı. Satın alma kaydedilmez.
+Ekstre kontrolü
+Tahmin, yeni harcama hızını dikkate alır.
+Tarih ve tutar eşleşmeleri
+Cam
+Stil
+Satır {0}. Tarihi, açıklamayı, para birimini ve tutarları kontrol et.

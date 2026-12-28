@@ -1,3 +1,4 @@
+import { saveNativeFile } from "./nativeExport";
 import type { Task } from "../store/types";
 import { addDays, type DayKey } from "./dates";
 import { tr } from "../i18n/i18n";
@@ -81,6 +82,8 @@ const isApple = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator
 export function openInCalendar(task: Task, listName?: string): boolean {
   try {
     const file = new File([taskToICS(task, { listName })], `${task.title.slice(0, 40).replace(/[\\/:*?"<>|]/g, "") || "task"}.ics`, { type: "text/calendar" });
+    const exportToFiles = saveNativeFile(file,"ics");
+    if (exportToFiles) return true;
     const url = URL.createObjectURL(file);
     if (isApple()) {
       window.location.href = url;

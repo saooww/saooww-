@@ -1,0 +1,15 @@
+iPhone araç takımları
+Tüm giderler kaydedildi mi?
+Demodan çık
+Hafta sonu görevleri: {0}
+Demo ayrı açılır. Değişiklikler sayfa yenilenene kadar geçerlidir.
+iOS prototipi için. Varsa ödeme tarihi ve ders cümlesi eklenir. Tutarlar isteğe bağlıdır. Şifrelenmemiş dosya, elle yenilenir. En fazla iki saat geçerlidir.
+Bu dosyaya tutarları ekle
+Veriler kaydedilemedi
+Hafta sonu özetini kapat
+Demoyu aç
+Hafta sonu planları
+Cuma günleri hafta sonu planları
+Pazartesiden önceki ödemeler {0}, pazar akşamı tahmini {1}
+Yarınki ödemeler
+Özeti kaydet

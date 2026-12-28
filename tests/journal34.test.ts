@@ -1,0 +1,26 @@
+import assert from "node:assert/strict";
+import { journalQuery, matchesSource, sortByAmount } from "../src/features/transactions/journal";
+import type { Settings, Transaction } from "../src/store/types";
+
+const q = (input:string, hidden = false)=>journalQuery(input,hidden);
+assert.equal(q("100,09 EUR").matches(10009,"EUR"),true);
+assert.equal(q("100,09 EUR").matches(10009,"USD"),false);
+assert.equal(q("> 1 000,50 ₽").matches(100050,"RUB"),false);
+assert.equal(q(">= 1 000,50 ₽").matches(100050,"RUB"),true);
+assert.equal(q("<= 1 000,50 ₽").matches(100051,"RUB"),false);
+assert.equal(q("<10 R$").matches(900,"USD"),false);
+assert.equal(q("<10 R$").matches(900,"BRL"),true);
+assert.equal(q("10",true).matches(1000,"RUB"),false);
+assert.equal(q("Счёт  #КОФЕ").text(["#кофе","Мой счет"]),true);
+assert.equal(q("2026-10-10").money,false);
+assert.equal(q("2026-10-10").text(["2026-10-10"]),true);
+assert.equal(q("100.0099").money,false);
+assert.equal(matchesSource({photos:[]} as Transaction,"photo"),false);
+assert.equal(matchesSource({photos:["foo"]} as Transaction,"photo"),true);
+assert.equal(matchesSource({goalId:"foo",kind:"transfer"} as Transaction,"goal"),true);
+const rows = [{id:"a",amount:100},{id:"b",amount:200}] as Transaction[];
+const settings = {baseCurrency:"RUB",rates:{USD:95}} as Settings;
+assert.equal(sortByAmount(rows,[],settings,-1,undefined,t=>t.id==="a"?"USD":"RUB")[0].id,"a");
+assert.equal(sortByAmount(rows,[],settings,-1,undefined,t=>t.id==="a"?"JPY":"RUB")[0].id,"b");
+assert.equal(rows[0].id,"a");
+console.log("Journal query, FX, toggles, privacy and detached transaction currency passed");

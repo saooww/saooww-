@@ -1,0 +1,15 @@
+Widgets iPhone
+Toutes les dépenses sont saisies ?
+Quitter la démo
+Tâches du week-end : {0}
+La démo s’ouvre séparément. Les modifications disparaissent au rechargement.
+Pour le prototype iOS. Date du paiement et phrase du cours si disponibles. Montants facultatifs. Fichier non chiffré, mise à jour manuelle. Valable deux heures maximum.
+Inclure les montants dans ce fichier
+Échec de l’enregistrement
+Désactiver le bilan du week-end
+Ouvrir la démo
+Projets du week-end
+Projets du week-end le vendredi
+Paiements avant lundi {0}, prévision dimanche soir {1}
+Paiements de demain
+Enregistrer le résumé

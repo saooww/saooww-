@@ -1,14 +1,17 @@
+import { usePrivateText } from "../../ui/privateText";
 import { useMemo } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { CalendarCheck, ChevronRight, Share, Sparkles, X, type LucideIcon } from "../../ui/glyphs";
 import { addDays, addMonths, diffDays, parseDay, startOfMonth } from "../../lib/dates";
-import { isEmbedded, saveBackupFile } from "../../lib/backupFile";
+import { exportNotice, isEmbedded, saveBackupFile } from "../../lib/backupFile";
 import { haptic } from "../../lib/haptics";
 import { homeInsight } from "../../lib/insights";
 import { weekToReview } from "../../lib/week";
 import { useWeekSummary } from "../planner/WeekReview";
 import { hasStory, monthKey, monthSummary } from "../../lib/story";
-import { useAppData, useCategoryMap, useLedger, useToday } from "../../store/hooks";
+import { capitalForecast } from "../../lib/analytics";
+import { formatMoney } from "../../lib/money";
+import { useAppData, useBalances, useCategoryMap, useLedger, useToday } from "../../store/hooks";
 import { useData } from "../../store/store";
 import { nav } from "../../store/ui";
 import { IconChip, SectionHeader } from "../../ui/primitives";
@@ -64,6 +67,22 @@ export function HomeFeed() {
   const dismissed = settings.dismissedHints ?? [];
 
   const items: FeedItem[] = [];
+  const balances = useBalances();
+  const brief = useMemo(() => {
+    if (!settings.weekendBrief || parseDay(today).getDay() !== 5) return null;
+    const sun = addDays(today,2);
+    const tasks = data.tasks.filter(t => t.due && t.due > today && t.due <= sun && !t.done);
+    const f = capitalForecast(data,balances,entries,today,sun);
+    const count = tr("Дел на выходных: {0}", tasks.length);
+    if (settings.hideAmounts || f.cashMissingRates.length) return count;
+    const money = (n: number) => formatMoney(n, { currency: settings.baseCurrency });
+    return count + " · " + tr("Платежи до понедельника {0}, прогноз на вечер воскресенья {1}", money(f.cashObligations),money(f.cashEnd));
+  }, [today, data, settings, balances, entries]);
+  if (brief) items.push({
+    id:"weekend", icon: CalendarCheck, title:tr("Планы на выходные"), subtitle: brief,
+    onOpen: () => nav.planner("week"),
+    onDismiss: () => update({ weekendBrief:false }), dismissLabel:tr("Отключить сводку выходных")
+  });
   if (story) {
     items.push({
       id: "story",
@@ -99,14 +118,14 @@ export function HomeFeed() {
       icon: Share,
       tone: "accent",
       title: tr("Сохраните копию данных"),
-      subtitle: settings.lastExternalBackup ? tr("Последняя — {0} дн. назад", diffDays(today, settings.lastExternalBackup.slice(0, 10))) : tr("В Файлы или iCloud — на случай потери телефона"),
+      subtitle: settings.lastExternalBackup ? tr("Экспорт {0} дн. назад. Файл без шифрования.", diffDays(today, settings.lastExternalBackup.slice(0, 10))) : tr("Файл без шифрования. Выберите личную папку."),
       action: {
         label: tr("Сохранить"),
         run: async () => {
           const r = await saveBackupFile();
           if (r === "shared" || r === "downloaded") {
             haptic("success");
-            nav.toast(tr("Копия сохранена"), { tone: "positive" });
+            nav.toast(exportNotice(r), { tone: "positive" });
           } else if (r === "failed") nav.toast(tr("Не получилось — попробуйте в «Настройки → Данные»"), { tone: "warning" });
         }
       },
@@ -156,12 +175,13 @@ export function HomeFeed() {
 }
 
 function FeedRow({ item }: { item: FeedItem }) {
+  const display = usePrivateText();
   const Icon = typeof item.icon === "string" ? undefined : item.icon;
   const body = (
     <>
       <IconChip icon={Icon} name={typeof item.icon === "string" ? item.icon : undefined} tone={item.tone} size={34} />
       <span className="min-w-0 flex-1">
-        <span className="block text-subhead font-medium leading-[19px] text-ink">{item.title}</span>
+        <span className="block text-subhead font-medium leading-[19px] text-ink">{display(item.title)}</span>
         {item.subtitle && <span className="mt-0.5 block text-caption text-ink-2">{item.subtitle}</span>}
       </span>
     </>

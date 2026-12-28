@@ -1,0 +1,145 @@
+İngilizce
+Ekler ve kartlardaki kişisel fotoğraflar hariç
+Kur eksikse toplam eksik olabilir. Kurları kontrol et
+Günlük harcamalar, birikim ve yatırım hesapları hariç.
+Para girişi yoksa gelen transferler de hesaba katılmaz.
+Biletler
+Bir daha sorma
+Rezervasyonlar
+Seyahat bütçesi
+Planlardan sonra günlük tutar
+Toplama yalnızca gelir ve giderler dahil.
+Ortalama {0} sa. {1} dk.
+Dosya parolasını gir. Verileri değiştirmeden önce yedeğin içeriğini göreceksin.
+Tutarı ve 1 ile 365 arasında bir gün sayısı gir.
+Yukarıda yalnızca bu ayın ödemeleri, aşağıda tüm ödeme planı var.
+İlk tasarıma dön
+Geçerli döneme dön
+Aylık katkı
+Katkılar aylıktır. İlk katkı bir ay sonra veya daha erkense hedef tarihinde yapılır. En düşük bakiyeye olağan giderler ve harcama hesaplarından yapılan ödemeler dahildir. Hiçbir şey kaydedilmez.
+Fotoğrafları ekle
+Transferler dahil tüm işlemler güncel kurlarla hesaplanır.
+En fazla 18 MB boyutunda JPG, PNG veya WebP seç
+En önemli işlerden başlamak için en fazla üç görev seç
+En önemli işlerden başlamak için en fazla üç görev seç.
+Kendi fotoğrafını seç
+Yüksek öncelik
+Pazartesi görevi · {0}
+Ayrıntılar
+Kart tasarımları
+Kart tasarımı
+Kart tasarımı kaydedildi
+Hesaplama için {0} kuru gerekli
+Gün
+Seçilenleri ekle
+Not ekle
+CSV’deki işlemler eklensin mi?
+Belgeler
+Gelir eksi gider
+Gelir gecikirse
+Para girişleri gecikirse
+Hedef tarihi
+Turna
+Yükleniyor…
+Dosya parolası belirle
+Bu hedefe ait notlar. Pasaport veya kart bilgilerini yazma.
+Şifrele ve kaydet
+Korumalı yedek
+Harcama hesaplarındaki değişim
+Bütçeyi düzenle
+Planı düzenle
+Kart ve kule
+Düzen
+Günlük limit
+Mat
+Minimal
+Ay sonuna kadar en düşük bakiye
+Fotoğrafım
+Seçilen hesapta eksik tutar
+Ana ekranda
+Bakiye ödemelere yetmiyor
+Seyahat için
+Harcama hesaplarında
+En az {0} karakter. Parolayı ayrı bir yerde sakla. Parola olmadan yedeği geri yükleyemezsin.
+Korumalı dosya kaydedilemedi
+Planlar için eksik tutar
+Parola yanlış veya dosya bozuk
+Veri yok
+{0} cinsinden kullanılabilir hesap yok
+Hesaplama yok
+Bugün için cümle yok
+Kapaklar
+Standart yedek şifrelenmez. Dosya finansal kayıtlar ve notlar içerir. Kişisel bir klasöre kaydedildiğinden emin ol.
+Ay sonuna kadar beklenen
+Opal
+İşlemler eklendi
+{0} işlemleri
+Yörünge
+Günlük limitten kalan {0}
+Alınacak kalan tutar
+{0} kalacak
+İçe aktarma sonrası bakiye
+Açık görevler
+Korumalı yedeği aç
+Yedeği aç
+Yalnızca {0} cinsinden gelir ve giderleri seç. Kendi hesapların arasındaki transferleri elle ekle.
+Uyku saatlerini ve nasıl hissettiğini kaydet. Uyku geçmişinde düzenini ve ortalama uyku süreni görebilirsin.
+Panter
+Parolalar eşleşmiyor
+Yeni yedeğin parolası
+Dosya parolası
+Pasaport
+Hesaplar arası transferler gelir ve gider toplamını değiştirmez.
+Ödeme
+Parolayı tekrar gir
+Seyahat hazırlığı
+Tarihe göre katkı hesapla
+Kapağa göre seç
+Tarihe göre tutar hesapla
+Haftanın ayrıntıları
+Kart aydınlatması
+Kaplama
+Fotoğraf konumu
+Kutup gecesi
+Önceki gün
+Dalgalar
+Seçili satırları tekrar kontrol et.
+Ay sonuna kadarki gider ve ödemeleri beklenen gelir ve gelen transferler olmadan kontrol ediyoruz.
+Geciken {0} tutarındaki para girişleri hariç
+Geciken gelir limite dahil değil
+Geçmiş aylar toplama dahil değil
+Hesaplama seyahat para birimindedir. Hesap ve hedef bakiyeleri değişmez.
+Kategori hesaplaması o kategorinin planlarını içerir. Genel bütçeyi ve hesap bakiyesini de kontrol et.
+Saten
+Birikimler, yatırımlar ve toplam bakiyeye dahil olmayan hesaplar hariç.
+Limit aşımı
+Hız
+Sıradaki para girişi
+Sonraki gün
+Rastgele kapak
+Haftalık özette uyku
+Bağlı planın türünü ve para birimini koru
+Hızı ve tutarı koru
+Sabahları uykumu sor
+Gün sonu bakiyelerini karşılaştırıyoruz. Gün içindeki işlem saatleri bilinmiyor.
+Üç seçeneği karşılaştır
+Tarih çok uzak
+Sigorta
+“{0}” hesabı · {1}. Seçilen satır sayısı: {2}. Gelir ve giderleri kategori olmadan CSV etiketiyle kaydedeceğiz. Önce yerel yedek alacağız.
+Bu ay
+Yalnızca kule
+Yalnızca karşılaştır
+Önceliklerden çıkar
+Desen
+Sıfırdan büyük bir katkı gir
+En fazla iki ondalık basamaklı pozitif bir tutar gir.
+İçe aktarmak için para birimi sütununu seç.
+Giriş koşulları
+Limit belirle
+Folyo
+Fotoğraf kullanılamıyor
+Fuji
+Kapak yerine renk
+Araç takımlarında gösterilecekler
+Bu tarayıcıda şifreleme kullanılamıyor
+bugün bir katkı ayırırsan

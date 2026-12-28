@@ -8,10 +8,11 @@ import { cn } from "../../lib/cn";
 import { nowISO } from "../../lib/dates";
 import { haptic } from "../../lib/haptics";
 import { uid } from "../../lib/id";
-import { CURRENCIES, currencySymbol, parseAmount } from "../../lib/money";
+import { CURRENCIES, currencySymbol, parseBalance } from "../../lib/money";
 import { completeOnboarding } from "../../store/boot";
 import { createDemoData, createEmptyData, defaultSettings } from "../../store/seed";
 import type { CardStyle, Wallet, WalletKind } from "../../store/types";
+import { BalanceSign } from "../../ui/BalanceSign";
 import { Wordmark } from "../../ui/Brand";
 import { WelcomeRestore } from "./WelcomeRestore";
 import "../../styles/nightfall-personal.css";
@@ -65,17 +66,20 @@ export function Onboarding() {
     setStep(s);
   };
 
+  const invalidBalance = wallets.some((w) => w.on && parseBalance(w.amount) === null);
   const finish = () => {
     const chosen = wallets.filter((w) => w.on);
+    if (!chosen.length || invalidBalance) return;
     const now = nowISO();
     const base = createEmptyData();
-    const list: Wallet[] = (chosen.length ? chosen : [wallets[0]]).map((w) => ({
+    const list: Wallet[] = chosen.map((w) => ({
       id: uid("w-"),
       name: w.name,
       kind: w.kind,
       currency,
       style: w.style,
-      openingBalance: parseAmount(w.amount),
+      design:{art:w.kind==="card" ? "fuji" : w.kind==="cash" ? "panther" : "wave"},
+      openingBalance: parseBalance(w.amount)!,
       includeInTotal: true,
       createdAt: now
     }));
@@ -238,27 +242,31 @@ export function Onboarding() {
                       >
                         {w.on && <Check size={16} strokeWidth={3} />}
                       </button>
-                      <span className="tile grid h-10 w-10 shrink-0 place-items-center rounded-[12px] text-ink">
+                      <span className="tile hidden min-[450px]:grid h-10 w-10 shrink-0 place-items-center rounded-[12px] text-ink">
                         <w.icon size={18} strokeWidth={1.9} />
                       </span>
                       <span className="min-w-0 flex-1 truncate text-body text-ink">{w.name}</span>
-                      <label className="flex w-[118px] items-baseline justify-end gap-1">
+                      <div className="flex w-[48%] items-center justify-end gap-1">
+                        {w.on && <BalanceSign value={w.amount} label={w.name} onChange={(v) =>
+                          setWallets(list => list.map((x,j)=> j === i ? {...x,amount:v} : x))} />}
                         <input
                           inputMode="decimal"
                           value={w.amount}
                           disabled={!w.on}
+                          aria-invalid={w.on && parseBalance(w.amount) === null}
                           placeholder="0"
                           aria-label={tr("Остаток: {0}", w.name)}
                           onChange={(e) => {
-                            const v = e.target.value.replace(/[^\d.,]/g, "");
+                            const v = e.target.value;
                             setWallets((list) => list.map((x, j) => (j === i ? { ...x, amount: v } : x)));
                           }}
                           className={cn(inputCls, "num text-right text-headline")}
                         />
                         <span className="text-callout text-ink-2">{currencySymbol(currency)}</span>
-                      </label>
+                      </div>
                     </div>
                   ))}
+                  {invalidBalance && <p role="alert" className="text-footnote text-negative">{tr("Проверьте баланс. Пример: −1 500,50")}</p>}
                 </div>
               </div>
             )}
@@ -278,7 +286,7 @@ export function Onboarding() {
           <Button block onClick={() => go(2)}>{tr("Дальше")}</Button>
         )}
         {step === 2 && (
-          <Button block onClick={finish} disabled={!wallets.some((w) => w.on)}>{tr("Готово")}</Button>
+          <Button block onClick={finish} disabled={invalidBalance || !wallets.some((w) => w.on)}>{tr("Готово")}</Button>
         )}
       </div>
       </>}

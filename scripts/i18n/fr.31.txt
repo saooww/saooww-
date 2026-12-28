@@ -1,0 +1,145 @@
+Anglais
+Sans pièces jointes ni photos personnelles sur les cartes
+Le total peut être incomplet si un taux de change manque. Vérifier les taux
+Hors dépenses courantes et comptes d’épargne ou de placement.
+Sans rentrées d’argent, les virements reçus sont également exclus.
+Billets
+Ne plus demander
+Réservations
+Budget sur place
+Par jour après les dépenses prévues
+Seuls les revenus et les dépenses entrent dans le total.
+En moyenne {0} h {1} min
+Saisissez le mot de passe du fichier. Vous verrez le contenu de la sauvegarde avant de remplacer vos données.
+Saisissez un montant et une durée de 1 à 365 jours.
+Les paiements du mois figurent en haut. L’échéancier complet suit.
+Rétablir le design initial
+Revenir à la période en cours
+Versement mensuel
+Versements mensuels, le premier dans un mois ou à l’échéance si elle arrive avant. Le minimum tient compte des dépenses habituelles et des paiements sur les comptes courants. Rien ne sera enregistré.
+Inclure les photos
+Toutes les opérations aux taux actuels, virements compris.
+Choisissez un fichier JPG, PNG ou WebP de 18 Mo maximum
+Choisissez jusqu’à trois tâches prioritaires pour commencer
+Choisissez jusqu’à trois tâches prioritaires pour commencer.
+Choisir une photo personnelle
+Priorité élevée
+Tâche du lundi · {0}
+Détails
+Design des cartes
+Design de la carte
+Design de la carte enregistré
+Taux de change requis pour {0}
+Jours
+Ajouter la sélection
+Ajouter une note
+Ajouter les opérations du CSV ?
+Documents
+Revenus moins dépenses
+Si le revenu tarde à arriver
+Si les rentrées d’argent tardent
+Échéance souhaitée
+Grue
+Chargement…
+Définir un mot de passe pour le fichier
+Notes de cet objectif. N’y inscrivez aucune donnée de passeport ou de carte.
+Chiffrer et enregistrer
+Sauvegarde protégée
+Variation du solde des comptes courants
+Modifier le budget
+Modifier le plan
+Carte et tour
+Disposition
+Plafond quotidien
+Mat
+Minimaliste
+Solde minimum d’ici la fin du mois
+Ma photo
+Solde insuffisant sur le compte choisi
+Accueil
+Fonds insuffisants pour les paiements
+Pour le voyage
+Sur les comptes courants
+Au moins {0} caractères. Conservez le mot de passe à part. Il est indispensable pour restaurer la sauvegarde.
+Impossible d’enregistrer le fichier protégé
+Fonds insuffisants pour les dépenses prévues
+Mot de passe incorrect ou fichier endommagé
+Aucune donnée
+Aucun compte disponible en {0}
+Estimation indisponible
+Pas de phrase aujourd’hui
+Visuels
+La sauvegarde standard est en clair. Elle contient vos données financières et vos notes. Vérifiez que le fichier est dans un dossier privé.
+Prévu d’ici la fin du mois
+Opale
+Opérations ajoutées
+Opérations de {0}
+Orbite
+Il reste {0} du plafond quotidien
+Reste à recevoir
+Il restera {0}
+Solde après importation
+Tâches en cours
+Ouvrir une sauvegarde protégée
+Ouvrir une sauvegarde
+Sélectionnez uniquement les revenus et dépenses en {0}. Ajoutez manuellement les virements entre vos comptes.
+Notez vos horaires de sommeil et votre état au réveil. L’historique indique votre rythme et votre durée moyenne de sommeil.
+Panthère
+Les mots de passe diffèrent
+Mot de passe de la nouvelle sauvegarde
+Mot de passe du fichier
+Passeport
+Les virements entre comptes ne changent pas le solde des revenus et dépenses.
+Paiement
+Confirmer le mot de passe
+Préparer le voyage
+Calculer le versement pour cette date
+Assortir au visuel
+Estimer l’épargne à cette date
+Détail de la semaine
+Halo de la carte
+Finition
+Position de la photo
+Nuit polaire
+Jour précédent
+Vagues
+Vérifiez à nouveau les lignes sélectionnées.
+Nous vérifions les dépenses et paiements d’ici la fin du mois sans compter les revenus ni les virements entrants prévus.
+Rentrées d’argent en retard exclues pour un montant de {0}
+Les revenus en retard sont exclus du plafond
+Le total exclut les mois précédents
+Calcul dans la devise du voyage. Le solde des comptes et l’épargne de l’objectif restent inchangés.
+L’estimation inclut les dépenses prévues de la catégorie. Vérifiez aussi le budget global et le solde du compte.
+Satiné
+Hors épargne, placements et comptes exclus du solde global.
+Plafond dépassé
+Vitesse
+Prochaine rentrée d’argent
+Jour suivant
+Visuel aléatoire
+Sommeil dans le bilan hebdomadaire
+Conservez le type et la devise du plan associé
+Conserver le rythme et le montant visé
+Me demander le matin comment j’ai dormi
+Nous comparons les soldes en fin de journée. L’heure exacte des opérations est inconnue.
+Comparer trois options
+Échéance trop lointaine
+Assurance
+Compte « {0} » · {1}. Lignes sélectionnées — {2}. Les revenus et dépenses seront enregistrés sans catégorie avec l’étiquette CSV. Une sauvegarde locale sera créée au préalable.
+Mois en cours
+Tour seule
+Rapprochement seul
+Retirer des priorités
+Motif
+Saisissez un versement supérieur à zéro
+Saisissez un montant positif avec deux décimales au maximum.
+Sélectionnez la colonne de devise pour l’importation.
+Conditions d’entrée
+Définir un plafond
+Métallisé
+Photo indisponible
+Mont Fuji
+Couleur unie
+Contenu des widgets
+Le chiffrement n’est pas disponible dans ce navigateur
+si vous mettez de côté un versement aujourd’hui

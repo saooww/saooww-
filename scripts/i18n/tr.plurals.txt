@@ -22,3 +22,6 @@
 Займ|Займа|Займов = one:Borç; other:Borç
 долг|долга|долгов = one:borç; other:borç
 ночь|ночи|ночей = other:gece
+поездка|поездки|поездок = one:yolculuk; other:yolculuk
+покупка|покупки|покупок = one:alışveriş; other:alışveriş
+цель достигнута|цели достигнуты|целей достигнуто = one:hedefe ulaşıldı; other:hedefe ulaşıldı

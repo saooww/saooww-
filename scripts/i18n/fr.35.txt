@@ -1,0 +1,143 @@
+! Déficit
+{0} mois
+L’audio n’est pas enregistré. Vous vérifierez la saisie avant de l’ajouter.
+Solde inchangé
+Avant
+À l’aéroport
+En ville
+Le premier jour du déficit, il manquera {0} sur vos comptes de dépenses.
+Au café
+En magasin
+À l’hôtel
+Au restaurant
+En taxi
+Le fichier contient les montants et les noms des catégories. Il n’est pas chiffré.
+Ce navigateur ne prend pas en charge les sons.
+Saisissez le nom de la tâche
+Saisir une phrase
+Correct
+{0} sur {1} correctes
+Réessayer à l’oral
+Bonne réponse — {0}
+Dialogue complet
+Activer
+Tout activer
+Toutes les dettes
+Vous
+Choisissez une période plus courte.
+Choisissez une autre période ou ajoutez des revenus et des dépenses.
+Choisissez un autre compte dans la devise de l’objectif.
+Votre choix est conservé jusqu’à la fermeture de l’app
+Choisir une date sur le graphique
+Voix
+Déficit
+Dialogue
+Dialogues et compréhension orale
+Dictée du clavier
+Pour vous
+Une voix anglaise doit être installée sur cet appareil. En attendant, vous pouvez lire le dialogue.
+Affichez les montants sur l’accueil pour consulter et exporter le rapport.
+Ajoutez un compte et incluez-le dans le solde total.
+Dragon
+En mettant cette somme de côté chaque mois dès aujourd’hui. La prévision déduit tout le solde à l’échéance, sans ajouter d’intérêts.
+Des dettes sont en retard
+Toute la période
+Завтра напомни оплатить интернет
+Retard
+Réserve de {0} mois
+Réserve inconnue
+Sons de l’app
+Sur les trois derniers mois, seuls ceux avec des dépenses sont inclus ({0}).
+Évolution
+Évolution des dettes
+À régler d’ici au {0}
+Période en cours
+Calcul du patrimoine net
+Patrimoine net au {0}
+Patrimoine net actuel
+Koï
+Sons brefs au premier toucher et à l’enregistrement des opérations et objectifs. Ils sont coupés quand les montants sont masqués.
+Dictée locale indisponible. Écrivez ou utilisez le micro du clavier avec ses réglages de confidentialité.
+Solde minimum disponible de {0} le {1}.
+Мне Андрей должен 15 тысяч до пятницы
+À la gare
+En fin de journée
+Nombre de mois
+Écoute
+Solde actuel des comptes
+Épargne de {0}. Dépenses mensuelles moyennes de {1}.
+En russe, par exemple «такси 850 вчера»
+Personnaliser
+Voix non reconnue. Saisissez du texte ou vérifiez l’accès au micro.
+Impossible d’enregistrer le rapport
+Semaine, mois et année · PDF et Excel
+Données insuffisantes pour comparer
+Aucune opération sur la période
+Aucun compte de dépenses pour vérifier les paiements.
+Fonds insuffisants à partir du {0}
+Nouvel exercice
+Il faut des dépenses sur au moins un mois passé.
+Dépenses journalières habituelles de {0}.
+Paiements obligatoires
+Dites une phrase. Faites une pause pour voir le brouillon.
+Ожидаемая зарплата 120 тысяч на 25 число
+Solde dû de {0}. À payer sur la période — {1}.
+Mettre {0} de côté par mois
+Tout désactiver
+Annuler la dictée
+Rapport indisponible
+Rapports
+Effacer la phrase
+Plan de remboursement
+Fonds suffisants pour les paiements prévus
+Dépenses courantes réduites de 10 %. Paiements prévus inchangés.
+Revoir les erreurs
+Le remboursement réduit le solde et la dette du même montant. Le patrimoine net reste inchangé.
+Préparation…
+Suggestions selon vos dépenses sur 30 jours, vos prochains paiements et l’avancement des objectifs. Votre choix reste sur cet appareil.
+Les suggestions apparaîtront en cas de dépenses fréquentes, de paiements ou d’objectifs.
+Affichez les montants pour activer la saisie vocale.
+Afficher le texte
+Essayez un exemple
+Vos revenus et les remboursements attendus arrivent 14 jours plus tard. Les débits restent aux mêmes dates.
+Потратил 850 на такси
+Dialogue précédent
+Vérifier la saisie
+Vérifiez les comptes associés aux opérations de cette période.
+Vérifiez le compte et la devise.
+Vérification en cours…
+Prévision du patrimoine net
+Les rentrées en retard de {0} sont exclues.
+Section des prévisions
+Reconnaissance sur l’appareil
+Les dépenses hors plan n’ont pas encore été calculées.
+Vue analytique
+Résultat
+Parler en russe
+Débit de parole
+Masquer la traduction
+Dialogue suivant
+Écoute…
+Interlocuteur
+État
+Scénario
+Dépenses −10 %
+Exercice terminé
+Aucune dette à rembourser
+Saisissez un nom et vérifiez l’échéance.
+Indiquez les taux de change manquants.
+Indiquez un seul montant et vérifiez la date.
+Indiquez une échéance pour le calcul
+Confirmez la date
+Précisez le nom d’un objectif existant.
+Revenus et dépenses de tous les comptes selon vos taux. Les virements, objectifs et dettes sont exclus.
+Seuls les plans saisis, opérations récurrentes et dettes avec échéance sont inclus.
+Santé financière
+Phrase
+Phrase à vérifier
+Objectifs hors comptes
+Dépense fréquente
+Soie
+par rapport à
+par rapport au patrimoine actuel
+• Paiement ou entrée d’argent

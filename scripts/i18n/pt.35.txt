@@ -1,0 +1,143 @@
+! Déficit
+{0} meses
+O áudio não é salvo. Você poderá revisar o lançamento antes de adicioná-lo.
+Sem alterar o saldo
+Antes
+No aeroporto
+Na cidade
+No primeiro dia do déficit, faltarão {0} nas suas contas de despesas.
+Na cafeteria
+Na loja
+No hotel
+No restaurante
+No táxi
+O arquivo inclui valores e nomes de categorias. Não tem criptografia.
+Este navegador não oferece suporte a sons.
+Digite o nome da tarefa
+Digitar uma frase
+Correto
+{0} de {1} acertos
+Gravar novamente
+Resposta certa — {0}
+Diálogo completo
+Ativar
+Ativar tudo
+Todas as dívidas
+Você
+Escolha um período mais curto.
+Escolha outro período ou adicione receitas e despesas.
+Escolha outra conta na moeda da meta.
+A escolha vale até você fechar o app
+Escolher uma data no gráfico
+Voz
+Déficit
+Diálogo
+Diálogos e compreensão oral
+Ditado do teclado
+Para você
+É preciso ter uma voz em inglês no aparelho para ouvir. Por enquanto, você pode ler o diálogo.
+Mostre os valores na tela inicial para ver e exportar o relatório.
+Adicione uma conta e inclua-a no saldo total.
+Dragão
+Se você guardar esse valor todo mês a partir de hoje. A projeção desconta todo o saldo devedor no vencimento, sem juros.
+Você tem dívidas vencidas
+Período inteiro
+Завтра напомни оплатить интернет
+Atraso
+Reserva para {0} meses
+Reserva desconhecida
+Sons do app
+Dos três meses anteriores, incluímos apenas os que tiveram despesas ({0}).
+Variação
+Variação das dívidas
+A pagar até {0}
+Período atual
+Como o patrimônio é calculado
+Patrimônio em {0}
+Patrimônio atual
+Carpa
+Sons breves no primeiro toque e ao salvar transações e metas. Ao ocultar os valores, os sons são desativados.
+Ditado local indisponível. Digite ou use o microfone do teclado com as configurações de privacidade dele.
+Menor saldo para gastos de {0} em {1}.
+Мне Андрей должен 15 тысяч до пятницы
+Na estação
+Fim do dia
+Número de meses
+Escuta
+Saldo atual nas contas
+Economias de {0}. Gasto médio mensal de {1}.
+Em russo, por exemplo «такси 850 вчера»
+Personalizar
+Não foi possível reconhecer a fala. Digite ou verifique o acesso ao microfone.
+Não foi possível salvar o relatório
+Semana, mês e ano · PDF e Excel
+Dados insuficientes para comparar
+Nenhuma transação no período
+Sem contas de despesas para verificar os pagamentos.
+Faltam recursos a partir de {0}
+Novo exercício
+É preciso ter despesas em pelo menos um mês anterior.
+Gastos diários habituais de {0}.
+Pagamentos obrigatórios
+Diga uma frase. Faça uma pausa para ver o rascunho.
+Ожидаемая зарплата 120 тысяч на 25 число
+Saldo devedor de {0}. A pagar no período — {1}.
+Guardar {0} por mês
+Desativar tudo
+Cancelar gravação
+Relatório indisponível
+Relatórios
+Limpar frase
+Plano de pagamento
+Saldo suficiente para os pagamentos previstos
+Gastos diários 10% menores. Os pagamentos previstos continuam iguais.
+Rever erros
+O pagamento reduz o saldo da conta e a dívida no mesmo valor. O patrimônio não muda.
+Preparando…
+Sugestões com base nos gastos dos últimos 30 dias, próximos pagamentos e avanço das metas. A escolha fica neste dispositivo.
+As sugestões aparecerão quando houver gastos frequentes, pagamentos ou metas.
+Mostre os valores para usar a entrada por voz.
+Mostrar texto
+Experimente um exemplo
+As receitas e devoluções previstas chegam 14 dias depois. As datas de débito ficam iguais.
+Потратил 850 на такси
+Diálogo anterior
+Revisar lançamento
+Verifique as contas das transações deste período.
+Confira a conta e a moeda.
+Verificando disponibilidade…
+Projeção do patrimônio
+Recebimentos em atraso no valor de {0} foram excluídos.
+Seção de projeção
+Reconhecimento no dispositivo
+Os gastos fora do plano ainda não foram calculados.
+Modo de análise
+Resultado
+Falar em russo
+Velocidade da fala
+Ocultar tradução
+Próximo diálogo
+Ouvindo…
+Interlocutor
+Situação
+Cenário
+Gastos −10%
+Exercício concluído
+Você não tem dívidas a pagar
+Informe o nome e confira o vencimento.
+Informe as taxas de câmbio que faltam.
+Informe um único valor e confira a data.
+Defina o vencimento para calcular
+Confirme a data
+Informe o nome de uma meta existente.
+Receitas e despesas de todas as contas com as suas taxas. Transferências, metas e dívidas ficam de fora.
+Inclui apenas planos registrados, transações recorrentes e dívidas com vencimento.
+Saúde financeira
+Frase
+Frase para revisar
+Metas fora das contas
+Gasto frequente
+Seda
+em relação a
+em relação ao patrimônio atual
+• Pagamento ou recebimento

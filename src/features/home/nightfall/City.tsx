@@ -1,3 +1,4 @@
+import { useData } from "../../../store/store";
 import { tr } from "../../../i18n/i18n";
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type MutableRefObject, type ReactNode } from "react";
 import { useCardModels } from "../WalletCarousel";
@@ -7,9 +8,9 @@ import { Wordmark } from "../../../ui/Brand";
 import { accountView, flight } from "./scene.mjs";
 import { mountRenderer, type Draw } from "./render";
 
-function camera(host: HTMLElement, motion: boolean, initial: number, done: () => void) {
+function camera(host: HTMLElement, motion: boolean, initial: number, done: () => void, quick: boolean, palette: string | undefined) {
   let at = initial, speed = 0, target = initial;
-  let previous = 0, time = 0, start = 0, raf = 0, slow = 0;
+  let previous = 0, time = 0, start = 0, raf = 0, slow = 0, idle = 0;
   let dragStart: number | undefined;
   let dragTarget = initial;
   let disposed = false, active = false, visible = false, live = false, touring = false;
@@ -22,7 +23,13 @@ function camera(host: HTMLElement, motion: boolean, initial: number, done: () =>
   let path: ReturnType<typeof flight> | undefined;
 
   function repaint() {
+    if (idle) { window.clearTimeout(idle); idle = 0; }
     if (!disposed && !raf && draw && active && visible && !document.hidden) raf = requestAnimationFrame(frame);
+  }
+  // Park the RAF loop between ambient light updates. A tap or pan wakes
+  // it immediately, even on a 120 Hz screen. Hidden scenes stay asleep.
+  function ambient(delay: number) {
+    idle = window.setTimeout(repaint, delay);
   }
   function resume() {
     previous = 0;
@@ -37,9 +44,9 @@ function camera(host: HTMLElement, motion: boolean, initial: number, done: () =>
     const route = flight(at, to, speed, touring);
     // Finish a released pan quickly. Match the starting derivative even if a
     // second gesture interrupts a moving camera.
-    if (settle) {
+    if (settle || (quick && !touring)) {
       const gap = Math.abs(to - at);
-      const duration = Math.min(route.duration, .20 + .67 * Math.sqrt(gap) + .73 * gap);
+      const duration = Math.min(route.duration, quick ? .36 : Infinity, .20 + .67 * Math.sqrt(gap) + .73 * gap);
       const scale = route.duration / duration;
       const tail = flight(at, to, speed / scale);
       path = { duration, sample(t) {
@@ -53,7 +60,7 @@ function camera(host: HTMLElement, motion: boolean, initial: number, done: () =>
     raf = 0;
     if (!draw || !active || !visible || document.hidden) return;
     const elapsed = previous ? t - previous : 0;
-    if (previous && !path && dragStart === undefined && live && elapsed < 80) { repaint(); return; }
+    if (previous && !path && dragStart === undefined && live && elapsed < 72) { ambient(72 - elapsed); return; }
     if (path && live && previous) {
       // Isolated hitches from opening a sheet must not permanently degrade
       // the glass detail. Downscale only under sustained frame pressure.
@@ -90,7 +97,8 @@ function camera(host: HTMLElement, motion: boolean, initial: number, done: () =>
       }
     }
     draw(at, time, speed);
-    if (path || (dragStart !== undefined && at !== dragTarget) || (live && motion)) repaint();
+    if (path || (dragStart !== undefined && at !== dragTarget)) repaint();
+    else if (dragStart === undefined && live && motion && !quick) ambient(68);
   }
 
   const watch = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; resume(); });
@@ -101,7 +109,7 @@ function camera(host: HTMLElement, motion: boolean, initial: number, done: () =>
     live = isLive;
     host.dataset.mode = isLive ? "webgl" : "frames";
     repaint();
-  }, repaint);
+  }, repaint, { palette });
   return {
     present(slot: HTMLDivElement) {
       slot.style.setProperty("--orbit", "0");
@@ -151,6 +159,7 @@ function camera(host: HTMLElement, motion: boolean, initial: number, done: () =>
     },
     dispose() {
       disposed = true;
+      window.clearTimeout(idle);
       cancelAnimationFrame(raf);
       watch.disconnect();
       document.removeEventListener("visibilitychange", resume);
@@ -200,6 +209,8 @@ export function City({ shared }: { shared?: MutableRefObject<ReturnType<typeof c
   const { tour, finish, control: local } = useContext(TourContext);
   const control = shared ?? local!;
   const motion = useOpticalMotion();
+  const quick = useData(s => !!s.settings.quickCamera);
+  const palette = useData(s => s.settings.palette);
   const tab = useUI(s => s.tab);
   const depth = useUI(s => s.stacks[s.tab].length);
   const covered = useUI(s => Boolean(s.sheets.length || s.story));
@@ -210,10 +221,10 @@ export function City({ shared }: { shared?: MutableRefObject<ReturnType<typeof c
   const initial = useRef(angle);
   const [inFrame, setInFrame] = useState(true);
   useEffect(() => {
-    const scene = camera(host.current!, motion, initial.current, finish);
+    const scene = camera(host.current!, motion, initial.current, finish, quick, palette);
     control.current = scene;
     return () => { scene.dispose(); control.current = undefined; };
-  }, [motion, control, finish]);
+  }, [motion, control, finish, quick, palette]);
   useEffect(() => {
     if (!shared) return;
     const frame = host.current!.closest<HTMLElement>(".nf-stage")!;
@@ -236,13 +247,13 @@ export function City({ shared }: { shared?: MutableRefObject<ReturnType<typeof c
     const active = tab === "home" && depth === 1 && !covered && inFrame;
     control.current?.active(active);
     if (tour && (!active || !motion)) control.current?.choose(initial.current);
-  }, [motion, tab, depth, covered, inFrame, control, shared, tour]);
+  }, [motion, tab, depth, covered, inFrame, control, shared, tour, quick, palette]);
   useEffect(() => {
     const direction = Math.sign(angle - initial.current);
     initial.current = angle;
     control.current?.choose(angle, direction);
   }, [motion, angle, control]);
-  const world = <div className="nf-world" aria-hidden="true"><div className="nf-view" ref={host} /></div>;
+  const world = <div className="nf-world" data-quick={quick || undefined} aria-hidden="true"><div className="nf-view" ref={host} /></div>;
   return shared ? <div className="nf-stage" data-scene={section} aria-hidden="true">{world}</div> : world;
 }
 

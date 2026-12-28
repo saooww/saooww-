@@ -1,3 +1,4 @@
+import { usePrivateText } from "../../ui/privateText";
 import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Check, Plus, Trash2 } from "../../ui/glyphs";
@@ -7,14 +8,16 @@ import { haptic } from "../../lib/haptics";
 import { parseTask } from "../../lib/quickParse";
 import { compareByDue, compareTasks, dayPlan, doneStreak, dueLabel, isInbox, projectName, quickDate } from "../../lib/tasks";
 import { photoIdsOf, textToHtml } from "../../lib/richText";
-import { useToday } from "../../store/hooks";
+import { forecastMovements } from "../../lib/analytics";
+import { useAppData, useLedger, useToday } from "../../store/hooks";
 import { useData } from "../../store/store";
 import type { ID, Task } from "../../store/types";
 import { nav } from "../../store/ui";
 import { spring } from "../../ui/motion";
+import { Money } from "../../ui/Money";
 import { Button } from "../../ui/primitives";
 import { Sheet, useSheet } from "../../ui/Sheet";
-import { MAX_FOCUS, deleteTask, moveTasks, toggleFocus } from "./actions";
+import { MAX_FOCUS, deleteTask, moveTasks, toggleDone, toggleFocus } from "./actions";
 import { Enso } from "./Enso";
 import { tr } from "../../i18n/i18n";
 
@@ -90,7 +93,7 @@ export function PlanDaySheet({ start }: { start?: Exclude<Step, "done"> }) {
         <motion.div key={step} initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -24 }} transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}>
           {step === "overdue" && (
             <SortStep
-              title={tr("Хвосты с прошлых дней")}
+              title={tr("С прошлых дней")}
               text={tr("Не успели — бывает. Решите, когда за них взяться, или отпустите.")}
               ids={snap.overdue}
               byId={byId}
@@ -122,6 +125,7 @@ type SortOption = "today" | "tomorrow" | "weekend" | "none";
 function SortStep({ title, text, ids, byId, today, bulk, options }: { title: string; text: string; ids: ID[]; byId: Map<ID, Task>; today: DayKey; bulk?: { label: string; run: () => void }; options: SortOption[] }) {
   const projects = useData((s) => s.projects);
   const rows = ids.map((id) => byId.get(id)).filter(Boolean) as Task[];
+  const display = usePrivateText();
   const dayFor = (o: SortOption): DayKey | undefined => {
     if (o === "today") return today;
     if (o === "tomorrow") return addDays(today, 1);
@@ -148,14 +152,14 @@ function SortStep({ title, text, ids, byId, today, bulk, options }: { title: str
               <motion.div key={t.id} layout exit={{ opacity: 0, height: 0 }} transition={spring.smooth} className="panel overflow-hidden rounded-lg px-4 py-3">
                 <div className="flex items-start gap-3">
                   <button type="button" onClick={() => nav.sheet("task", { editId: t.id })} className="min-w-0 flex-1 text-left">
-                    <div className="text-body text-ink">{t.title}</div>
+                    <div className="text-body text-ink">{display(t.title)}</div>
                     {(t.due || list) && (
                       <div className="mt-0.5 text-footnote text-ink-3">
                         {[t.due && t.due < today ? tr("было на {0}", formatDate(t.due)) : t.due ? dueLabel(t.due, today) : "", list].filter(Boolean).join(", ")}
                       </div>
                     )}
                   </button>
-                  <button type="button" aria-label={tr("Удалить: {0}", t.title)} onClick={() => deleteTask(t)} className="-mr-2 -mt-1 grid h-8 w-8 place-items-center rounded-full text-ink-3 active:bg-surface-3">
+                  <button type="button" aria-label={tr("Удалить: {0}", display(t.title))} onClick={() => deleteTask(t)} className="-mr-2 -mt-1 grid h-8 w-8 place-items-center rounded-full text-ink-3 active:bg-surface-3">
                     <Trash2 size={16} />
                   </button>
                 </div>
@@ -221,7 +225,7 @@ function FocusStep({ today }: { today: DayKey }) {
 
   return (
     <div>
-      <StepHeader title={tr("Главное на сегодня")} text={tr("Выберите до трёх дел. Если успеете только их — день прошёл не зря.")} />
+      <StepHeader title={tr("Главное на сегодня")} text={tr("Выберите до трёх дел, чтобы начать с главного.")} />
       <div className="flex items-center gap-2 px-5 pb-3">
         {Array.from({ length: MAX_FOCUS }, (_, k) => (
           <motion.span key={k} className="grid h-7 w-7 place-items-center rounded-[8px] border-[1.5px]" style={{ rotate: -4 }} animate={{ borderColor: k < picked ? "rgba(0,0,0,0)" : "var(--line-strong)", background: k < picked ? "var(--accent)" : "rgba(0,0,0,0)" }} transition={spring.snappy}>
@@ -272,13 +276,14 @@ function FocusStep({ today }: { today: DayKey }) {
 }
 
 function PickRow({ task, on, today, showDue }: { task: Task; on: boolean; today: DayKey; showDue?: boolean }) {
+  const display = usePrivateText();
   return (
     <button type="button" aria-pressed={on} onClick={() => toggleFocus(task, today)} className="flex min-h-[54px] w-full items-center gap-3 px-4 py-2.5 text-left active:bg-surface-press">
       <span className={cn("grid h-6 w-6 shrink-0 place-items-center rounded-[7px] border-[1.6px] transition-colors", on ? "fill-accent border-transparent text-[var(--accent-on)]" : "border-ink-3")} style={{ transform: "rotate(-4deg)" }}>
         {on && <Check size={14} strokeWidth={3} />}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block text-body text-ink">{task.title}</span>
+        <span className="block text-body text-ink">{display(task.title)}</span>
         {showDue && <span className="block text-footnote text-ink-3">{task.due ? dueLabel(task.due, today) : tr("без даты")}</span>}
       </span>
       {task.time && <span className="num text-subhead text-ink-2">{task.time}</span>}
@@ -287,6 +292,7 @@ function PickRow({ task, on, today, showDue }: { task: Task; on: boolean; today:
 }
 
 function DoneStep({ today }: { today: DayKey }) {
+  const display = usePrivateText();
   const tasks = useData((s) => s.tasks);
   const focus = tasks.filter((t) => t.focus === today && !t.done).sort(compareTasks);
   const plan = dayPlan(tasks, today);
@@ -309,7 +315,7 @@ function DoneStep({ today }: { today: DayKey }) {
                 <span className="fill-accent grid h-6 w-6 shrink-0 place-items-center rounded-[7px] text-caption font-bold text-[var(--accent-on)]" style={{ transform: "rotate(-4deg)" }}>
                   {k + 1}
                 </span>
-                <span className="min-w-0 flex-1 truncate text-body">{t.title}</span>
+                <span className="min-w-0 flex-1 truncate text-body">{display(t.title)}</span>
                 {t.time && <span className="num text-subhead text-ink-2">{t.time}</span>}
               </motion.div>
             ))}
@@ -328,18 +334,34 @@ function DoneStep({ today }: { today: DayKey }) {
 /*  Evening: review the day                                            */
 /* ------------------------------------------------------------------ */
 
+function EveningCheck({today}: {today: DayKey}) {
+  const data = useAppData();
+  const { entries, skipped } = useLedger();
+  const tomorrow = addDays(today,1);
+  const payments = useMemo(() => forecastMovements(data,today,tomorrow).cash.events
+    .filter(e => e.date === tomorrow && e.kind === "expense"),[data,today,tomorrow]);
+  const spent = entries.filter(e => e.day === today && e.tx.kind === "expense").reduce((n,e) => n + e.base,0);
+  return <div className="panel mx-4 mt-4 rounded-lg p-4 text-subhead">
+    <div className="flex flex-wrap justify-between gap-2">
+      {tr("Все расходы записаны?")}
+      <Money value={spent} currency={data.settings.baseCurrency} />
+    </div>
+    <div className="mt-2 flex flex-wrap justify-between gap-2">
+      {tr("Платежи завтра")}
+      <Money value={payments.reduce((n,e) => n+e.amount,0)} currency={data.settings.baseCurrency} />
+    </div>
+    {!!skipped && <p className="mt-1 text-warning">{tr("Неполные данные")}</p>}
+  </div>;
+}
+
 export function ReviewDaySheet() {
+  const display = usePrivateText();
   const { close } = useSheet();
   const today = useToday();
   const tasks = useData((s) => s.tasks);
   const plan = useMemo(() => dayPlan(tasks, today), [tasks, today]);
   const streak = useMemo(() => doneStreak(tasks, today), [tasks, today]);
-  const [left] = useState(() => {
-    const all = useData.getState().tasks;
-    return all.filter((t) => !t.done && (t.due === today || t.focus === today || (t.due && t.due < today))).sort(compareByDue).map((t) => t.id);
-  });
-  const byId = new Map(tasks.map((t) => [t.id, t]));
-  const leftRows = left.map((id) => byId.get(id)).filter((t): t is Task => !!t && !t.done);
+  const leftRows = tasks.filter(t => !t.done && (t.focus === today || (t.due && t.due <= today))).sort(compareByDue);
   const journal = useData((s) => s.notes.find((n) => n.journal === today));
   const [text, setText] = useState(journal?.body ?? "");
   const allDone = plan.total > 0 && plan.completed === plan.total;
@@ -390,6 +412,8 @@ export function ReviewDaySheet() {
         </p>
       </div>
 
+      <EveningCheck today={today} />
+
       {plan.done.length > 0 && (
         <div className="mt-6">
           <div className="px-5 pb-2.5 text-subhead font-medium text-ink-2">{tr("Сделано")}</div>
@@ -399,7 +423,7 @@ export function ReviewDaySheet() {
                 <span className="fill-positive grid h-5 w-5 shrink-0 place-items-center rounded-full text-white">
                   <Check size={12} strokeWidth={3} />
                 </span>
-                <span className="min-w-0 flex-1 truncate text-subhead text-ink-2">{t.title}</span>
+                <span className="min-w-0 flex-1 truncate text-subhead text-ink-2">{display(t.title)}</span>
               </div>
             ))}
             {plan.done.length > 8 && <div className="px-4 py-2.5 text-footnote text-ink-3">{tr("и ещё")}{" "}{plan.done.length - 8}</div>}
@@ -410,7 +434,7 @@ export function ReviewDaySheet() {
       {leftRows.length > 0 && (
         <div className="mt-6">
           <div className="flex items-baseline justify-between px-5 pb-2.5">
-            <span className="text-subhead font-medium text-ink-2">{tr("Не успели")}</span>
+            <span className="text-subhead font-medium text-ink-2">{tr("Открытые дела")}</span>
             <button type="button" onClick={() => moveTasks(leftRows.map((t) => t.id), addDays(today, 1), tr("Перенесено на завтра"))} className="text-subhead font-semibold text-accent-ink">{tr("Всё на завтра")}</button>
           </div>
           <div className="mx-4 overflow-hidden panel rounded-lg [&>*+*]:hairline-t">
@@ -418,11 +442,14 @@ export function ReviewDaySheet() {
               {leftRows.map((t) => {
                 const tomorrow = addDays(today, 1);
                 return (
-                  <motion.div key={t.id} layout exit={{ opacity: 0, height: 0 }} className="flex items-center gap-3 px-4 py-2.5">
-                    <span className="min-w-0 flex-1 truncate text-body">{t.title}</span>
-                    <div className="flex shrink-0 gap-1.5">
-                      <button type="button" aria-pressed={t.due === tomorrow} onClick={() => moveTasks([t.id], tomorrow)} className={cn("h-8 rounded-full px-3 text-footnote font-semibold", t.due === tomorrow ? "bg-ink text-ink-inverse" : "tile text-ink-2")}>{tr("Завтра")}</button>
-                      <button type="button" aria-pressed={!t.due} onClick={() => moveTasks([t.id], undefined)} className={cn("h-8 rounded-full px-3 text-footnote font-semibold", !t.due ? "bg-ink text-ink-inverse" : "tile text-ink-2")}>{tr("Позже")}</button>
+                  <motion.div key={t.id} layout exit={{ opacity: 0, height: 0 }} className="px-4 py-3">
+                    <div className="text-body [overflow-wrap:anywhere]">{display(t.title)}</div>
+                    <div className="mt-2 flex flex-wrap gap-1.5 [&>button]:min-h-11 [&>button]:rounded-[14px] [&>button]:px-3 [&>button]:text-footnote [&>button]:font-semibold">
+                      <button type="button" className="tile text-ink-2" onClick={() => moveTasks([t.id], tomorrow, tr("Перенесено на завтра"))}>{tr("Завтра")}</button>
+                      {t.focus === today ?
+                        <button type="button" className="tile text-ink-2" onClick={() => toggleFocus(t, today)}>{tr("Убрать из главных")}</button> :
+                        <button type="button" className="tile text-ink-2" onClick={() => moveTasks([t.id], undefined, tr("Без даты"))}>{tr("Без даты")}</button>}
+                      <button type="button" className="bg-[var(--plan-soft)] text-[var(--plan)]" onClick={() => toggleDone(t)}>{tr("Сделано")}</button>
                     </div>
                   </motion.div>
                 );

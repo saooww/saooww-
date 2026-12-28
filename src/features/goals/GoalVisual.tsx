@@ -1,108 +1,67 @@
 import "../../styles/optics-finance.css";
 import { motion } from "framer-motion";
-import { Check, ListChecks, Plus, Star } from "../../ui/glyphs";
-import { cn } from "../../lib/cn";
+import { ChevronRight, Star } from "../../ui/glyphs";
 import { formatDate, pluralN } from "../../lib/dates";
 import type { GoalInfo } from "../../lib/finance";
-import type { GoalStatus } from "../../lib/goals";
-import { goalStatusText } from "../../lib/goals";
-import { goalPercent, travelGoal } from "./presentation";
-import { formatMoney } from "../../lib/money";
-import { ProgressBar } from "../../ui/primitives";
-import { haptic } from "../../lib/haptics";
-import { useData } from "../../store/store";
+import { goalPlan, type GoalStatus } from "../../lib/goals";
+import { coverImage, goalCover, goalPercent } from "./presentation";
 import type { Goal } from "../../store/types";
-import { nav } from "../../store/ui";
+import { useToday } from "../../store/hooks";
+import { useData } from "../../store/store";
 import { NamedIcon } from "../../ui/icons";
 import { Money } from "../../ui/Money";
+import { usePrivateText } from "../../ui/privateText";
 import { useOpticalMotion } from "../../ui/useOpticalMotion";
-import { Engraving, Insignia } from "../../ui/Signature";
 import { tr } from "../../i18n/i18n";
 
-/**
- * A goal as a card in its own colour: the share saved in large figures,
- * a progress bar, the deadline and the monthly amount, and
- * the open tasks of its list. Used in the list (tap to open) and, larger, on
- * the goal's own screen.
- */
-export function GoalVisual({ goal, info, status, onOpen, big, delay = 0 }: { goal: Goal; info: GoalInfo; status: GoalStatus; onOpen?: () => void; big?: boolean; delay?: number }) {
+export function GoalVisual({ goal, info, status, onOpen }: { goal: Goal; info: GoalInfo; status: GoalStatus; onOpen?: () => void }) {
   const animate = useOpticalMotion();
-  const travel = travelGoal(goal);
-  const hidden = useData(s => s.settings.hideAmounts);
-  const color = info.done ? "var(--positive)" : goal.color ?? "var(--saving)";
-  const st = goalStatusText(status, goal.currency);
-  const tasks = useData((s) => s.tasks);
-  const project = useData((s) => (goal.projectId ? s.projects.find((p) => p.id === goal.projectId) : undefined));
-  const open = project ? tasks.filter((t) => t.projectId === project.id && !t.done) : [];
-
+  const today = useToday();
+  const hidden = useData(s=>s.settings.hideAmounts);
+  const display = usePrivateText();
+  const color = info.done ? "var(--positive)" : goal.color ?? "#ffbd72";
+  const { days } = goalPlan(info.remaining, today, goal.deadline);
+  const countdown = days === null ? tr("Без срока") : days < 0 ? tr("Срок прошёл") : days === 0 ? tr("Сегодня") :
+    days === 1 ? tr("Завтра") : tr("Осталось {0}", pluralN(days, ["день", "дня", "дней"]));
+  const subtitle = info.done ? tr("Цель достигнута") : status.kind === "onTrack" ? tr("По плану")
+    : status.kind === "late" ? tr("Отстаёт от срока") : info.saved ? tr("В пути") : tr("Первый взнос");
   return (
-    <motion.div
-      data-travel={travel || undefined}
-      role={onOpen ? "button" : undefined}
-      tabIndex={onOpen ? 0 : undefined}
-      onClick={onOpen}
-      onKeyDown={(e) => onOpen && (e.key === "Enter" || e.key === " ") && onOpen()}
-      initial={animate ? { opacity: 0, y: 12 } : false}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ delay, type: "spring", stiffness: 300, damping: 30 }}
-      whileTap={animate && onOpen ? { scale: 0.985 } : undefined}
-      className={cn("fin-rim fin-tone-gold horizon-goal detail-target on-dark", onOpen && "cursor-pointer", big ? "p-5" : "p-4")}
-    >
-      {!travel && <><Engraving /><Insignia /></>}
-      <div className="relative flex items-center gap-2">
-        <NamedIcon name={goal.icon} size={19} className="shrink-0 text-ink-2" />
-        <span className={cn("min-w-0 flex-1 break-words font-semibold", big ? "text-title-3" : "text-headline")}>{goal.name}</span>
-        {goal.primary && <Star size={14} className="shrink-0 fill-current" />}
-        <span className="shrink-0 rounded-full tile px-2.5 py-0.5 text-caption font-semibold">{info.done ? tr("Достигнута") : st.tone === "warning" ? tr("отстаёт") : st.tone === "positive" ? tr("по плану") : tr("в пути")}</span>
-      </div>
-      <div className="horizon-goal-progress relative mt-2.5 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <span className={cn("num-display leading-none", big ? "text-[54px]" : "text-[40px]")}>
-          {info.done ? <Check size={big ? 44 : 34} strokeWidth={2.4} /> : goalPercent(info.progress)}
-        </span>
-        <span className="min-w-0 text-right text-footnote text-ink-2">
-          <Money value={info.saved} currency={goal.currency} privacy className="font-semibold text-ink" /> {tr("из")} <Money value={goal.target} currency={goal.currency} privacy />
-        </span>
-      </div>
-      <ProgressBar value={info.progress} color={color} className="fin-meter mt-3" />
-      <div className="relative mt-2.5 flex flex-wrap items-center justify-between gap-1 text-caption text-ink-2">
-        <span>{goal.deadline ? tr("до {0}", formatDate(goal.deadline, { year: "auto" })) : tr("Без срока")}</span>
-        <span className="num">{hidden ? tr("Суммы скрыты") : !info.done && info.monthly ? tr("{0} в месяц", formatMoney(info.monthly, { currency: goal.currency })) : st.text}</span>
-      </div>
-      {(open.length > 0 || (onOpen && !info.done)) && (
-        <div className="relative mt-3 flex items-center gap-2">
-          {open.length > 0 && (
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                haptic();
-                nav.push("project", { id: project!.id }, "planner");
-              }}
-              className="flex min-w-0 flex-1 items-center gap-1.5 rounded-[8px] tile px-2.5 py-1.5 text-left text-caption"
-            >
-              <ListChecks size={13} className="shrink-0" />
-              <span className="truncate">
-                {pluralN(open.length, ["дело", "дела", "дел"])}: {open.slice(0, 3).map((t) => t.title.toLowerCase()).join(", ")}
-              </span>
-            </button>
-          )}
-          {onOpen && !info.done && (
-            <button
-              type="button"
-              aria-label={tr("Пополнить «{0}»", goal.name)}
-              onClick={(e) => {
-                e.stopPropagation();
-                haptic();
-                nav.sheet("goalMoney", { goalId: goal.id, direction: "deposit" });
-              }}
-              className="ml-auto flex min-h-11 shrink-0 items-center gap-1 rounded-[12px] fill-accent px-3 text-footnote font-semibold text-[var(--accent-on)] active:opacity-80"
-            >
-              <Plus size={14} strokeWidth={2.4} />
-              {tr("Пополнить")}
-            </button>
-          )}
+    <div className="on-dark relative isolate overflow-hidden rounded-[26px] bg-[#0b0f18] p-5 text-ink shadow-lg">
+      <div aria-hidden className="absolute inset-0 -z-10 bg-cover bg-[position:72%_center]"
+        style={{backgroundImage: coverImage(goalCover(goal), goal.color ?? "#62459e")}} />
+      <div aria-hidden className="absolute inset-0 -z-10"
+        style={{background:"linear-gradient(90deg, #040810b8, #04081024 82%), linear-gradient(0deg,#060914f5,#060914aa 22%,transparent 70%)",boxShadow:"inset 0 0 0 1px #ffffff20",borderRadius:"inherit"}} />
+      <div className="flex items-start gap-2">
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-1.5 text-caption font-medium">
+            <NamedIcon name={goal.icon} size={16} />
+            {subtitle}
+          </div>
+          <h2 className="mt-1 pr-3 text-[24px] font-semibold leading-tight tracking-tight [overflow-wrap:anywhere]">{display(goal.name)}</h2>
+          {!info.done && <div className="mt-1 text-footnote text-white/90">{countdown}</div>}
         </div>
-      )}
-    </motion.div>
+        <button type="button" className="relative z-10 grid size-11 shrink-0 place-items-center rounded-full border border-white/20 bg-black/40 text-white backdrop-blur-md"
+          aria-pressed={!!goal.primary} aria-label={goal.primary ? tr("Убрать с главного экрана") : tr("Показывать на главном экране")}
+          onClick={() => useData.getState().setPrimaryGoal(goal.id)}>
+          <Star size={18} className={goal.primary ? "fill-current text-[#ffcd73]" : ""}/>
+        </button>
+      </div>
+      <Money value={info.saved} currency={goal.currency} variant="hero" className="mt-12 block !whitespace-normal text-[clamp(28px,8vw,40px)] leading-tight [overflow-wrap:anywhere]" />
+      <div className="mt-1 flex flex-wrap items-baseline justify-between gap-1 text-footnote">
+        <span className="min-w-0 text-ink-2 [overflow-wrap:anywhere]">{tr("из")} <Money value={goal.target} currency={goal.currency} className="!whitespace-normal"/></span>
+        {!hidden && <strong className="num text-body">{goalPercent(info.progress)}</strong>}
+      </div>
+      {!hidden && <div className="relative mt-2 h-2 overflow-hidden rounded-full bg-white/25" aria-hidden>
+        <motion.div className="h-full origin-left rounded-full" style={{ background: color }} initial={animate ? { scaleX: 0 } : false} animate={{ scaleX: Math.max(0, info.progress) }} transition={{ duration: animate ? 0.6 : 0 }} />
+        {[25,50,75].map(x=><i key={x} className="absolute inset-y-0 w-0.5 bg-black/50" style={{left:x+"%"}} />)}
+      </div>}
+      <div className="mt-3 flex items-center justify-between gap-2 text-footnote text-ink-2">
+        <span>{goal.deadline ? formatDate(goal.deadline, {year:"always"}) : tr("Без срока")}</span>
+        {onOpen && <button type="button" onClick={onOpen} aria-label={tr("Открыть цель «{0}»", display(goal.name))}
+          className="flex items-center gap-1 font-medium text-ink after:absolute after:inset-0">
+          {tr("Подробнее")} <ChevronRight size={14} />
+        </button>}
+      </div>
+    </div>
   );
 }

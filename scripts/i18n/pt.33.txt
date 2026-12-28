@@ -1,0 +1,176 @@
+{0} por semana
+A atualização automática está disponível no app ARDESSA para iPhone. Pelo navegador, você pode enviar o resumo manualmente. O arquivo sem criptografia vale por até duas horas.
+Ativos
+O saldo muda assim que você confirmar o recebimento.
+Usamos o mesmo número de dias antes do início do período.
+Próximos 7 dias
+Ações rápidas
+O total exclui moedas sem cotação: {0}
+O total inclui apenas metas em {0}
+Por semana
+Por semana · {0}
+No período
+A caminho
+Na agenda
+Você recebeu de volta
+Informe o valor total do contrato. Os juros não são calculados automaticamente.
+Informe um valor positivo para cada conta.
+Informe um valor positivo com até duas casas decimais.
+Informe um valor maior que zero
+Widgets
+Vila
+Ative a atualização neste app ou selecione um arquivo do navegador.
+Todas as datas
+Todas as alterações
+Todos os empréstimos em aberto
+Tudo
+Você devolveu
+Escolha uma conta disponível em {0}
+Selecione um registro, confira o valor e confirme.
+Escolha uma conta
+Escolha uma conta.
+Escolher idioma
+Tela inicial
+Data de pagamento e aula para a semana. Os valores valem até a meia-noite. O iOS pode demorar para exibir as alterações.
+A data do pagamento não pode ser anterior ao empréstimo nem posterior a hoje.
+O dinheiro entrará na conta selecionada.
+Para valores, abre-se uma tela de conferência. Tarefas são salvas imediatamente.
+Adicione o próximo recebimento. Você pode alterar a data e o valor depois.
+Se mantiver o limite
+Há pagamentos
+Mais {0} serão atribuídos a outros recebimentos.
+A receber
+Conclua o cálculo
+Empréstimos
+Encerrado sem pagamento adicional
+Encerrados
+Encerrar sem pagamento?
+Registre para quem você emprestou dinheiro ou de quem pegou emprestado. Informe a data de devolução para acompanhar o prazo.
+Empréstimo
+Dos meus planos
+Mudanças por categoria. Toque no valor para abrir as transações.
+As alterações aparecerão nos widgets automaticamente.
+Editar pagamento
+Importar
+Nome ou comentário
+Total com as cotações disponíveis
+Como ativar a atualização automática
+Botão do perfil
+Fim do mês
+Ajustes
+Crédito
+Cupê
+Empréstimo pessoal
+Digite “>500”, “25 USD” ou várias palavras.
+Minhas contas
+Por 7 dias
+Esta conta ainda não tem registros para repetir.
+Voltar ao topo
+Buscar categoria
+Buscar configuração
+Lembrar da dívida: {0}
+Não foi possível atualizar os widgets. Verifique o acesso ao grupo de apps.
+Saldo insuficiente na conta
+Nenhum empréstimo disponível
+Sem pagamentos nem recebimentos
+Nenhuma conta livre
+Nenhum resultado
+Sem conta em {0}. O pagamento será registrado sem movimentar dinheiro.
+Limite diário excedido em {0}
+É preciso ter uma conta disponível na moeda da meta
+É necessária uma versão para iOS gerada no Xcode. Transfira os dados uma vez por meio de um backup. Nos ajustes dessa versão, ative “Atualizar automaticamente” e adicione o widget à Tela de Início do iPhone. Depois, registre as transações no app.
+Capa da meta
+Atualizando…
+Atualizar automaticamente
+Limite total
+Vai sobrar hoje
+O saldo devedor e o saldo da conta serão recalculados.
+O saldo restante deste empréstimo deixará de ser considerado. O saldo da conta não será alterado.
+Abrir widgets
+Abrir formulário de despesa
+Abaixo da meta · {0}
+Primeiro depósito
+Primeira disponível
+Alterar prazo
+O plano mudou. Abra-o novamente.
+O plano para datas futuras considera apenas contas de gastos.
+Plano de economia
+Plano indisponível
+Pagamentos e prazos de metas para 30 dias. Tarefas sem limite de data.
+Pagamento alterado
+Com suas cotações
+Por dia
+Por nome
+Pelo calendário
+Pela cotação · {0}
+Por vencimento
+Por valor
+A repetição será interrompida para toda a série. Os planos já criados serão mantidos.
+Tentar excluir novamente
+Quitado
+Usar saldo restante
+Nenhuma dívida correspondente
+Buscar nos ajustes
+Busca por valor desativada
+Mostrar gráfico
+Mostrar para editar
+Mostrar valor
+Inverter contas
+Mesmo número de dias
+Recebimento não registrado. Confira o valor e a conta.
+Bônus
+Ao receber, escolha uma parcela. O restante será atribuído às datas mais próximas, começando pela primeira.
+Conferir
+Confira as datas do empréstimo, do primeiro pagamento e do vencimento.
+Confira o valor
+Confira o valor. Use até duas casas decimais.
+Confira os valores das partes do recibo
+Dividir igualmente
+Recibos divididos
+Diferença
+Antes
+Distribuição entre empréstimos
+Parcelamento
+Cálculo
+Modo de sono
+Com foto do recibo
+Você receberá {0} a mais que o previsto. O recebimento previsto será encerrado.
+Resumo do arquivo
+Resumo salvo às {0}
+Hoje, pagamento e inglês
+Ocultar gráfico
+Em lista
+Lista de tarefas
+A forma de guardar o dinheiro foi fixada para preservar o histórico de transações.
+Comparação com o período {0}
+Comparar períodos
+Em uma linha
+O valor é menor do que o total já devolvido.
+O valor é alto demais para um cálculo exato.
+Valores na tela inicial
+Contas, proteção e ações rápidas
+Conta para transações
+Conta padrão
+Essa receita já está planejada para esta data.
+Tipo de empréstimo
+Precisam de atenção
+No período atual, comparamos os dias já decorridos. Para períodos encerrados, comparamos o período inteiro.
+Excluir pagamento
+Excluir pagamento?
+Informe a data e o valor de cada recebimento.
+Informe uma data até hoje.
+Definir prazo para o cálculo
+Registrar separadamente
+Filtros de transações
+Parcial
+Daqui a 3 meses
+Daqui a um mês
+Daqui a uma semana
+Linha do tempo
+Exportar
+Japão
+sem aumento
+Semana toda
+Pela cotação atual
+Conferir os dados primeiro
+Foto oculta junto com os valores

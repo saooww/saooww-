@@ -5,9 +5,12 @@ import "./styles/index.css";
 import "./styles/horizon.css";
 import "./styles/nightfall.css";
 import "./styles/terrace.css";
+import "./styles/skyline.css";
+import "./styles/collection.css";
 import { prefetchScreens } from "./app/register";
 import { App } from "./App";
 import { ErrorBoundary } from "./app/ErrorBoundary";
+import { startWidgetSync } from "./store/widgetSync";
 import { startBoot } from "./store/boot";
 
 // An installed app on iPhone can stay suspended for days; when it comes back
@@ -24,6 +27,7 @@ registerSW({
   }
 });
 startBoot();
+startWidgetSync();
 
 // Once the first screen is up, fetch the rest of the app in the background.
 window.setTimeout(() => {

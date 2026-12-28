@@ -1,14 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion, useAnimationControls } from "framer-motion";
-import { ArrowRight, ChevronDown, ChevronRight, LayoutGrid, Plus, Split, Star, X } from "../../ui/glyphs";
+import "../create/composer.css";
+import { usePrivateText } from "../../ui/privateText";
+import { ArrowLeftRight, ArrowRight, ChevronDown, ChevronRight, LayoutGrid, Plus, Split, Star, X } from "../../ui/glyphs";
 import { applyCalcKey, evaluate, formatExpression, hasOperator, type CalcKey } from "../../lib/calc";
 import { cn } from "../../lib/cn";
 import { dayOf, formatDate, formatDayHeading, nowISO, timeOf, todayKey, addDays } from "../../lib/dates";
 import { safeToSpend } from "../../lib/safeToSpend";
-import { activeWallets, totalWallets, toBase, walletEffects } from "../../lib/finance";
+import { activeWallets, crossAmount, totalWallets, toBase, walletEffects } from "../../lib/finance";
 import { haptic } from "../../lib/haptics";
 import { planLeft } from "../../lib/plans";
-import { amountToInput, formatMoney, parseAmount, type Minor } from "../../lib/money";
+import { amountToInput, formatMoney, parseBalance, type Minor } from "../../lib/money";
 import { anchorOf, freqLabel, nextAfter } from "../../lib/recurrence";
 import { uid } from "../../lib/id";
 import { walletKindInfo } from "../../store/catalog";
@@ -49,6 +51,7 @@ export interface ComposerProps {
   amount?: Minor;
   note?: string;
   editId?: ID;
+  day?: string;
 }
 
 const KIND_ORDER: FlowKind[] = ["expense", "income", "transfer"];
@@ -65,7 +68,10 @@ const KIND_TONE = { expense: "ruby", income: "mint", transfer: "indigo" } as con
 const SAVE_LABEL: Record<FlowKind, string> = { expense: tr("Добавить расход"), income: tr("Добавить доход"), transfer: tr("Перевести") };
 
 export function ComposerSheet(props: ComposerProps) {
-  const { close, depth } = useSheet();
+  const { close, depth, id: sheetId } = useSheet();
+  const saved = useRef(false);
+  const display = usePrivateText();
+  const [query, setQuery] = useState("");
   const animated = useOpticalMotion();
   const wallets = useData((s) => s.wallets);
   const categories = useData((s) => s.categories);
@@ -85,9 +91,10 @@ export function ComposerSheet(props: ComposerProps) {
   const [toBuf, setToBuf] = useState(amountToInput(editing?.toAmount ?? 0));
   const [field, setField] = useState<"amount" | "to">("amount");
   const [walletId, setWalletId] = useState<ID | undefined>(editing ? editing.walletId : fallbackWallet);
+  const explicitWallet = useRef(Boolean(editing || props.walletId));
   const [toWalletId, setToWalletId] = useState<ID | undefined>(editing?.toWalletId ?? props.toWalletId ?? live.find((w) => w.id !== (editing?.walletId ?? fallbackWallet))?.id);
   const [categoryId, setCategoryId] = useState<ID | undefined>(editing?.categoryId ?? props.categoryId);
-  const [date, setDate] = useState(editing?.date ?? nowISO());
+  const [date, setDate] = useState(editing?.date ?? (props.day ? props.day+"T12:00" : nowISO()));
   const [note, setNote] = useState(editing?.note ?? props.note ?? "");
   const [tags, setTags] = useState<string[]>(editing?.tags ?? []);
   const [repeat, setRepeat] = useState<"none" | Frequency>("none");
@@ -106,8 +113,22 @@ export function ComposerSheet(props: ComposerProps) {
   const from = walletOf(walletId);
   const to = walletOf(toWalletId);
   const currency = from?.currency ?? settings.baseCurrency;
+  const openIncomePlans = useMemo(() => plans.filter(p => p.kind === "income" && p.status === "planned" &&
+    (walletOf(p.walletId)?.currency ?? settings.baseCurrency) === currency), [plans, wallets, currency, settings.baseCurrency]);
+  const selectedIncomeId = openIncomePlans.find(p => p.id === planId)?.id;
   const cross = kind === "transfer" && !!to && !!from && to.currency !== from.currency;
   const amount = Math.max(0, evaluate(buf) ?? 0);
+  const quote = cross && from && to && amount ? crossAmount(amount,from.currency,to.currency,settings) : null;
+  const swap = () => {
+    if (!from || !to) return;
+    haptic();
+    explicitWallet.current = true;
+    setWalletId(to.id);
+    setToWalletId(from.id);
+    if (cross) { setBuf(toBuf); setToBuf(buf); }
+    setField("amount");
+    setHint(null);
+  };
   const today = useToday();
   const data = useAppData();
   const { entries } = useLedger();
@@ -152,7 +173,8 @@ export function ComposerSheet(props: ComposerProps) {
     if (view !== "main" || depth !== 0) return;
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement | null;
-      if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA")) return;
+      if (e.isComposing || e.ctrlKey || e.metaKey || e.altKey || t?.isContentEditable || t?.closest("input,textarea,select")) return;
+      if (e.key === "Enter" && (e.repeat || t?.closest("button,a"))) return;
       if (useUI.getState().locked) return; // digits belong to the lock screen
       if (/^[0-9]$/.test(e.key)) pressRef.current(e.key as CalcKey);
       else if (e.key === "," || e.key === ".") pressRef.current(",");
@@ -174,6 +196,20 @@ export function ComposerSheet(props: ComposerProps) {
   };
 
   const save = () => {
+    const ui = useUI.getState();
+    if (saved.current || ui.locked || ui.sheets[ui.sheets.length-1]?.id !== sheetId) return;
+    if (props.editId && !editing) {
+      nav.toast(tr("Операция удалена"), {tone:"warning"});
+      return;
+    }
+    if (!Number.isSafeInteger(amount) || (cross && toBuf && !Number.isSafeInteger(evaluate(toBuf)))) {
+      setHint(tr("Проверьте сумму"));
+      return;
+    }
+    if (/[+×-]$/.test(buf) || (cross && /[+×-]$/.test(toBuf))) {
+      setHint(tr("Завершите вычисление"));
+      return;
+    }
     if (!amount) {
       shake(amountCtl);
       setHint(negative ? tr("Получилось меньше нуля") : tr("Введите сумму"));
@@ -183,8 +219,13 @@ export function ComposerSheet(props: ComposerProps) {
       nav.toast(tr("Сначала добавьте кошелёк"), { tone: "warning" });
       return;
     }
-    const splitParts = kind === "expense" && !editing ? parts.filter((p) => parseAmount(p.buf) > 0) : [];
-    const remainder = amount - splitParts.reduce((s, p) => s + parseAmount(p.buf), 0);
+    if (kind === "expense" && !editing && parts.some(p => (p.buf || p.categoryId) && (parseBalance(p.buf) ?? 0) <= 0)) {
+      setView("split");
+      nav.toast(tr("Проверьте суммы частей чека"), {tone:"warning"});
+      return;
+    }
+    const splitParts = kind === "expense" && !editing ? parts.filter((p) => (parseBalance(p.buf) ?? 0) > 0) : [];
+    const remainder = amount - splitParts.reduce((s, p) => s + (parseBalance(p.buf) ?? 0), 0);
     if (splitParts.length) {
       if (splitParts.some((p) => !p.categoryId)) {
         setView("split");
@@ -204,7 +245,7 @@ export function ComposerSheet(props: ComposerProps) {
     }
     let toAmount: Minor | undefined;
     if (kind === "transfer" && !lockedKind) {
-      if (!toWalletId || toWalletId === walletId) {
+      if (!to || !toWalletId || toWalletId === walletId) {
         setHint(tr("Выберите кошелёк назначения"));
         haptic("warning");
         return;
@@ -223,6 +264,13 @@ export function ComposerSheet(props: ComposerProps) {
     const st = useData.getState();
     const cleanNote = note.trim() || undefined;
     const effectiveKind = (lockedKind ?? kind) as Transaction["kind"];
+    if (editing?.planId) {
+      const bound = plans.find(p => p.id === editing.planId);
+      if (bound && (effectiveKind !== bound.kind || currency !== (walletOf(bound.walletId)?.currency ?? settings.baseCurrency))) {
+        setHint(tr("Сохраните тип и валюту связанного плана"));
+        return;
+      }
+    }
     const fields: Partial<Transaction> = {
       kind: effectiveKind,
       amount,
@@ -233,13 +281,14 @@ export function ComposerSheet(props: ComposerProps) {
       date,
       note: cleanNote,
       tags,
-      planId: effectiveKind === "income" && !editing && planId ? planId : editing?.planId,
+      planId: effectiveKind === "income" && !editing ? selectedIncomeId : editing?.planId,
       photos: photos.length ? photos : undefined
     };
 
     const isNew = !editing;
     const label = isNew ? (effectiveKind === "income" ? tr("Доход добавлен") : effectiveKind === "expense" ? tr("Расход добавлен") : tr("Перевод выполнен")) : tr("Изменения сохранены");
 
+    saved.current = true;
     undoable(label, () => {
       let recurringId = editing?.recurringId;
       if (repeat !== "none" && !recurringId && !splitParts.length && (kind === "income" || kind === "expense" || kind === "transfer")) {
@@ -268,7 +317,7 @@ export function ComposerSheet(props: ComposerProps) {
         const splitId = uid("s-");
         const base = fields as Omit<Transaction, "id" | "createdAt">;
         if (remainder > 0) st.addTransaction({ ...base, amount: remainder, categoryId, splitId });
-        for (const p of splitParts) st.addTransaction({ ...base, amount: parseAmount(p.buf), categoryId: p.categoryId, splitId });
+        for (const p of splitParts) st.addTransaction({ ...base, amount: (parseBalance(p.buf) ?? 0), categoryId: p.categoryId, splitId });
       } else {
         st.addTransaction({ ...(fields as Omit<Transaction, "id" | "createdAt">), recurringId });
         if (fields.planId && !editing) st.syncPlan(fields.planId);
@@ -288,12 +337,15 @@ export function ComposerSheet(props: ComposerProps) {
 
   const applyFavorite = (f: Favorite) => {
     haptic();
-    if (f.amount) setBuf(amountToInput(f.amount));
+    const source = walletOf(f.walletId);
+    const switchWallet = !explicitWallet.current && source && live.some(w => w.id === source.id);
+    const mismatch = f.amount && !switchWallet && (source?.currency ?? settings.baseCurrency) !== currency;
+    if (f.amount) setBuf(mismatch || settings.hideAmounts ? "" : amountToInput(f.amount));
     setField("amount");
     if (f.categoryId) setCategoryId(f.categoryId);
-    if (f.walletId && live.some((w) => w.id === f.walletId)) setWalletId(f.walletId);
+    if (switchWallet) setWalletId(source.id);
     if (f.note) setNote(f.note);
-    setHint(null);
+    setHint(mismatch ? tr("Другая валюта. Введите сумму в {0}", currency) : null);
   };
 
   // Remove both legs of an edited transfer before previewing its replacement.
@@ -311,7 +363,7 @@ export function ComposerSheet(props: ComposerProps) {
   }, [transactions]);
 
   const kindFavorites = favorites.filter((f) => f.kind === kind);
-  const openIncomePlans = useMemo(() => plans.filter((p) => p.kind === "income" && p.status === "planned"), [plans]);
+
   const quickCats = useMemo(() => {
     const ids = usage.slice(0, 8);
     if (categoryId && !ids.includes(categoryId) && catMap.get(categoryId)?.kind === kind) ids.unshift(categoryId);
@@ -368,7 +420,13 @@ export function ComposerSheet(props: ComposerProps) {
               {lockedKind ? (
                 <div className="flex-1 text-center text-headline font-semibold">{tr("Изменить операцию")}</div>
               ) : (
-                <KindSwitch value={kind} onChange={setKind} animated={animated} />
+                <KindSwitch value={kind} onChange={(next)=>{
+                  setKind(next);
+                  setHint(null);
+                  setPlanId("");
+                  setSaveFav(false);
+                  setRepeat("none");
+                }} animated={animated} />
               )}
               <span className="hidden" />
             </div>
@@ -379,10 +437,15 @@ export function ComposerSheet(props: ComposerProps) {
                 <div className="flex w-full flex-col items-center gap-3">
                   <AmountDisplay compact buffer={shown(buf)} currency={from!.currency} active={field === "amount"} label={tr("Списать")} onClick={() => setField("amount")} />
                   <AmountDisplay compact buffer={shown(toBuf)} currency={to!.currency} active={field === "to"} label={tr("Зачислить")} onClick={() => setField("to")} />
+                  {!!quote && quote>0 && Number.isSafeInteger(quote) && !settings.hideAmounts &&
+                    <button className="min-h-11 rounded-full bg-surface px-3 text-footnote font-semibold"
+                      type="button" onClick={()=>{setField("to");setToBuf(amountToInput(quote));setHint(null);}}>
+                      {tr("По курсу · {0}", formatMoney(quote,{currency:to!.currency,kopecks:"auto"}))}
+                    </button>}
                 </div>
               ) : (
                 <>
-                  <div className="h-5 text-callout text-ink-3 num">
+                  <div className="min-h-5 max-w-full text-center text-callout text-ink-3 num [overflow-wrap:anywhere]">
                     <AnimatePresence>
                       {hasOperator(buf) && (
                         <motion.span key="expr" initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
@@ -409,7 +472,7 @@ export function ComposerSheet(props: ComposerProps) {
                     </motion.span>
                   ) : note ? (
                     <motion.span key="note" className="text-ink-3" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-                      «{note}»
+                      «{display(note)}»
                     </motion.span>
                   ) : null}
                 </AnimatePresence>
@@ -425,18 +488,18 @@ export function ComposerSheet(props: ComposerProps) {
             <div className="nf-flow flex shrink-0 items-center gap-1.5 px-4">
               {kind === "income" && !lockedKind ? (
                 <>
-                  <CategoryTile ctl={catCtl} caption={tr("Откуда")} category={categoryId ? catMap.get(categoryId) : undefined} onClick={() => setView("categories")} />
+                  <CategoryTile ctl={catCtl} caption={tr("Откуда")} category={categoryId ? catMap.get(categoryId) : undefined} onClick={() => {setQuery(""); setView("categories");}} />
                   <FlowArrow kind={kind} />
                   <WalletTile caption={tr("Куда")} name={from?.name} icon={from ? walletKindInfo(from.kind).icon : "Wallet"} onClick={() => setView("from")} />
                 </>
               ) : (
                 <>
                   <WalletTile caption={kind === "expense" ? tr("Оплата") : tr("Откуда")} name={from?.name} icon={from ? walletKindInfo(from.kind).icon : "Wallet"} onClick={() => setView("from")} />
-                  {!lockedKind && <FlowArrow kind={kind} />}
+                  {!lockedKind && (kind === "transfer" && from && to ? <button type="button" className="entry-swap" onClick={swap} aria-label={tr("Поменять счета местами")}><ArrowLeftRight size={19}/></button> : <FlowArrow kind={kind} />)}
                   {kind === "transfer" && !lockedKind ? (
                     <WalletTile caption={tr("Куда")} name={to?.name} icon={to ? walletKindInfo(to.kind).icon : "Wallet"} onClick={() => setView("to")} />
                   ) : !lockedKind ? (
-                    <CategoryTile ctl={catCtl} caption={tr("Категория")} category={categoryId ? catMap.get(categoryId) : undefined} onClick={() => setView("categories")} />
+                    <CategoryTile ctl={catCtl} caption={tr("Категория")} category={categoryId ? catMap.get(categoryId) : undefined} onClick={() => {setQuery(""); setView("categories");}} />
                   ) : null}
                 </>
               )}
@@ -451,8 +514,8 @@ export function ComposerSheet(props: ComposerProps) {
                     kindFavorites.map((f) => (
                       <motion.span key={f.id} layout initial={{ opacity: 0, width: 0 }} animate={{ opacity: 1, width: "auto" }} exit={{ opacity: 0, width: 0 }} transition={{ duration: 0.2 }} className="shrink-0 overflow-hidden">
                         <QuickChip icon={<Star size={14} className="fill-current text-accent-ink" />} onClick={() => applyFavorite(f)}>
-                          {f.title}
-                          {f.amount ? <span className="num ml-1 text-ink-3">{formatMoney(f.amount, { kopecks: "never" })}</span> : null}
+                          {display(f.title)}
+                          {f.amount && !settings.hideAmounts ? <span className="num ml-1 text-ink-3">{formatMoney(f.amount, { currency: walletOf(f.walletId)?.currency ?? settings.baseCurrency })}</span> : null}
                         </QuickChip>
                       </motion.span>
                     ))}
@@ -471,7 +534,7 @@ export function ComposerSheet(props: ComposerProps) {
                     {c.name}
                   </QuickChip>
                 ))}
-                <QuickChip icon={<LayoutGrid size={15} strokeWidth={2} />} onClick={() => setView("categories")}>{tr("Все")}</QuickChip>
+                <QuickChip icon={<LayoutGrid size={15} strokeWidth={2} />} onClick={() => {setQuery(""); setView("categories");}}>{tr("Все")}</QuickChip>
               </div>
             )}
 
@@ -480,7 +543,7 @@ export function ComposerSheet(props: ComposerProps) {
               <div className="mt-2.5 shrink-0">
                 <div className="px-5 pb-1.5 text-caption font-semibold uppercase tracking-[0.08em] text-ink-3">{tr("Зачесть в ожидаемый доход")}</div>
                 <div className="scroll-x flex gap-1.5 px-4" role="radiogroup" aria-label={tr("Зачесть в ожидаемый доход")}>
-                  <QuickChip selected={planId === ""} onClick={() => setPlanId("")}>{tr("Нет")}</QuickChip>
+                  <QuickChip selected={!selectedIncomeId} onClick={() => setPlanId("")}>{tr("Нет")}</QuickChip>
                   {openIncomePlans.map((p) => (
                     <QuickChip
                       key={p.id}
@@ -490,8 +553,8 @@ export function ComposerSheet(props: ComposerProps) {
                         setPlanId(planId === p.id ? "" : p.id);
                       }}
                     >
-                      {p.title}
-                      <span className="num ml-1 text-ink-3">{formatMoney(planLeft(p, transactions) || p.amount, { kopecks: "never" })}</span>
+                      {display(p.title)}
+                      {!settings.hideAmounts && <span className="num ml-1 text-ink-3">{formatMoney(planLeft(p, transactions) || p.amount, { currency: walletOf(p.walletId)?.currency ?? settings.baseCurrency })}</span>}
                     </QuickChip>
                   ))}
                 </div>
@@ -521,7 +584,7 @@ export function ComposerSheet(props: ComposerProps) {
                 className={cn("optics-save flex w-full flex-wrap items-center justify-center gap-x-2 gap-y-0.5 rounded-[14px] px-3 text-callout font-semibold transition-[background-color,color,box-shadow] duration-200", !(amount > 0 || editing) && KIND_META[lockedKind ? "transfer" : kind].tint)}
               >
                 {editing || lockedKind ? tr("Сохранить") : SAVE_LABEL[kind]}
-                {amount > 0 && !cross && <span className="num font-medium opacity-75">· {formatMoney(amount, { currency })}</span>}
+                {amount > 0 && !cross && !settings.hideAmounts && <span className="num font-medium opacity-75">· {formatMoney(amount, { currency })}</span>}
               </motion.button>
             </div>
           </motion.div>
@@ -539,9 +602,17 @@ export function ComposerSheet(props: ComposerProps) {
                     onClick={() => {
                       haptic();
                       if (view === "from") {
+                        explicitWallet.current = true;
+                        if (w.currency !== currency) {
+                          setBuf(""); setToBuf(""); setParts([]); setPlanId(""); setField("amount");
+                          setHint(tr("Другая валюта. Введите сумму в {0}",w.currency));
+                        } else if (w.id === toWalletId) { setToBuf(""); setField("amount"); }
                         setWalletId(w.id);
                         if (w.id === toWalletId) setToWalletId(live.find((x) => x.id !== w.id)?.id);
-                      } else setToWalletId(w.id);
+                      } else {
+                        if (toWalletId !== w.id) { setToBuf(""); setField("amount"); setHint(null); }
+                        setToWalletId(w.id);
+                      }
                       setView("main");
                     }}
                     className={cn("flex min-h-[60px] w-full items-center gap-3 px-4 py-2 text-left active:bg-surface-press")}
@@ -549,7 +620,7 @@ export function ComposerSheet(props: ComposerProps) {
                     <IconChip name={walletKindInfo(w.kind).icon} size={36} />
                     <div className="min-w-0 flex-1">
                       <div className="truncate text-body">{w.name}</div>
-                      <div className="text-footnote text-ink-2">{walletKindInfo(w.kind).label}</div>
+                      <div className="text-footnote text-ink-2">{walletKindInfo(w.kind).label} · {w.currency}</div>
                     </div>
                     <Money value={balances[w.id] ?? 0} currency={w.currency} privacy className="text-callout text-ink-2" />
                     {(view === "from" ? walletId : toWalletId) === w.id && <span className="ml-1 h-2 w-2 rounded-full bg-accent" />}
@@ -561,9 +632,12 @@ export function ComposerSheet(props: ComposerProps) {
 
         {view === "categories" && (
           <motion.div key="categories" initial={animated ? { opacity: 0, x: 14 } : false} animate={{ opacity: 1, x: 0 }} exit={animated ? { opacity: 0, x: 14 } : { opacity: 0 }} transition={{ duration: animated ? 0.18 : 0, ease: ease.out }} className="px-3 pt-1">
+            <input type="search" value={query} onChange={e=>setQuery(e.target.value)}
+              placeholder={tr("Найти категорию")} aria-label={tr("Найти категорию")}
+              className="tile mb-4 min-h-11 w-full rounded-[15px] px-4 text-body text-ink placeholder:text-ink-3"/>
             <div className="grid grid-cols-4 gap-y-3">
               {categories
-                .filter((c) => c.kind === (kind === "income" ? "income" : "expense") && !c.archived)
+                .filter((c) => c.kind === (kind === "income" ? "income" : "expense") && !c.archived && c.name.toLowerCase().includes(query.trim().toLowerCase()))
                 .map((c) => (
                   <CategoryItem
                     key={c.id}
@@ -721,7 +795,7 @@ function SplitEditor({
   mainCategory?: Category;
   categories: Category[];
 }) {
-  const used = parts.reduce((s, p) => s + parseAmount(p.buf), 0);
+  const used = parts.reduce((s, p) => s + (parseBalance(p.buf) ?? 0), 0);
   const remainder = total - used;
   const catMap = new Map(categories.map((c) => [c.id, c]));
   const set = (k: number, patch: Partial<Part>) => onChange(parts.map((p, i) => (i === k ? { ...p, ...patch } : p)));
@@ -757,7 +831,8 @@ function SplitEditor({
                   value={p.buf}
                   placeholder="0"
                   aria-label={tr("Сумма части {0}", k + 1)}
-                  onChange={(e) => set(k, { buf: e.target.value.replace(/[^\d.,]/g, "") })}
+                  aria-invalid={!!p.buf && (parseBalance(p.buf) ?? 0) <= 0}
+                  onChange={(e) => set(k, { buf: e.target.value })}
                   className={cn(inputCls, "num text-right text-headline")}
                 />
               </div>

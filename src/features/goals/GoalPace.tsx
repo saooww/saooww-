@@ -4,7 +4,7 @@ import { motion } from "framer-motion";
 import { addDays, diffDays, formatDate } from "../../lib/dates";
 import type { GoalInfo } from "../../lib/finance";
 import { goalHistory, goalPace } from "../../lib/goals";
-import { formatCompact, formatMoney } from "../../lib/money";
+import { formatCompact } from "../../lib/money";
 import { useAppData, useBalances, useToday } from "../../store/hooks";
 import type { Goal } from "../../store/types";
 import { tr } from "../../i18n/i18n";
@@ -29,7 +29,7 @@ export function GoalPaceChart({ goal, info }: { goal: Goal; info: GoalInfo }) {
   const end = goal.deadline && goal.deadline > today ? goal.deadline : addDays(today, 180);
   const span = Math.max(1, diffDays(end, start));
   const months = Math.max(0, diffDays(end, today) / 30.44);
-  const top = Math.max(goal.target, info.saved, 1);
+  const top = hist.reduce((max, point) => Math.max(max, point.value), Math.max(goal.target, info.saved, 1));
   const paceEnd = Math.min(top, Math.max(0, info.saved + pace * months));
   const x = (d: string) => (diffDays(d, start) / span) * (W - 14);
   const y = (v: number) => 10 + (1 - v / top) * (H - 26);
@@ -45,7 +45,7 @@ export function GoalPaceChart({ goal, info }: { goal: Goal; info: GoalInfo }) {
         <line x1="0" x2={W - 14} y1={y(goal.target)} y2={y(goal.target)} stroke="currentColor" strokeOpacity="0.25" strokeDasharray="2 4" vectorEffect="non-scaling-stroke" />
         {!info.done && (
           <>
-            <path d={`M${nowX} ${nowY} L${W - 14} ${y(goal.target)}`} fill="none" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.8" strokeDasharray="4 5" vectorEffect="non-scaling-stroke" />
+            {needMonthly !== null && <path d={`M${nowX} ${nowY} L${W - 14} ${y(goal.target)}`} fill="none" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.8" strokeDasharray="4 5" vectorEffect="non-scaling-stroke" />}
             <path d={`M${nowX} ${nowY} L${W - 14} ${y(paceEnd)}`} fill="none" stroke="var(--warning)" strokeWidth="1.8" strokeDasharray="4 5" vectorEffect="non-scaling-stroke" />
           </>
         )}
@@ -56,12 +56,12 @@ export function GoalPaceChart({ goal, info }: { goal: Goal; info: GoalInfo }) {
       {!info.done && (
         <div className="mt-1.5 flex flex-wrap justify-between gap-x-3 text-caption opacity-80">
           {needMonthly !== null && <span>{tr("нужно {0} в мес", formatCompact(needMonthly, goal.currency))}</span>}
-          <span style={{ color: behind ? "var(--warning)" : undefined }}>{pace > 0 ? tr("сейчас {0} в мес", formatCompact(Math.round(pace / 100) * 100, goal.currency)) : tr("пополнений нет")}</span>
+          <span style={{ color: behind ? "var(--warning)" : undefined }}>{pace > 0 ? tr("сейчас {0} в мес", formatCompact(pace, goal.currency)) : tr("нет прироста")}</span>
         </div>
       )}
       <div className="mt-0.5 flex justify-between text-caption opacity-60">
         <span>{formatDate(start, { year: "auto" })}</span>
-        <span>{goal.deadline ? formatDate(goal.deadline, { year: "auto" }) : formatMoney(goal.target, { currency: goal.currency })}</span>
+        <span>{formatDate(end, { year: "auto" })}</span>
       </div>
     </div>
   );

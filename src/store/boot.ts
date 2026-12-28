@@ -1,3 +1,6 @@
+import { showcase } from "./showcase";
+import { createDemoData } from "./seed";
+import { paletteOf } from "../ui/palettes";
 import { nowISO } from "../lib/dates";
 import { migrateFromV1, V1_KEY } from "./migrate";
 import { backupPhotoIds } from "../lib/backupArchive";
@@ -14,7 +17,7 @@ export const PREFS_KEY = "kapital-prefs";
 type Prefs = Pick<Settings, "theme" | "numberFont" | "accent" | "textSize">;
 
 function writePrefs(s: Settings) {
-  const prefs: Prefs = { theme: s.theme, numberFont: s.numberFont, accent: s.accent, textSize: s.textSize };
+  const prefs: Prefs = { theme: paletteOf(s.palette).mode ?? s.theme, numberFont: s.numberFont, accent: s.accent, textSize: s.textSize };
   try {
     localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
   } catch {
@@ -34,6 +37,13 @@ export function startBoot() {
   started = true;
 
   const finish = () => {
+    if (showcase) {
+      const sample = createDemoData();
+      sample.settings = { ...sample.settings, autoBackup: false, autoRates: false, palette:"aurora", accent:"theme" };
+      useData.getState().replaceAll(sample);
+      useUI.setState({ booted:true, onboarding:false, locked:false });
+      return;
+    }
     let onboarding = false;
     if (!hadStoredData()) {
       let migrated = null;
@@ -70,6 +80,8 @@ export function startBoot() {
         const refs = backupPhotoIds(useData.getState());
         for (const { data } of backups) for (const id of backupPhotoIds(data)) refs.add(id);
         return prunePhotos(refs);
+      }).catch(() => {
+        // Unreadable backup references must never be treated as an empty list.
       });
     }, 4000);
   };

@@ -5,7 +5,7 @@ import { tr } from "../i18n/i18n";
  * dark/light switch; the others carry their own mode. Applied as CSS custom
  * properties on <html> and <body>, so every component follows.
  */
-export type PaletteId = "ardessa" | "mono" | "midnight" | "forest" | "plum" | "mocha" | "sakura" | "ocean" | "sand";
+export type PaletteId = "ardessa" | "mono" | "midnight" | "forest" | "plum" | "mocha" | "sakura" | "ocean" | "sand" | "aurora" | "eclipse" | "pearl";
 
 export interface Palette {
   id: PaletteId;
@@ -22,8 +22,15 @@ export interface Palette {
   seg?: string;
 }
 
+export const NEW_ACCENTS = {
+  mint: "#6fe6cd", iris: "#c199ff", copper: "#ab481f", glacier: "#87caff"
+};
+
 export const PALETTES: Palette[] = [
   { id: "ardessa", name: "Ardessa" },
+  { id: "aurora", name: tr("Аврора"), mode: "dark", accent: NEW_ACCENTS.mint, bg: "#021515", surface: "#0a2425", surface3: "#173937", tile: "#113332", sheet: "#092121", seg: "#1d4641" },
+  { id: "eclipse", name: tr("Затмение"), mode: "dark", accent: NEW_ACCENTS.iris, bg: "#100c1e", surface: "#1f162e", surface3: "#37234f", tile: "#302142", sheet: "#1c152c", seg: "#462f61" },
+  { id: "pearl", name: tr("Жемчуг"), mode: "light", accent: NEW_ACCENTS.copper, bg: "#faf0e7", surface: "#fff9f3", surface3: "#eadacc", tile: "#f6e8df", sheet: "#fffaf5", seg: "#ffffff" },
   { id: "mono", name: tr("Моно"), mode: "dark", accent: "#f4f2ef", bg: "#000000", surface: "#101010", surface3: "#1f1f1f", tile: "#1a1a1a", sheet: "#161616", seg: "#2a2a2a" },
   { id: "midnight", name: tr("Полночь"), mode: "dark", accent: "#5b8cff", bg: "#060a14", surface: "#0e1424", surface3: "#1b2338", tile: "#18213a", sheet: "#141c30", seg: "#26304a" },
   { id: "forest", name: tr("Лес"), mode: "dark", accent: "#e9b44c", bg: "#050b08", surface: "#0d1712", surface3: "#1a2a21", tile: "#16251d", sheet: "#122019", seg: "#22362b" },
@@ -45,7 +52,10 @@ function luminance(hex: string): number {
 
 /** Every accent token from one colour: lighter and darker steps, a soft tint, text on it. */
 export function accentVars(hex: string, mode: "dark" | "light"): Record<string, string> {
-  const light = luminance(hex) > 0.45;
+  const lum = luminance(hex);
+  const light = lum > .19;
+  // Custom colours can be near-black on dark surfaces or white on light ones.
+  const textWeight = mode === "dark" ? (lum < .18 ? 45 : 85) : (lum > .4 ? 42 : 75);
   return {
     "--accent": hex,
     "--accent-hi": `color-mix(in srgb, ${hex} 82%, white)`,
@@ -53,7 +63,7 @@ export function accentVars(hex: string, mode: "dark" | "light"): Record<string, 
     "--accent-press": `color-mix(in srgb, ${hex} 88%, black)`,
     "--accent-soft": `color-mix(in srgb, ${hex} ${mode === "dark" ? 16 : 11}%, transparent)`,
     // accent as text: lifted on dark, deepened on light so it stays readable
-    "--accent-ink": mode === "dark" ? `color-mix(in srgb, ${hex} 85%, white)` : `color-mix(in srgb, ${hex} 78%, black)`,
+    "--accent-ink": mode === "dark" ? `color-mix(in srgb, ${hex} ${textWeight}%, white)` : `color-mix(in srgb, ${hex} ${textWeight}%, black)`,
     "--accent-glow": `color-mix(in srgb, ${hex} 40%, transparent)`,
     "--accent-on": light ? "#0b0a09" : "#ffffff"
   };

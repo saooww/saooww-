@@ -1,17 +1,18 @@
-import { useMemo, useRef, useState } from "react";
+import { useState } from "react";
 import { cn } from "../../lib/cn";
 import { haptic } from "../../lib/haptics";
-import { amountToInput, CURRENCIES, parseAmount } from "../../lib/money";
-import { CARD_MATERIALS, materialFor, materialOf, walletKindInfo, WALLET_KINDS } from "../../store/catalog";
+import { amountToInput, CURRENCIES, parseBalance } from "../../lib/money";
+import { ARTWORK, type CardLook, materialFor, walletKindInfo, WALLET_KINDS } from "../../store/catalog";
 import { useBalances } from "../../store/hooks";
 import { useData } from "../../store/store";
-import type { CardPattern, CardStyle, ID, WalletKind } from "../../store/types";
+import type { ID, WalletKind } from "../../store/types";
 import { nav } from "../../store/ui";
 import { iconByName, NamedIcon } from "../../ui/icons";
-import { FormRow, Group, Segmented, Toggle, inputCls } from "../../ui/primitives";
+import { FormRow, Group, Toggle, inputCls } from "../../ui/primitives";
 import { Sheet, SheetAction, useSheet } from "../../ui/Sheet";
+import { BalanceSign } from "../../ui/BalanceSign";
 import { WalletCard } from "../../ui/WalletCard";
-import { Plus } from "../../ui/glyphs";
+import { EditFace } from "../../ui/cardFace";
 import { tr } from "../../i18n/i18n";
 
 /** Create or edit a wallet. Editing never rewrites history: a changed balance becomes a correction entry. */
@@ -24,23 +25,26 @@ export function WalletSheet({ editId }: { editId?: ID }) {
   const [name, setName] = useState(existing?.name ?? "");
   const [kind, setKind] = useState<WalletKind>(existing?.kind ?? "card");
   const [currency, setCurrency] = useState(existing?.currency ?? base);
-  const [style, setStyle] = useState<CardStyle>(existing ? materialOf(existing.style).id : CARD_MATERIALS[count % CARD_MATERIALS.length].id);
-  const [customColor, setCustomColor] = useState<string | undefined>(existing?.customColor);
-  const [pattern, setPattern] = useState<CardPattern>(existing?.pattern ?? "sail");
-  const colorInput = useRef<HTMLInputElement>(null);
+  const hidden = useData(s=>s.settings.hideAmounts);
+  const [look,setLook] = useState<CardLook>(()=>existing
+    ? { style:existing.style, customColor:existing.customColor, pattern:existing.pattern, design:existing.design }
+    : { style:"obsidian",design:{art:ARTWORK[count % ARTWORK.length].id} });
   const [ident, setIdent] = useState(existing?.ident ?? "");
-  const [balance, setBalance] = useState(existing ? amountToInput(balances[existing.id] ?? 0).replace(",", ".") : "");
+  const current = existing ? balances[existing.id] ?? 0 : 0;
+  const [balance, setBalance] = useState(() => (current < 0 ? "-" : "") + amountToInput(current));
   const [include, setInclude] = useState(existing?.includeInTotal ?? true);
   const hasTx = useData((s) => !!editId && s.transactions.some((t) => t.walletId === editId || t.toWalletId === editId));
 
-  const amount = parseAmount(balance);
-  const preview = useMemo(() => materialFor({ style, customColor, pattern }), [style, customColor, pattern]);
-  const valid = name.trim().length > 0;
+  const parsed = parseBalance(balance);
+  const amount = parsed ?? current;
+  const invalidBalance = parsed === null || !Number.isSafeInteger(amount - current) || (!!current && !balance.trim());
+  const preview = materialFor(look);
+  const valid = name.trim().length > 0 && !invalidBalance;
 
   const save = () => {
     if (!valid) return;
     const st = useData.getState();
-    const patch = { name: name.trim(), kind, style, customColor, pattern: pattern === "sail" ? undefined : pattern, ident: ident.trim() || undefined, includeInTotal: include };
+    const patch = { name: name.trim(), kind, ...look, ident: ident.trim() || undefined, includeInTotal: include };
     if (existing) {
       st.updateWallet(existing.id, { ...patch, currency: hasTx ? existing.currency : currency });
       if (amount !== (balances[existing.id] ?? 0)) st.setWalletBalance(existing.id, amount);
@@ -69,62 +73,13 @@ export function WalletSheet({ editId }: { editId?: ID }) {
             ident={ident || undefined}
             amount={amount}
             currency={currency}
-            material={preview}
+            material={preview} hidden={hidden}
             badge={currency !== base ? currency : undefined}
           />
         </div>
 
-        <div className="grid grid-cols-7 gap-3 px-5 py-1">
-          {CARD_MATERIALS.map((m) => (
-            <button
-              key={m.id}
-              type="button"
-              aria-label={m.name}
-              aria-pressed={style === m.id && !customColor}
-              onClick={() => {
-                haptic();
-                setStyle(m.id);
-                setCustomColor(undefined);
-              }}
-              className="aspect-square w-full rounded-full transition-[outline-color] duration-200"
-              style={{
-                background: m.background,
-                boxShadow: "inset 0 0 0 0.5px rgba(255,255,255,0.18), inset 0 1px 0 rgba(255,255,255,0.2)",
-                outline: `2px solid ${style === m.id && !customColor ? "var(--ink)" : "transparent"}`,
-                outlineOffset: 3
-              }}
-            />
-          ))}
-          {/* any colour at all */}
-          <button
-            type="button"
-            aria-label={tr("Свой цвет")}
-            aria-pressed={!!customColor}
-            onClick={() => colorInput.current?.click()}
-            className="relative grid aspect-square w-full place-items-center rounded-full transition-[outline-color] duration-200"
-            style={{
-              background: customColor ?? "conic-gradient(#fa0717, #f0b14e, #3cc896, #5b8cff, #e879b9, #fa0717)",
-              outline: `2px solid ${customColor ? "var(--ink)" : "transparent"}`,
-              outlineOffset: 3
-            }}
-          >
-            <Plus size={16} className="text-white mix-blend-difference" />
-          </button>
-          <input ref={colorInput} type="color" aria-label={tr("Выбрать цвет карты")} value={customColor ?? "#3a6ea5"} onChange={(e) => setCustomColor(e.target.value)} className="pointer-events-none absolute h-0 w-0 opacity-0" />
-        </div>
-
-        <div className="px-4">
-          <Segmented
-            size="sm"
-            value={pattern}
-            onChange={(v) => setPattern(v)}
-            options={[
-              { value: "sail", label: tr("Парус") },
-              { value: "waves", label: tr("Волны") },
-              { value: "dots", label: tr("Точки") },
-              { value: "none", label: tr("Без узора") }
-            ]}
-          />
+        <div className="-my-3 flex justify-center">
+          <EditFace onEdit={()=>nav.sheet("cardStudio", { draft:{...look,name,kind,ident,amount,currency}, onApply:setLook })}/>
         </div>
 
         <Group>
@@ -132,8 +87,12 @@ export function WalletSheet({ editId }: { editId?: ID }) {
             <input value={name} onChange={(e) => setName(e.target.value)} placeholder={tr("Например, Карта")} maxLength={32} className={cn(inputCls, "text-right")} />
           </FormRow>
           <FormRow label={existing ? tr("Текущий баланс") : tr("Начальный баланс")}>
-            <input inputMode="decimal" value={balance} onChange={(e) => setBalance(e.target.value.replace(/[^\d.,-]/g, ""))} placeholder="0" className={cn(inputCls, "text-right tnum")} />
+            <div className="flex min-w-0 items-center">
+              <BalanceSign value={balance} onChange={setBalance} label={existing ? tr("Текущий баланс") : tr("Начальный баланс")} />
+              <input aria-label={existing ? tr("Текущий баланс") : tr("Начальный баланс")} aria-invalid={invalidBalance} inputMode="decimal" value={balance} onChange={(e) => setBalance(e.target.value)} placeholder="0" className={cn(inputCls, "text-right tnum")} />
+            </div>
           </FormRow>
+          {invalidBalance && <p role="alert" className="px-4 pb-2 text-footnote text-negative">{tr("Проверьте баланс. Пример: −1 500,50")}</p>}
           <FormRow label={tr("Последние цифры")}>
             <input inputMode="numeric" value={ident} onChange={(e) => setIdent(e.target.value.slice(0, 6))} placeholder={tr("Необязательно")} className={cn(inputCls, "text-right tnum")} />
           </FormRow>

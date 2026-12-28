@@ -10,7 +10,9 @@ import "../../styles/nightfall-personal.css";
 import { Money } from "../../ui/Money";
 import { addDays, formatDate, capitalize, WEEKDAYS_LONG, weekdayIndex } from "../../lib/dates";
 import { freeCash, capitalForecast } from "../../lib/analytics";
-import { answerSave, answerTop, answerUpcoming, answerWhy, intentOf, type Answer, type Intent } from "../../lib/assistant";
+import { answerDaily, answerLastWeek, answerSave, answerTop, answerUpcoming, answerWhy, intentOf, type Answer, type Intent } from "../../lib/assistant";
+import { missingDailyRates, safeToSpend } from "../../lib/safeToSpend";
+import { usePrivateText } from "../../ui/privateText";
 import { goalInfo, goalSaved, toBase } from "../../lib/finance";
 import { haptic } from "../../lib/haptics";
 import { useAppData, useBalances, useCategoryMap, useEnvelopes, useLedger, useToday } from "../../store/hooks";
@@ -37,6 +39,7 @@ interface Turn {
  */
 export function AssistantScreen({ ask }: { ask?: number }) {
   const motionOK = useOpticalMotion();
+  const privateText = usePrivateText();
   const data = useAppData();
   const { entries, skipped } = useLedger();
   const balances = useBalances();
@@ -59,7 +62,13 @@ export function AssistantScreen({ ask }: { ask?: number }) {
     return g ? { id: g.id, name: g.name } : null;
   }, [data.goals, env, balances, today, base]);
 
-  const answer = (intent: Intent): Answer => {
+  const answer = (intent: Intent, question: string): Answer | null => {
+    if (intent === "daily") {
+      const missing = missingDailyRates(data, today);
+      if (missing.length) return {intent,text:tr("Для расчёта нужен курс {0}",missing.join(", ")),rows:[],how:tr("Курсы валют"),needsRates:true};
+      return answerDaily(safeToSpend(data, balances, entries, today), base);
+    }
+    if (intent === "lastWeek") return answerLastWeek(question, entries, categories, today, base);
     if (intent === "top") return answerTop(entries, categories, today, base);
     if (intent === "why") return answerWhy(entries, categories, today, base);
     if (intent === "save") return answerSave(freeCash(data, balances, entries, today), goal, base);
@@ -79,7 +88,8 @@ export function AssistantScreen({ ask }: { ask?: number }) {
 
   const askQ = (question: string, intent: Intent | null) => {
     haptic();
-    setTurns((t) => [...t, { id: ++seq.current, question, answer: intent ? answer(intent) : null }]);
+    const turn = { id: ++seq.current, question, answer: intent ? answer(intent, question) : null };
+    setTurns((t) => [...t, turn]);
   };
 
   // opened from a chip on the home screen: that question first
@@ -109,7 +119,7 @@ export function AssistantScreen({ ask }: { ask?: number }) {
         </button>
         {!!upcoming.length && <section className="mx-4 mb-5 border-b border-line">
           <h2 className="mb-1 mt-3 px-1 text-headline font-semibold">{tr("Ближайшие платежи")}</h2>
-          {upcoming.map(event=><EventRow key={event.key} e={event}/>)}
+          {upcoming.map(event => <EventRow key={event.key} e={{ ...event, title: privateText(event.title) }} />)}
         </section>}
         <div className="mx-5 mb-4 text-footnote text-ink-2">{tr("Ответы — только из ваших записей на этом устройстве, с расчётом. Без догадок.")}</div>
       </>}
@@ -129,7 +139,7 @@ export function AssistantScreen({ ask }: { ask?: number }) {
         {turns.map((t) => (
           <div key={t.id} className="flex flex-col gap-2">
             <motion.div initial={motionOK ? { opacity: 0, y: 6 } : false} animate={{ opacity: 1, y: 0 }} className="aux-question fill-accent ml-auto max-w-[85%] rounded-[18px] rounded-br-[5px] px-3.5 py-2.5 text-callout text-[var(--accent-on)]">
-              {t.question}
+              {privateText(t.question)}
             </motion.div>
             <motion.div initial={motionOK ? { opacity: 0, y: 8 } : false} animate={{ opacity: 1, y: 0 }} transition={{ delay: motionOK ? 0.12 : 0 }}>
               {t.answer ? data.settings.hideAmounts ? <p className="text-subhead text-ink-2">{tr("Суммы скрыты")}</p> : <AnswerCard a={t.answer} /> : <NotUnderstood onPick={(i) => askQ(QUESTIONS[i], ORDER[i])} />}
@@ -187,6 +197,11 @@ function AnswerCard({ a }: { a: Answer }) {
             </div>
           ))}
         </div>
+      )}
+      {a.intent === "daily" && (
+        <Button size="sm" className="mt-3" onClick={() => a.needsRates ? nav.push("currencies") : a.rows.length ? nav.sheet("day") : nav.tab("wallets")}>
+          {a.needsRates ? tr("Курсы валют") : a.rows.length ? tr("Ваш день") : tr("Счета")}
+        </Button>
       )}
       {a.action && (
         <Button size="sm" className="mt-3" onClick={() => nav.sheet("goalMoney", { goalId: a.action!.goalId, direction: "deposit", amount: a.action!.amount })}>

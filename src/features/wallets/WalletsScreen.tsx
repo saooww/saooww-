@@ -1,8 +1,8 @@
 import { MoneyTitle } from "../../nav/NightTitle";
 import { usePhone } from "../home/nightfall/City";
-import { LogoMark } from "../../ui/Brand";
+import { CardThumb, EditFace } from "../../ui/cardFace";
 import { FinanceKicker } from "../../ui/FinanceOptics";
-import { useMemo, useState, type CSSProperties } from "react";
+import { useMemo, useState, useRef, useLayoutEffect } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Archive, ChevronDown, LifeBuoy, Plus, WalletCards } from "../../ui/glyphs";
 import { cn } from "../../lib/cn";
@@ -29,6 +29,14 @@ import { CARD_RATIO, WalletCard } from "../../ui/WalletCard";
 import { OpticalGlyph } from "../../ui/OpticalGlyph";
 import { tr } from "../../i18n/i18n";
 
+const SHORTCUTS = [
+  { route: "budgets", icon: "analytics", label: tr("Бюджеты") },
+  { route: "plans", icon: "forecast", label: tr("Планы") },
+  { route: "goals", icon: "target", label: tr("Цели") },
+  { route: "debts", icon: "debt", label: tr("Долги") },
+  { route: "subscriptions", icon: "recurring", label: tr("Подписки") },
+] as const;
+
 export function WalletsScreen() {
   const mobile = usePhone();
   const wallets = useData((s) => s.wallets);
@@ -47,6 +55,15 @@ export function WalletsScreen() {
         <CardPager wallets={live} base={base} hidden={hidden} />
       )}
 
+      <nav aria-label={tr("Финансы")} className="mx-4 mt-3 flex flex-wrap gap-1 rounded-[16px] border border-line p-1">
+        {SHORTCUTS.map(({ route, icon, label }) => (
+          <button key={route} type="button" onClick={() => { haptic(); nav.push(route); }}
+            className="flex min-h-11 min-w-11 grow items-center justify-center gap-1.5 rounded-xl px-1 text-footnote font-medium hover:bg-surface-press active:bg-surface-press max-[359px]:basis-[29%]">
+            <span className="hidden text-accent-ink sm:block"><OpticalGlyph name={icon} size={18} /></span>
+            {label}
+          </button>
+        ))}
+      </nav>
       {mobile && <Overview />}
       {mobile && <MoneyTitle />}
       <TotalBlock />
@@ -127,6 +144,13 @@ function CardPager({ wallets, base, hidden }: { wallets: Wallet[]; base: string;
     if (next !== at) { haptic(); setTouched(true); }
     useUI.getState().setHomeCardIndex(wallets.length > 1 ? next+1 : 0);
   };
+  const track = useRef<HTMLDivElement>(null);
+  useLayoutEffect(()=>{
+    const rail = track.current;
+    const target = rail?.children[at] as HTMLElement | undefined;
+    if (!rail || !target || rail.scrollWidth <= rail.clientWidth) return;
+    rail.scrollTo({left:target.offsetLeft + (target.offsetWidth - rail.clientWidth)/2,behavior:animations && touched ? "smooth" : "auto"});
+  },[at,animations,touched,wallets.length]);
   const behind = mobile ? [] : wallets.slice(at + 1, at + 3);
 
   return (
@@ -191,13 +215,14 @@ function CardPager({ wallets, base, hidden }: { wallets: Wallet[]; base: string;
       </div>
 
       {wallets.length > 1 && (
-        <div className="fin-wallet-pagination mt-1" role="group" aria-label={tr("Все счета")}>
+        <div ref={track} className="fin-wallet-pagination mt-3" role="group" aria-label={tr("Все счета")}>
           {wallets.map((x, k) => (
-            <button type="button" key={x.id} aria-label={tr("Счёт") + ": " + x.name} aria-pressed={k === at} onClick={() => go(k)}><span aria-hidden="true" /></button>
+            <button type="button" key={x.id} aria-label={tr("Счёт") + ": " + x.name} aria-pressed={k === at} onClick={() => go(k)}><CardThumb look={x}/></button>
           ))}
         </div>
       )}
 
+      <div className="flex justify-center"><EditFace id={w.id} /></div>
       <div className="fin-mini-actions mx-4 mt-2">
         {[
           { label: tr("Пополнить"), icon: "income" as const, tone: "fin-tone-income", run: () => nav.sheet("composer", { kind: "income", walletId: w.id }) },
@@ -229,6 +254,7 @@ function CardPager({ wallets, base, hidden }: { wallets: Wallet[]; base: string;
 
 /** Every account in one short list, then what sits in goals and debts. */
 function Overview() {
+  const hidden = useData(s=>s.settings.hideAmounts);
   const nw = useNetWorth();
   const wallets = useData((s) => s.wallets);
   const base = useData((s) => s.settings.baseCurrency);
@@ -244,14 +270,10 @@ function Overview() {
           <Row
             key={w.id}
             leading={
-              <span className="nf-wallet-thumb flex h-[27px] w-[42px] shrink-0 items-center justify-end rounded-[6px] pr-1.5"
-                data-material={materialFor(w).id} data-pattern={materialFor(w).pattern ?? "sail"}
-                style={{ "--thumb-material": materialFor(w).background } as CSSProperties}>
-                <LogoMark size={15} color={materialFor(w).ink} />
-              </span>
+              <CardThumb look={w} />
             }
             title={w.name}
-            subtitle={!w.includeInTotal ? tr("Вне общего баланса") : w.ident ? `•••• ${w.ident}` : undefined}
+            subtitle={!w.includeInTotal ? tr("Вне общего баланса") : !hidden && w.ident ? `•••• ${w.ident}` : undefined}
             value={<Money value={balances[w.id] ?? 0} currency={w.currency} privacy className="font-semibold text-ink" />}
             onClick={() => nav.push("wallet", { id: w.id })}
           />

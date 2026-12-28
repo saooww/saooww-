@@ -1,3 +1,4 @@
+import { usePrivateText } from "../../ui/privateText";
 import "../../styles/optics-aux.css";
 import { OpticalGlyph } from "../../ui/OpticalGlyph";
 import "../../styles/nightfall-personal.css";
@@ -30,6 +31,7 @@ interface Hit {
 
 /** One search box for everything: operations, wallets, goals, debts, notes, tasks, plans, subscriptions, categories. */
 export function SearchSheet() {
+  const display = usePrivateText();
   const { close } = useSheet();
   const [q, setQ] = useState("");
   const input = useRef<HTMLInputElement>(null);
@@ -67,7 +69,7 @@ export function SearchSheet() {
       { title: tr("Долги"), hits: s.debts.filter((d) => has(d.counterparty, d.note)).map((d) => ({ key: d.id, icon: HandCoins, title: d.counterparty, sub: d.direction === "owed_to_me" ? tr("Вам должны") : tr("Вы должны"), open: go(() => nav.push("debt", { id: d.id }, "more")) })) },
       { title: tr("Дела"), hits: s.tasks.filter((t) => has(t.title, t.note, ...(t.subtasks ?? []).map((x) => x.title))).sort((a, b) => Number(a.done) - Number(b.done)).map((t) => ({ key: t.id, icon: ListTodo, title: t.title, sub: t.done ? tr("Сделано") : t.due ? formatDate(t.due) : s.projects.find((p) => p.id === t.projectId)?.name ?? tr("Входящие"), open: go(() => nav.sheet("task", { editId: t.id })) })) },
       { title: tr("Списки"), hits: s.projects.filter((p) => has(p.name, p.note)).map((p) => ({ key: p.id, iconName: p.icon, title: p.name, sub: p.archived ? tr("В архиве") : pluralN(s.tasks.filter((t) => t.projectId === p.id && !t.done).length, ["дело", "дела", "дел"]), open: go(() => nav.push("project", { id: p.id }, "planner")) })) },
-      { title: tr("Заметки"), hits: s.notes.filter((n) => has(n.title, n.body, ...n.tags, ...(n.checklist ?? []).map((c) => c.title))).map((n) => ({ key: n.id, icon: n.journal ? BookOpen : NotebookPen, title: n.title || tr("Без названия"), sub: n.body.slice(0, 60) || (n.journal ? tr("Дневник") : undefined), open: go(() => nav.push("note", { id: n.id }, "planner")) })) },
+      { title: tr("Заметки"), hits: s.notes.filter((n) => has(n.title, n.body, ...n.tags, ...(n.checklist ?? []).map((c) => c.title))).map((n) => ({ key: n.id, icon: n.journal ? BookOpen : NotebookPen, title: n.title || tr("Без названия"), sub: display(n.body).slice(0, 60) || (n.journal ? tr("Дневник") : undefined), open: go(() => nav.push("note", { id: n.id }, "planner")) })) },
       { title: tr("Планы"), hits: s.plans.filter((p) => has(p.title, p.note)).map((p) => ({ key: p.id, icon: CalendarCheck, title: p.title, sub: formatDate(p.date), open: go(() => nav.sheet("planActions", { id: p.id })) })) },
       { title: tr("Подписки и платежи"), hits: s.recurring.filter((r) => has(r.title)).map((r) => ({ key: r.id, icon: Repeat, title: r.title, sub: tr("следующий — {0}", formatDate(r.nextDate)), open: go(() => nav.sheet("recurring", { editId: r.id })) })) },
       {
@@ -87,7 +89,7 @@ export function SearchSheet() {
       }
     ].filter((g) => g.hits.length && (scope===0 || (scope===2 && [tr("Дела"),tr("Списки")].includes(g.title)) || (scope===3 && g.title===tr("Заметки"))));
     return { tx, groups, budget, amount, total: tx.length + groups.reduce((n, g) => n + g.hits.length, 0) };
-  }, [query, s, close, scope, today, entries, skipped]);
+  }, [query, s, close, scope, today, entries, skipped, display]);
 
   return (
     <Sheet tall className="aux-search personal-search" title={tr("Поиск")}
@@ -127,8 +129,8 @@ export function SearchSheet() {
                   <button key={h.key} type="button" onClick={h.open} className="flex min-h-[52px] w-full items-center gap-3 px-4 py-2 text-left active:bg-surface-press">
                     <IconChip icon={h.icon} name={h.iconName} size={32} />
                     <div className="min-w-0 flex-1">
-                      <div className="truncate text-body">{h.title}</div>
-                      {h.sub && <div className="truncate text-footnote text-ink-2">{h.sub}</div>}
+                      <div className="truncate text-body">{display(h.title)}</div>
+                      {h.sub && <div className="truncate text-footnote text-ink-2">{display(h.sub)}</div>}
                     </div>
                   </button>
                 ))}

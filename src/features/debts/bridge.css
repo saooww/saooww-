@@ -1,0 +1,48 @@
+.loan-bridge {
+  border-radius: 25px;
+  overflow: hidden;
+  color: #fff;
+  background: linear-gradient(105deg,rgba(8,10,16,.91),rgba(8,10,16,.46) 52%,transparent 90%),
+    linear-gradient(0deg,#0b0d13e6,transparent 65%),
+    var(--scene-debt, radial-gradient(ellipse at 88% 20%,#855332,#181720 65%)) center right / cover no-repeat, #13141b;
+  box-shadow: inset 0 0 0 1px #ffffff20,var(--shadow-panel);
+}
+.loan-bridge .loan-soft {color: #ece9e6}
+.loan-bridge .loan-gold {color: #ffce9c}
+.loan-half {
+  min-width: 0;
+  display: grid;
+  padding: 11px 12px;
+  border-radius: 17px;
+  gap: 4px;
+  background: #17191ec7;
+  box-shadow: inset 0 0 0 1px #ffffff28;
+  text-align: left;
+  align-content: start;
+  backdrop-filter: blur(12px);
+}
+.loan-half[aria-pressed=true] {box-shadow: inset 0 0 0 1.5px #ffcb96}
+.loan-half .num-display {font-size:clamp(17px,5.1vw,24px);line-height:1.16}
+.loan-screen :is(.num,.num-display),.loan-wide {white-space:normal!important;overflow-wrap:anywhere}
+.loan-screen .loan-side {max-width:46%}
+.loan-screen .loan-act {min-height:40px;height:auto;white-space:normal;line-height:1.22;text-align:center;padding:10px}
+.loan-screen .loan-act svg {flex-shrink:0}
+.loan-screen .loan-alarm {border-left:2px solid var(--negative)}
+.loan-balance-input {
+  width:100%;
+  min-width:0;
+  font-variant-numeric:tabular-nums;
+  text-align:left;
+  font-size:clamp(28px,8vw,40px);
+  font-weight:550;
+  letter-spacing:-.04em;
+  color:var(--ink);
+  outline:none;
+  background:none;
+}
+.loan-balance-input:focus-visible {box-shadow:0 1px 0 var(--accent-ink)}
+.loan-form select {min-width:0;max-width:100%;text-overflow:ellipsis}
+.loan-form label > span:first-child {max-width:55%}
+.loan-form input[type="date"] {min-width:0;max-width:100%;width:100%;-webkit-appearance:none}
+.loan-form .loan-action {border-radius:16px;background:var(--surface-2);color:var(--ink-2)}
+.loan-form .loan-action[aria-pressed=true] {background:var(--ink);color:var(--ink-inverse)}

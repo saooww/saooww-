@@ -26,7 +26,7 @@ test("приватность: карта дня не раскрывает нор
   const forecast = page.getByRole("button", { name: "Прогноз на конец месяца" });
   await expect(forecast).toBeVisible();
   await expect(forecast.locator(".horizon-value")).not.toContainText(/\d/);
-  await expect(forecast.locator("polyline")).toHaveCount(0);
+  await expect(forecast.locator("svg.nf-chart")).toHaveCount(0);
   await page.getByRole("button", { name: "Показать баланс" }).click();
   await expect(card).toHaveAttribute("aria-label", original!);
 });
@@ -233,6 +233,8 @@ test("дело одной строкой: дата, время и список �
 });
 
 test("главное дня: отметка двигает прогресс на главной", async ({ page }) => {
+  // The recurring demo task is also due on the 27th.
+  await page.clock.setFixedTime(new Date("2026-11-11T14:00:00+03:00"));
   await startDemo(page);
   await expect(page.getByText("Сделано 1 из 5")).toBeVisible();
   await openPlanner(page);

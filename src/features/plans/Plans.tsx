@@ -1,12 +1,12 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { CalendarCheck, CalendarDays, Check, ChevronLeft, ChevronRight, ListTodo, Plus, Repeat, Target, HandCoins, Trash2, Pencil, SkipForward, Undo2 } from "../../ui/glyphs";
 import { cn } from "../../lib/cn";
-import { capitalForecast, freeCash } from "../../lib/analytics";
+import { capitalForecast } from "../../lib/analytics";
 import { addDays, addMonths, capitalize, diffDays, endOfMonth, formatDate, formatDayHeading, formatRelative, monthTitle, parseDay, startOfMonth, startOfWeek, todayKey, type DayKey } from "../../lib/dates";
 import { activeWallets, debtInfo } from "../../lib/finance";
 import { haptic } from "../../lib/haptics";
-import { amountToInput, currencySymbol, formatMoney, parseAmount } from "../../lib/money";
+import { amountToInput, currencySymbol, formatMoney, parseBalance } from "../../lib/money";
 import { occurrencesInRange } from "../../lib/recurrence";
 import { useAppData, useBalances, useLedger, useToday } from "../../store/hooks";
 import { useData } from "../../store/store";
@@ -15,6 +15,7 @@ import { nav } from "../../store/ui";
 import { undoable } from "../../store/undo";
 import { Screen } from "../../nav/Screen";
 import { Money } from "../../ui/Money";
+import { usePrivateText } from "../../ui/privateText";
 import { Button, FormRow, Group, IconButton, IconChip, Row, Segmented, Toggle, inputCls } from "../../ui/primitives";
 import { uid } from "../../lib/id";
 import { DateField } from "../../ui/DateField";
@@ -22,7 +23,9 @@ import { askRemovePlan } from "./removePlan";
 import { X } from "../../ui/glyphs";
 import { Sheet, SheetAction, useSheet } from "../../ui/Sheet";
 import "../../styles/nightfall-money.css";
-import { planLeft, planSchedule } from "../../lib/plans";
+import "../home/income.css";
+import { incomeDraft, incomeExamples, isIncomeDate, shareIncome } from "../../lib/incomeDraft";
+import { planLeft, planReceived, planSchedule } from "../../lib/plans";
 import { tr } from "../../i18n/i18n";
 
 type EventKind = "plan" | "recurring" | "debt" | "task" | "goal";
@@ -65,7 +68,7 @@ export function useEvents(from: DayKey, to: DayKey): CalEvent[] {
           direction: p.kind === "income" ? "in" : "out",
           done: p.status === "done",
           overdue: p.status === "planned" && piece.date < today,
-          onOpen: () => nav.sheet("planActions", { id: p.id })
+          onOpen: () => nav.sheet("planActions", { id: p.id, slotId: piece.key })
         });
       }
     }
@@ -91,6 +94,7 @@ export function useEvents(from: DayKey, to: DayKey): CalEvent[] {
 }
 
 export function PlansScreen({calendarFirst = false}:{calendarFirst?:boolean}) {
+  const display = usePrivateText();
   const today = useToday();
   const data = useAppData();
   const balances = useBalances();
@@ -107,13 +111,21 @@ export function PlansScreen({calendarFirst = false}:{calendarFirst?:boolean}) {
     return m;
   }, [events]);
 
-  const cash = useMemo(() => freeCash(data, balances, entries, today), [data, balances, entries, today]);
+  const [delayed,setDelayed] = useState(false);
   const [includeDaily, setIncludeDaily] = useState(true);
   const [calendar,setCalendar] = useState(calendarFirst);
   const [eventType, setEventType] = useState("all");
   const forecast = useMemo(() => capitalForecast(data,balances,entries,today), [data,balances,entries,today]);
-  const afterPlans = cash.available + cash.income - cash.obligations + (cash.transferNet ?? 0);
-  const cutoff = useMemo(() => new Map(forecast.cashPath.map(p => [p.day, p.value + (includeDaily ? 0 : diffDays(p.day,today) * forecast.dailyRate)])),[forecast,includeDaily,today]);
+  const path = delayed ? forecast.withoutIncome : forecast.cashPath;
+  const missing = forecast.cashMissingRates;
+  const cash = {
+    available: forecast.cashNow, until: forecast.until, obligations: forecast.cashObligations,
+    income: delayed ? 0 : forecast.cashIncome,
+    transferNet: delayed ? forecast.transfers.reduce((n,t)=>n+Math.min(t.cash,0),0) : forecast.cashTransferNet,
+    free: path[path.length-1].value, everyday: forecast.everyday
+  };
+  const afterPlans = cash.free + cash.everyday;
+  const cutoff = useMemo(() => new Map(path.map(p => [p.day, p.value + (includeDaily ? 0 : diffDays(p.day,today) * forecast.dailyRate)])),[path,forecast.dailyRate,includeDaily,today]);
   const types = [{value:"all", label:tr("Все события")},{value:"in", label:tr("Поступления")},{value:"out",label:tr("Платежи")},{value:"recurring",label:tr("Регулярные")},{value:"debt",label:tr("Долги")}];
   const timeline = events.filter(e => !e.done && e.date >= today && e.date <= cash.until && (eventType === "all" || eventType === e.kind || eventType === e.direction));
 
@@ -135,6 +147,9 @@ export function PlansScreen({calendarFirst = false}:{calendarFirst?:boolean}) {
   return (
     <Screen title={tr("Планы")} className="optics-view fin-view" large actions={<IconButton icon={Plus} label={tr("Запланировать")} onClick={() => nav.sheet("plan", { date: selected >= today ? selected : today })} />}>
       <section className="flow-summary">
+        {missing.length ? <button type="button" className="min-h-11 text-left text-warning" onClick={()=>nav.push("currencies")}>
+          {tr("Для расчёта нужен курс {0}",missing.join(", "))} ›
+        </button> : <>
         <button type="button" className="nf-studio flow-main" onClick={() => nav.sheet("forecast")}>
           <div className="flow-caption">{includeDaily ? tr("Для трат к {0}", formatDate(cash.until,{long:true})) : tr("Только планы к {0}", formatDate(cash.until,{long:true}))}</div>
           <div className="flex items-center justify-between gap-2">
@@ -142,6 +157,11 @@ export function PlansScreen({calendarFirst = false}:{calendarFirst?:boolean}) {
             <ChevronRight className="shrink-0 text-ink-2" size={17} />
           </div>
         </button>
+        <div className="flex min-h-11 items-center justify-between gap-3 text-subhead font-medium">
+          <span>{tr("Если доход задержится")}</span>
+          <Toggle label={tr("Если доход задержится")} checked={delayed} onChange={setDelayed}/>
+        </div>
+        {delayed && <p className="text-footnote text-ink-2">{tr("Без поступлений не учитываем и входящие переводы.")}</p>}
         <details className="text-subhead text-ink-2">
           <summary className="cursor-pointer py-2">{tr("Из чего складывается")}</summary>
           <div className="nf-scenario">
@@ -158,8 +178,9 @@ export function PlansScreen({calendarFirst = false}:{calendarFirst?:boolean}) {
               <Line label={tr("Обычные траты до конца месяца")} value={-cash.everyday} currency={base} />
             </>}
           </div>
-          <p className="mt-3 text-caption text-ink-3">{includeDaily ? tr("Без накоплений и инвестиций. Обычные траты рассчитаны по последним 60 дням, с 10-го числа учитывается и темп текущего месяца.") : tr("Без повседневных трат, накопительных и инвестиционных счетов. Доходы учтены, если придут в срок.")}</p>
+          <p className="mt-3 text-caption text-ink-3">{includeDaily ? tr("Без накоплений и инвестиций. Обычные траты рассчитаны по последним 60 дням, с 10-го числа учитывается и темп текущего месяца.") : tr("Без повседневных трат, накопительных и инвестиционных счетов.")}</p>
         </details>
+        </>}
         <div className="flow-event-tabs">
           <button type="button" aria-pressed={!calendar} onClick={() => setCalendar(false)}>{tr("Лента")}</button>
           <button type="button" aria-pressed={calendar} onClick={() => setCalendar(true)}>{tr("Календарь")}</button>
@@ -182,13 +203,14 @@ export function PlansScreen({calendarFirst = false}:{calendarFirst?:boolean}) {
         {timeline.map((e,i) => {
           const transfer = !e.direction && e.kind === "recurring";
           const flow = transfer ? forecast.transfers.find(t => e.key === `r-${t.recurringId}-${t.date}`)?.cash ?? 0 : 0;
-          const closing = cutoff.get(e.date);
+          const closing = missing.length ? undefined : cutoff.get(e.date);
+          const skipped = delayed && (e.direction === "in" || flow>0);
           return <button type="button" key={e.key} className="flow-event" onClick={e.onOpen}>
             <span className="text-footnote text-ink-2">{e.date !== timeline[i-1]?.date ? Number(e.date.slice(-2)) : ""}</span>
             <i aria-hidden className={e.direction === "in" ? "text-positive" : transfer ? "flow-blue" : "text-ink-2"} />
-            <span className="min-w-0 text-subhead font-medium [overflow-wrap:anywhere]">{e.title}</span>
+            <span className="min-w-0 text-subhead font-medium [overflow-wrap:anywhere]">{display(e.title)}</span>
             <span className="text-right">
-              {e.amount != null && <Money value={e.direction === "out" || flow < 0 ? -e.amount : e.amount} currency={e.currency} className={cn("text-subhead font-semibold",transfer && "flow-blue")} sign={e.direction || flow ? "always" : "auto"} tone={e.direction === "in" ? "positive" : "inherit"} />}
+              {e.amount != null && <Money value={e.direction === "out" || flow < 0 ? -e.amount : e.amount} currency={e.currency} className={cn("text-subhead font-semibold",transfer && "flow-blue",skipped && "line-through opacity-70")} sign={e.direction || flow ? "always" : "auto"} tone={e.direction === "in" ? "positive" : "inherit"} />}
               {closing != null && timeline[i+1]?.date !== e.date && <span className="block text-caption text-ink-2">{tr("Остаток")} <Money value={closing} currency={base} /></span>}
             </span>
           </button>;
@@ -283,7 +305,7 @@ export function PlansScreen({calendarFirst = false}:{calendarFirst?:boolean}) {
       {upcoming.length > 0 && (
         <section className="mt-6">
           <h2 className="section-label px-5 pb-2.5">{calendar ? tr("Ближайшие 30 дней") : tr("В следующем месяце")}</h2>
-          <Group footer={!calendar || data.settings.hideAmounts ? undefined : tr("До конца месяца на расходных счетах ожидается поступлений {0}, списаний {1}.", formatShort(cash.income, base), formatShort(cash.obligations, base))}>
+          <Group footer={!calendar || data.settings.hideAmounts || missing.length || delayed ? undefined : tr("До конца месяца на расходных счетах ожидается поступлений {0}, списаний {1}.", formatShort(cash.income, base), formatShort(cash.obligations, base))}>
             {upcoming.map((e) => (
               <EventRow key={e.key} e={e} />
             ))}
@@ -308,12 +330,13 @@ function Line({ label, value, currency, sign }: { label: string; value: number; 
 }
 
 export function EventRow({ e, hideDate }: { e: CalEvent; hideDate?: boolean }) {
+  const display = usePrivateText();
   const Icon = EVENT_ICON[e.kind];
   const label = { plan: tr("План"), recurring: tr("Регулярно"), debt: tr("Долг"), task: tr("Дело"), goal: tr("Цель") }[e.kind];
   return (
     <Row
       leading={<IconChip icon={e.done ? Check : Icon} size={34} tone={e.overdue ? "warning" : e.done ? "positive" : undefined} />}
-      title={<span className={e.done ? "text-ink-2 line-through decoration-ink-3" : undefined}>{e.title}</span>}
+      title={<span className={e.done ? "text-ink-2 line-through decoration-ink-3" : undefined}>{display(e.title)}</span>}
       subtitle={`${label}${hideDate ? "" : ` · ${capitalize(e.date === todayKey() ? tr("сегодня") : formatRelative(e.date))}`}${e.overdue ? tr(" · просрочено") : ""}`}
       value={e.amount !== undefined ? <Money value={e.direction === "out" ? -e.amount : e.amount} currency={e.currency} sign={e.direction ? "always" : "never"} tone={e.direction === "in" ? "positive" : "default"} /> : undefined}
       onClick={e.onOpen}
@@ -325,7 +348,13 @@ export function EventRow({ e, hideDate }: { e: CalEvent; hideDate?: boolean }) {
 /*  Plan sheets                                                         */
 /* ------------------------------------------------------------------ */
 
-export function PlanSheet({ editId, date: d0, kind: k0 }: { editId?: ID; date?: DayKey; kind?: Plan["kind"] }) {
+interface NoteDraft { noteId: ID; walletId: ID; amount: number; title: string }
+
+export function PlanSheet({ editId, date: d0, kind: k0, fromNote, draft }: {
+  editId?: ID; date?: DayKey; kind?: Plan["kind"]; fromNote?: NoteDraft;
+  draft?: Omit<NoteDraft,"noteId"> & { categoryId?: ID }
+}) {
+  const display = usePrivateText();
   const { close } = useSheet();
   const existing = useData((s) => (editId ? s.plans.find((p) => p.id === editId) : undefined));
   const wallets = useData((s) => s.wallets);
@@ -333,12 +362,19 @@ export function PlanSheet({ editId, date: d0, kind: k0 }: { editId?: ID; date?: 
   const defaultWalletId = useData((s) => s.settings.defaultWalletId);
   const base = useData((s) => s.settings.baseCurrency);
   const live = activeWallets(wallets);
+  const plans = useData(s => s.plans);
+  const transactions = useData(s => s.transactions);
+  const hidden = useData(s => s.settings.hideAmounts);
+  const [revealed, setRevealed] = useState(false);
+  const saving = useRef(false);
+  const initialPlan = useRef(existing);
+  const examples = useMemo(() => incomeExamples(plans, wallets), [plans, wallets]);
   const [kind, setKind] = useState<Plan["kind"]>(existing?.kind ?? k0 ?? "expense");
-  const [title, setTitle] = useState(existing?.title ?? "");
-  const [amount, setAmount] = useState(existing ? amountToInput(existing.amount).replace(",", ".") : "");
+  const [title, setTitle] = useState(existing?.title ?? fromNote?.title ?? draft?.title ?? "");
+  const [amount, setAmount] = useState(amountToInput(existing?.amount ?? fromNote?.amount ?? draft?.amount ?? 0).replace(",", "."));
   const [date, setDate] = useState(existing?.date ?? d0 ?? addDays(todayKey(), 7));
-  const [walletId, setWalletId] = useState(existing?.walletId ?? defaultWalletId ?? live[0]?.id);
-  const [categoryId, setCategoryId] = useState(existing?.categoryId ?? "");
+  const [walletId, setWalletId] = useState(existing?.walletId ?? fromNote?.walletId ?? draft?.walletId ?? defaultWalletId ?? live[0]?.id);
+  const [categoryId, setCategoryId] = useState(existing?.categoryId ?? draft?.categoryId ?? "");
   const [note, setNote] = useState(existing?.note ?? "");
   // an income that comes in pieces: each with its own date (the advance on the 8th, the rest on the 16th…)
   const [parts, setParts] = useState<Array<{ id: string; date: DayKey; buf: string; label: string }>>(existing?.parts?.map((p) => ({ id: p.id, date: p.date, buf: amountToInput(p.amount).replace(",", "."), label: p.label ?? "" })) ?? []);
@@ -348,9 +384,33 @@ export function PlanSheet({ editId, date: d0, kind: k0 }: { editId?: ID; date?: 
   // never use its hidden dates, sum or validation rules for an expense.
   const split = kind === "income" && parts.length > 0;
   const currency = wallets.find(w => w.id === walletId)?.currency ?? base;
+  const linked = !!existing && transactions.some(tx => tx.planId === existing.id);
+  const received = existing ? planReceived(existing, transactions) : 0;
+  const originalCurrency = wallets.find(w => w.id === existing?.walletId)?.currency ?? base;
+  const parseAmount = (buf: string) => parseBalance(buf) ?? 0;
   const partsTotal = parts.reduce((s, p) => s + parseAmount(p.buf), 0);
   const value = split ? partsTotal : parseAmount(amount);
-  const valid = title.trim().length > 0 && value > 0 && !!date && (!split || parts.every((p) => !!p.date && parseAmount(p.buf) > 0));
+  const income = kind === "income";
+  const firstDay = split ? parts.map(p => p.date).sort()[0] : date;
+  const walletOk = live.some(w => w.id === walletId && (!linked || w.currency === originalCurrency));
+  const partsOk = !split || (parts.length >= 2 && parts.every(p => isIncomeDate(p.date) && parseAmount(p.buf) > 0));
+  const valid = !!title.trim() && walletOk && Number.isSafeInteger(value) && value > 0 && isIncomeDate(firstDay) && partsOk;
+  const duplicate = income && valid && plans.some(p => p.id !== editId && p.kind === "income" && p.status !== "skipped" && p.walletId === walletId && p.date === firstDay && p.amount === value && p.title.trim().toLowerCase() === title.trim().toLowerCase());
+  const [allowCopy, setAllowCopy] = useState("");
+  const draftKey = JSON.stringify([title, firstDay, walletId, value]);
+  const canSave = valid && (!duplicate || allowCopy === draftKey);
+  const useExample = (plan: Plan) => {
+    const draft = incomeDraft(plan, date);
+    setTitle(draft.title);
+    setWalletId(draft.walletId ?? "");
+    setAmount(draft.amount);
+    setCategoryId(categories.some(c => c.id === draft.categoryId && c.kind === "income" && !c.archived) ? draft.categoryId ?? "" : "");
+    setParts(draft.parts);
+    setDate(draft.date);
+    setEstimate(true);
+    setMonthly(false);
+  };
+  const divide = shareIncome(value, parts.length);
   const setPart = (id: string, patch: Partial<{ date: DayKey; buf: string; label: string }>) => setParts((l) => l.map((p) => (p.id === id ? { ...p, ...patch } : p)));
   const startSplit = () => setParts([{ id: uid("pp-"), date, buf: amount, label: "" }, { id: uid("pp-"), date: addDays(date, 8), buf: "", label: tr("Аванс") }]);
   const addPart = () => setParts((l) => [...l, { id: uid("pp-"), date: addDays([...l].map((p) => p.date).sort().pop() ?? date, 8), buf: "", label: "" }]);
@@ -365,7 +425,12 @@ export function PlanSheet({ editId, date: d0, kind: k0 }: { editId?: ID; date?: 
   };
 
   const save = () => {
-    if (!valid) return;
+    if (!canSave || saving.current) return;
+    if (editId && (!existing || initialPlan.current !== existing || useData.getState().plans.find(p => p.id === editId) !== existing)) {
+      nav.toast(tr("План изменился. Откройте его заново."));
+      return;
+    }
+    saving.current = true;
     const list = split && parts.length >= 2 ? parts.map((p) => ({ id: p.id, date: p.date, amount: parseAmount(p.buf), label: p.label.trim() || undefined })).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)) : undefined;
     const repeat = kind === "income" && monthly ? ("month" as const) : undefined;
     const fields = { kind, title: title.trim(), amount: value, date: list ? list[0].date : date, parts: list, estimate: kind === "income" && estimate ? true : undefined, repeat, walletId, categoryId: categoryId || undefined, note: note.trim() || undefined };
@@ -373,8 +438,19 @@ export function PlanSheet({ editId, date: d0, kind: k0 }: { editId?: ID; date?: 
     if (existing) {
       st.updatePlan(existing.id, { ...fields, seriesId: repeat ? existing.seriesId ?? existing.id : existing.seriesId });
       st.syncPlan(existing.id);
+      if (existing.repeat === "month" && !repeat) {
+        const series = existing.seriesId ?? existing.id;
+        for (const other of st.plans) {
+          if (other.id !== existing.id && other.repeat === "month" && (other.seriesId ?? other.id) === series)
+            st.updatePlan(other.id, { repeat: undefined });
+        }
+      }
     } else {
       const id = st.addPlan(fields);
+      if (fromNote) {
+        const source = st.notes.find(n => n.id === fromNote.noteId);
+        if (source) st.updateNote(source.id, { links: [...source.links, { type: "plan", id }] });
+      }
       if (repeat) st.updatePlan(id, { seriesId: id });
     }
     if (repeat) st.rollPlans(todayKey());
@@ -383,28 +459,74 @@ export function PlanSheet({ editId, date: d0, kind: k0 }: { editId?: ID; date?: 
     close();
   };
 
+  if (income && hidden && !revealed && (existing || fromNote)) {
+    return <Sheet title={tr("План")} left={<SheetAction onClick={close}>{tr("Отмена")}</SheetAction>}>
+      <div className="mx-4 income-surface">
+        <p className="mb-3 text-subhead">{tr("Сумма скрыта")}</p>
+        <button type="button" className="income-primary w-full" onClick={() => setRevealed(true)}>{tr("Показать для редактирования")}</button>
+      </div>
+    </Sheet>;
+  }
   return (
-    <Sheet className="nf-plan" tone={kind === "income" ? "mint" : "ruby"} title={existing ? tr("План") : tr("Запланировать")} left={<SheetAction onClick={close}>{tr("Отмена")}</SheetAction>} right={<SheetAction strong disabled={!valid} onClick={save}>{tr("Готово")}</SheetAction>}>
+    <Sheet className="nf-plan" tone={kind === "income" ? "mint" : "ruby"} title={existing ? tr("План") : tr("Запланировать")} left={<SheetAction onClick={close}>{tr("Отмена")}</SheetAction>} right={<SheetAction strong disabled={!canSave} onClick={save}>{tr("Готово")}</SheetAction>}>
       <div className="flex flex-col gap-5 pt-1">
-        <div className="nf-plan-title">
-          <Segmented value={kind} onChange={(v) => { setKind(v); setCategoryId(""); }} options={[{ value: "expense", label: tr("Расход") }, { value: "income", label: tr("Поступление") }]} />
+        <div className={cn("nf-plan-title",kind === "income" && "nf-income-edit")}>
+          {linked ? <div className="py-2 text-subhead font-semibold">{kind === "income" ? tr("Поступление") : tr("Расход")}</div> :
+            <Segmented value={kind} onChange={(v) => { setKind(v); setCategoryId(""); }} options={[{ value: "expense", label: tr("Расход") }, { value: "income", label: tr("Поступление") }]} />}
           <label className="nf-plan-amount">
             <span className="text-footnote text-ink-2">{split ? tr("Всего") : tr("Сумма")}</span>
             {split ? (
-              <span className="tnum">{formatMoney(partsTotal, {currency})}</span>
+              <Money value={Number.isSafeInteger(partsTotal) ? partsTotal : 0} currency={currency} className="tnum" />
             ) : (
               <span className="flex items-baseline gap-2">
-                <input aria-label={tr("Сумма")} inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^\d.,]/g, ""))} placeholder="0" className="tnum min-w-0 flex-1 bg-transparent outline-none" />
+                <input aria-label={tr("Сумма")} inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0" className="tnum min-w-0 flex-1 bg-transparent outline-none" />
                 <span className="text-title-2 text-ink-2">{currencySymbol(currency)}</span>
               </span>
             )}
           </label>
-          <p className="text-footnote text-ink-2">{kind === "income" ? tr("Ожидаемый доход не меняет балансы: деньги появятся на счёте, когда вы отметите, что они пришли.") : tr("План не меняет балансы, пока вы его не проведёте. Нужен повтор каждый месяц? Добавьте регулярный платёж в «Подписках и платежах».")}</p>
+          {kind === "income" && <div className="mb-3 flex flex-wrap items-center gap-2 text-subhead font-semibold">
+            <CalendarDays size={16} className="text-positive" />
+            <span>{formatDate(firstDay, {long:true, year:"auto"})}</span>
+            <span className="min-w-0 truncate text-ink-2">· {display(wallets.find(w => w.id === walletId)?.name ?? currency)}</span>
+          </div>}
+          {linked && <p className="mb-1 text-footnote text-ink-2">{tr("Сохраните тип и валюту связанного плана")}</p>}
+          {income && linked && !hidden && <div className="mb-2 flex flex-wrap gap-2 text-subhead font-semibold">
+            <span>{tr("Получено {0}", formatMoney(received, {currency}))}</span>
+            {valid && <span className="text-positive">{value >= received ? tr("Осталось {0}", formatMoney(value - received, {currency})) : tr("+{0} сверх", formatMoney(received - value, {currency}))}</span>}
+          </div>}
+          <p className="text-footnote text-ink-2">{kind === "income" ? tr("Баланс изменится, когда вы отметите поступление.") : tr("План не меняет балансы, пока вы его не проведёте. Нужен повтор каждый месяц? Добавьте регулярный платёж в «Подписках и платежах».")}</p>
         </div>
+        {income && !existing && !fromNote && !split && !amount && !title && !note && !categoryId && <div>
+          {!hidden && examples.length > 0 && <>
+            <div className="section-label px-5 pb-2">{tr("Из моих планов")}</div>
+            <div className="scroll-x income-examples">
+              {examples.map(plan => <button key={plan.id} type="button" onClick={() => useExample(plan)}>
+                <span className="block truncate text-subhead font-semibold">{display(plan.title)}</span>
+                <Money className="block text-callout font-semibold text-positive" currency={wallets.find(w => w.id === plan.walletId)?.currency ?? base} value={plan.amount} />
+                <span className="block truncate text-caption text-ink-2">{display(wallets.find(w => w.id === plan.walletId)?.name ?? "")}</span>
+              </button>)}
+            </div>
+          </>}
+          <div className="income-shortcuts scroll-x">
+            {[tr("Зарплата"), tr("Аванс"), tr("Фриланс"), tr("Премия")].map(label => <button key={label} type="button" onClick={() => setTitle(label)}>{label}</button>)}
+          </div>
+        </div>}
+        {income && (!walletOk || duplicate || !partsOk || (!!amount && !split && value <= 0) || !Number.isSafeInteger(value)) && <div className="mx-4 rounded-[16px] bg-warning-soft px-4 py-3 text-footnote text-warning" role="status">
+          {!walletOk ? tr("Выберите доступный счёт в {0}", linked ? originalCurrency : currency) : duplicate ? <>
+            <p>{tr("Такой доход уже есть в плане на эту дату.")}</p>
+            <button type="button" className="min-h-11 font-semibold" aria-pressed={allowCopy === draftKey} onClick={() => setAllowCopy(allowCopy === draftKey ? "" : draftKey)}>
+              {allowCopy === draftKey && "✓ "}{tr("Учесть отдельно")}
+            </button>
+          </> : !partsOk ? tr("Укажите дату и сумму для каждой выплаты.") : tr("Проверьте сумму. Допустимо до двух знаков после запятой.")}
+        </div>}
         <Group>
           <FormRow label={tr("Название")}>
             <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={kind === "expense" ? tr("Например, ремонт") : tr("Например, премия")} maxLength={60} className={cn(inputCls, "text-right")} />
           </FormRow>
+          {income && !split && <div className="income-shortcuts scroll-x">
+            {[[todayKey(),tr("Сегодня")],[addDays(todayKey(),7),tr("Через неделю")],[endOfMonth(date),tr("Конец месяца")]].map(([day,label]) =>
+              <button type="button" key={label} aria-pressed={date === day} onClick={() => setDate(day)}>{label}</button>)}
+          </div>}
           {!split && (
             <FormRow label={tr("Дата")}>
               <DateField label={tr("Дата")} value={date} onChange={setDate} />
@@ -414,19 +536,22 @@ export function PlanSheet({ editId, date: d0, kind: k0 }: { editId?: ID; date?: 
         {kind === "income" && (
           <>
             {split ? (
-              <Group header={tr("Выплаты по датам")} footer={tr("Деньги, которые придут, закрывают выплаты по порядку — с самой ранней.")}>
+              <Group header={tr("Выплаты по датам")} footer={tr("При получении можно выбрать выплату. Остаток пойдёт на самые ранние даты.")}>
+                {!hidden && divide.length > 0 && parts.every(p => !p.buf || parseAmount(p.buf) > 0) && <button type="button" className="flex min-h-11 w-full items-center justify-between gap-2 px-4 text-subhead font-semibold text-positive" onClick={() => setParts(parts.map((p,i) => ({...p, buf: amountToInput(divide[i])})))}>
+                  {tr("Разделить поровну")} <Money value={value} currency={currency} />
+                </button>}
                 {parts.map((p, i) => (
                   <div key={p.id} className="px-4 py-2.5" role="group" aria-label={tr("Выплата {0}", i + 1)}>
                     <div className="flex items-center gap-2">
                       <input aria-label={tr("Название выплаты {0}", i + 1)} value={p.label} onChange={(e) => setPart(p.id, { label: e.target.value })} placeholder={tr("Аванс, зарплата, премия…")} maxLength={24} className={cn(inputCls, "min-w-0 flex-1 text-subhead")} />
-                      <button type="button" aria-label={tr("Убрать выплату {0}", i + 1)} onClick={() => dropPart(p.id)} className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-ink-3 active:bg-surface-3">
+                      <button type="button" aria-label={tr("Убрать выплату {0}", i + 1)} onClick={() => dropPart(p.id)} className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink-3 active:bg-surface-3">
                         <X size={16} />
                       </button>
                     </div>
                     <div className="mt-2 grid grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] items-center gap-2">
                       <DateField label={tr("Дата выплаты {0}", i + 1)} value={p.date} onChange={(d) => setPart(p.id, { date: d })} />
-                      <span className="tile flex h-9 items-center rounded-[12px] px-2.5">
-                        <input inputMode="decimal" aria-label={tr("Сумма выплаты {0}", i + 1)} value={p.buf} onChange={(e) => setPart(p.id, { buf: e.target.value.replace(/[^\d.,]/g, "") })} placeholder="0" className={cn(inputCls, "text-right tnum font-semibold")} />
+                      <span className="tile flex h-11 items-center rounded-[12px] px-2.5">
+                        <input inputMode="decimal" aria-label={tr("Сумма выплаты {0}", i + 1)} value={p.buf} onChange={(e) => setPart(p.id, { buf: e.target.value })} placeholder="0" className={cn(inputCls, "text-right tnum font-semibold")} />
                       </span>
                     </div>
                   </div>
@@ -446,6 +571,7 @@ export function PlanSheet({ editId, date: d0, kind: k0 }: { editId?: ID; date?: 
               <FormRow label={tr("Приблизительная сумма")}>
                 <Toggle checked={estimate} onChange={setEstimate} label={tr("Приблизительная сумма")} />
               </FormRow>
+              {existing?.repeat === "month" && !monthly && <p className="px-4 py-2 text-footnote text-warning">{tr("Повтор остановится для всей серии. Уже созданные планы сохранятся.")}</p>}
               <FormRow label={tr("Каждый месяц")}>
                 <Toggle checked={monthly} onChange={setMonthly} label={tr("Каждый месяц")} />
               </FormRow>
@@ -454,9 +580,10 @@ export function PlanSheet({ editId, date: d0, kind: k0 }: { editId?: ID; date?: 
         )}
         <Group>
           <FormRow label={tr("Кошелёк")}>
-            <select value={walletId} onChange={(e) => setWalletId(e.target.value)} className={cn(inputCls, "appearance-none text-right")} dir="rtl">
-              {live.map((w) => (
-                <option key={w.id} value={w.id}>{w.name}</option>
+            <select aria-label={tr("Кошелёк")} value={walletId} onChange={(e) => setWalletId(e.target.value)} className={cn(inputCls, "appearance-none text-right")} dir="rtl">
+              {!walletOk && <option disabled value={walletId ?? ""}>{tr("Выберите счёт")}</option>}
+              {live.filter(w => !linked || w.currency === originalCurrency).map((w) => (
+                <option key={w.id} value={w.id}>{display(w.name)}{income ? " · " + w.currency : ""}</option>
               ))}
             </select>
           </FormRow>
@@ -464,7 +591,7 @@ export function PlanSheet({ editId, date: d0, kind: k0 }: { editId?: ID; date?: 
             <select value={categoryId} onChange={(e) => setCategoryId(e.target.value)} className={cn(inputCls, "appearance-none text-right")} dir="rtl">
               <option value="">{tr("Не выбрана")}</option>
               {categories.filter((c) => c.kind === kind && !c.archived).map((c) => (
-                <option key={c.id} value={c.id}>{c.name}</option>
+                <option key={c.id} value={c.id}>{display(c.name)}</option>
               ))}
             </select>
           </FormRow>
@@ -483,25 +610,30 @@ export function PlanSheet({ editId, date: d0, kind: k0 }: { editId?: ID; date?: 
   );
 }
 
-export function PlanActionsSheet({ id }: { id: ID }) {
+export function PlanActionsSheet({ id, slotId }: { id: ID; slotId?: ID }) {
+  const display = usePrivateText();
   const { close } = useSheet();
   const plan = useData((s) => s.plans.find((p) => p.id === id));
   const wallet = useData((s) => (plan?.walletId ? s.wallets.find((w) => w.id === plan.walletId) : undefined));
   const today = useToday();
+  const txs = useData(s => s.transactions);
+  const base = useData(s => s.settings.baseCurrency);
   if (!plan) return null;
-  const late = plan.status === "planned" && plan.date < today;
+  const piece = plan.status === "planned" ? planSchedule(plan, txs).find(x => x.left && (!slotId || x.id === slotId)) : undefined;
+  const due = piece?.date ?? plan.date;
+  const late = plan.status === "planned" && due < today;
 
   return (
-    <Sheet ariaLabel={plan.title}>
+    <Sheet ariaLabel={display(plan.title)}>
       <div className="flex flex-col items-center px-6 pb-5 pt-1 text-center">
         <IconChip icon={CalendarDays} size={52} tone={late ? "warning" : plan.status === "done" ? "positive" : undefined} />
-        <div className="mt-3 text-headline font-semibold">{plan.title}</div>
-        <Money value={plan.kind === "income" ? plan.amount : -plan.amount} sign="always" currency={wallet?.currency} tone={plan.kind === "income" ? "positive" : "default"} variant="hero" className="mt-1 text-[30px] font-semibold" />
+        <div className="mt-3 text-headline font-semibold">{display(plan.title)}</div>
+        <Money value={plan.kind === "income" ? (piece?.left ?? plan.amount) : -(piece?.left ?? plan.amount)} sign="always" currency={wallet?.currency ?? base} tone={plan.kind === "income" ? "positive" : "default"} variant="hero" className="mt-1 text-[30px] font-semibold" />
         <div className="mt-1 text-footnote text-ink-2">
-          {formatDayHeading(plan.date)} · {plan.status === "done" ? tr("проведено") : plan.status === "skipped" ? tr("пропущено") : late ? tr("просрочено на {0} дн.", diffDays(today, plan.date)) : tr("запланировано")}
-          {wallet ? ` · ${wallet.name}` : ""}
+          {formatDayHeading(due)} · {plan.status === "done" ? tr("проведено") : plan.status === "skipped" ? tr("пропущено") : late ? tr("просрочено на {0} дн.", diffDays(today, due)) : tr("запланировано")}
+          {wallet ? ` · ${display(wallet.name)}` : ""}
         </div>
-        {plan.note && <p className="mt-2 text-subhead text-ink-2">{plan.note}</p>}
+        {plan.note && <p className="mt-2 text-subhead text-ink-2">{display(plan.note)}</p>}
       </div>
       <Group>
         {plan.status === "planned" && (
@@ -511,7 +643,20 @@ export function PlanActionsSheet({ id }: { id: ID }) {
             title={tr("Провести сейчас")}
             subtitle={tr("Запишется как операция и изменит баланс")}
             onClick={() => {
-              undoable(tr("План проведён"), () => useData.getState().completePlan(plan.id));
+              if (plan.kind === "income") {
+                close();
+                nav.sheet("receive", { planId: plan.id, slotId: piece?.id });
+                return;
+              }
+              const posted = undoable(tr("План проведён"), () => useData.getState().completePlan(plan.id));
+              if (!posted) {
+                haptic("warning");
+                nav.toast(tr("Выберите доступный счёт в {0}", wallet?.currency ?? base), {
+                  tone: "warning",
+                  action: { label: tr("Изменить"), run: () => { close(); nav.sheet("plan", { editId: plan.id }); } }
+                });
+                return;
+              }
               haptic("success");
               close();
             }}
@@ -552,6 +697,7 @@ export function PlanActionsSheet({ id }: { id: ID }) {
           destructive
           title={tr("Удалить план")}
           onClick={() => {
+            if (plan.kind === "income") return askRemovePlan(plan, close);
             undoable(tr("План удалён"), () => useData.getState().deletePlan(plan.id));
             close();
           }}

@@ -1,0 +1,28 @@
+.a34-hero {
+  isolation:isolate;overflow:hidden;padding:7px 16px 18px;
+  color:white;--ink:white;--ink-2:#e1ebff;--warning:#ffcd82;--positive:#92efc7;
+  background:linear-gradient(90deg,#06101feb, #05122498 53%,#05102144), linear-gradient(0deg,#020919de,transparent 65%), var(--scene-analytics) 60% center / cover;
+  border-radius:20px;overflow-wrap:anywhere;box-shadow:inset 0 0 0 1px #ffffff18;
+}
+.fin33-analysis > .a34-hero {margin:0 -10px 4px}
+.a34-hero .flow-caption>button {color:#fff;text-shadow:0 1px 5px #000}
+.a34-hero .flow-value {color:#fff;line-height:1.15;margin-bottom:12px}
+.a34-expand {display:flex;align-items:center;justify-content:space-between;width:100%;text-align:left;color:var(--ard-chart);font-weight:550;min-height:44px;font-size:calc(14px * var(--text-scale))}
+.a34-switch {display:flex;gap:4px;padding:3px;border-radius:17px;background:color-mix(in srgb,var(--ink) 6%,transparent)}
+.a34-switch>button {min-height:44px;flex:1;min-width:0;padding:6px;border-radius:14px;color:var(--ink-2);font-size:calc(13px * var(--text-scale));font-weight:550;overflow-wrap:anywhere}
+.a34-switch>button[aria-pressed=true] {color:var(--ink);background:var(--surface);box-shadow:0 1px 6px #0002,inset 0 0 0 1px var(--line)}
+.a34-change {padding:10px 0 2px;border-top:1px solid var(--line)}
+.a34-compare .num,.a34-budget .num,.a34-scenario .num {white-space:normal;overflow-wrap:anywhere}
+.a34-budget .fin33-budget.fin33-panel {padding:14px 15px 4px}
+.a34-budget .fin33-budget[data-focus=true] {border-color:var(--ard-chart)}
+.a34-budget .a34-hero {padding-top:17px}
+.a34-budget .a34-hero .fin33-remainder {background:#162b49;color:white}
+.a34-budget .a34-hero .flow-pair {padding-block:7px}
+.a34-budget .a34-hero .text-negative {color:#ffb4b1}
+.a34-budget .a34-hero .fin-meter {background:#ffffff33}
+.a34-change>div>button:active,.a34-compare button:active {opacity:.72}
+@media(min-width:1024px) { .fin33-analysis>.a34-hero {margin:-11px -15px 6px} }
+@media(max-width:375px) { .fin33-analysis>.a34-hero {margin-inline:-6px;padding-inline:12px} }
+@media(max-width:390px) { .a34-category {gap:6px;flex-wrap:wrap} .a34-category>svg {display:none} }
+[data-text=xl] .a34-category {flex-wrap:wrap;gap:6px}
+[data-text=xl] .a34-category>.num {min-width:100%;text-align:left}

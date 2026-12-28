@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleDisplayName</key><string>Ardessa</string>
+  <key>ArdessaAppGroup</key><string>$(ARDESSA_GROUP)</string>
+  <key>NSMicrophoneUsageDescription</key><string>Продиктовать одну фразу для черновика операции или дела.</string>
+  <key>NSSpeechRecognitionUsageDescription</key><string>Распознать русскую фразу на устройстве для проверки перед сохранением.</string>
+  <key>NSCameraUsageDescription</key><string>Снять чек для операции или фото для заметки.</string>
+  <key>NSPhotoLibraryUsageDescription</key><string>Выбрать обложку карты или фото чека.</string>
+  <key>CFBundleURLTypes</key>
+  <array><dict>
+    <key>CFBundleURLSchemes</key><array><string>ardessa-local-widget</string></array>
+    <key>CFBundleURLName</key><string>$(ARDESSA_ID).launch</string>
+  </dict></array>
+</dict>
+</plist>

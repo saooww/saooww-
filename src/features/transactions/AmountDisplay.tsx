@@ -38,7 +38,7 @@ export function AmountDisplay({
   const { int, frac } = formatInputBuffer(buffer);
   const empty = !buffer;
   const text = int + frac;
-  const size = sizeFor(text.length, compact);
+  const size = Math.min(sizeFor(text.length, compact), Math.floor(400 / (text.length + 2)));
   const chars = text.split("");
 
   const content = (
@@ -55,7 +55,7 @@ export function AmountDisplay({
       {label && <div className="section-label relative mb-1.5">{label}</div>}
       <div
         className="num-display relative flex items-baseline justify-center whitespace-nowrap leading-none"
-        style={{ fontSize: size, height: size * 1.12 }}
+        style={{ fontSize: `min(${size}px,${130 / (text.length + 3)}vw)`, minHeight: "1.12em" }}
         aria-live="polite"
         aria-label={tr("Сумма: {0} {1}", text, currencySymbol(currency))}
       >

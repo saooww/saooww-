@@ -1,0 +1,176 @@
+{0} a week
+Automatic updates are available in the ARDESSA iPhone app. You can send a summary manually from your browser. The unencrypted file is valid for up to two hours.
+Active
+Your balance will change when you mark the payment as received.
+We use the same number of days immediately before the period.
+Next 7 days
+Quick actions
+Currencies excluded due to missing rates: {0}
+Totals only include goals in {0}
+Per week
+Per week · {0}
+This period
+In progress
+Scheduled
+Repaid to you
+Enter the total amount due under the agreement. Interest is not added automatically.
+Enter a positive amount for each account.
+Enter a positive amount with up to two decimal places.
+Enter an amount above zero
+Widgets
+Villa
+Enable updates from this app or choose a file from your browser.
+All dates
+All changes
+All outstanding loans
+All
+You repaid
+Choose an available account in {0}
+Choose an entry, check the amount and confirm.
+Choose an account
+Choose an account.
+Choose language
+Home screen
+Payment dates and lessons for the week. Amounts are valid until midnight. iOS may take a while to show changes.
+The payment date must be between the loan date and today.
+The money will go to the selected account.
+You can review transactions before saving. Tasks are saved immediately.
+Add your next payment. You can change the date and amount later.
+If you keep this limit
+Has payments
+Another {0} will count towards other payments.
+Expected
+Finish the calculation
+Loans
+Closed without further payment
+Closed
+Close without payment?
+Record who you lent money to or borrowed from. Add a due date to track repayment.
+Loan
+From my plans
+Changes by category. Tap an amount to view transactions.
+Widgets will update automatically.
+Edit payment
+Import
+Name or comment
+Total at available exchange rates
+How to enable automatic updates
+Profile button
+End of month
+Adjustments
+Credit
+Coupé
+Personal loan
+Try “>500”, “25 USD” or several keywords.
+My accounts
+Due in 7 days
+No entries to repeat on this account yet.
+Back to top
+Find a category
+Find a setting
+Debt reminder: {0}
+Couldn’t update widgets. Check access to the app group.
+Insufficient funds in this account
+No loans available
+No payments or receipts
+No unlinked account
+No matches
+No account in {0}. The payment will be recorded without moving money.
+Daily allowance exceeded by {0}
+You need an available account in the goal’s currency
+You need the iOS app built with Xcode. Transfer your data once using a backup. In the app settings, turn on “Update automatically” and add a widget to your iPhone Home Screen. Record future transactions in the app.
+Goal cover
+Updating…
+Update automatically
+Overall limit
+Left for today
+The outstanding debt and account balance will be recalculated.
+The remaining loan amount will no longer count. Your account balance will stay the same.
+Open widgets
+Open expense form
+Behind schedule · {0}
+First contribution
+First available
+Reschedule
+The plan has changed. Open it again.
+Future projections only include spending accounts.
+Savings plan
+Plan unavailable
+Payments and goal deadlines for the next 30 days. Tasks have no date limit.
+Payment updated
+At your exchange rates
+By day
+By name
+Calendar periods
+At exchange rate · {0}
+By due date
+By amount
+Repetition will stop for the entire series. Existing plans will remain.
+Retry deletion
+Repaid
+Use remaining amount
+No matching debts
+Search settings
+Amount search is off
+Show chart
+Reveal to edit
+Show amount
+Swap accounts
+Equal days
+Income not recorded. Check the amount and account.
+Bonus
+When recording income, choose which payment it covers. Any remainder goes to the earliest dates.
+Review
+Check the loan date, first payment and due date.
+Check the amount
+Check the amount. Use at most two decimal places.
+Check the amounts in the split receipt
+Split equally
+Split receipts
+Difference
+Previous
+Allocation across loans
+Instalment plan
+Calculation
+Sleep mode
+With receipt photo
+You’ll receive {0} above the planned amount. The expected payment will be closed.
+Summary from file
+Summary saved at {0}
+Today, payment and English
+Hide chart
+List view
+Task list
+The savings method is locked to preserve transaction history.
+Compared with {0}
+Compare periods
+One line
+The amount is less than what’s already been repaid.
+The amount is too large for an exact calculation.
+Amounts on Home Screen
+Accounts, security and quick actions
+Transaction account
+Default account
+This income is already planned for that date.
+Loan type
+Needs attention
+For the current period, we compare only elapsed days. For a completed period, we compare the full period.
+Delete payment
+Delete payment?
+Enter a date and amount for each payment.
+Enter today’s date or an earlier date.
+Set a deadline to calculate
+Count separately
+Transaction filters
+Partial
+In 3 months
+In a month
+In a week
+Timeline
+Export
+Japan
+no growth
+Full week
+At the current rate
+Review details first
+Photos are hidden along with amounts

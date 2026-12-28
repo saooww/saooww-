@@ -1,9 +1,14 @@
 import "../../styles/nightfall-money.css";
-import { amountQuery, amountMatches } from "../search/amount";
+import "../analytics/finance33.css";
+import { usePrivateText } from "../../ui/privateText";
+import { isFlow, neededGoalDeposit } from "../../lib/finance";
+import { journalQuery, matchesSource, sortByAmount, type Source } from "./journal";
+import { KIND_LABEL as TYPE } from "../../lib/present";
+import "./journal.css";
 import { journalSummary } from "../../lib/analytics";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowUpDown, CalendarRange, Plus, Search, SearchX, Shapes, Wallet as WalletIcon, X, ReceiptText, ListFilter } from "../../ui/glyphs";
-import { WEEKDAYS_LONG, addDays, addMonths, capitalize, dayOf, diffDays, endOfMonth, formatDate, parseDay, startOfMonth, weekdayIndex } from "../../lib/dates";
+import { WEEKDAYS_LONG, addDays, addMonths, capitalize, dayOf, diffDays, endOfMonth, formatDate, parseDay, startOfMonth, startOfWeek, weekdayIndex } from "../../lib/dates";
 import { haptic } from "../../lib/haptics";
 import { pluralN } from "../../lib/dates";
 import { useData } from "../../store/store";
@@ -19,10 +24,14 @@ import { BarChart } from "../../charts/BarChart";
 import { AnimatedMoney } from "../../ui/Money";
 import { cn } from "../../lib/cn";
 import { formatMoney } from "../../lib/money";
-import { useLedger, useToday } from "../../store/hooks";
+import { useEnvelopes, useLedger, useToday } from "../../store/hooks";
 import { tr } from "../../i18n/i18n";
 
 const PAGE = 80;
+const SOURCES: Record<Source,string> = {
+  photo:tr("С фото чека"), split:tr("Разделённые чеки"), recurring:tr("Регулярные"), planned:tr("По плану"),
+  debt:tr("Долги"), goal:tr("Цели"), adjustment:tr("Корректировки")
+};
 
 export function periodBounds(f: TxFilter, today: string): { from?: string; to?: string } {
   switch (f.period) {
@@ -46,6 +55,7 @@ const KIND_LABEL: Record<TxFilter["kind"], string> = { all: tr("Все типы"
 const SORT_LABEL: Record<TxFilter["sort"], string> = { "date-desc": tr("Сначала новые"), "date-asc": tr("Сначала старые"), "amount-desc": tr("Сначала крупные"), "amount-asc": tr("Сначала мелкие") };
 
 export function TransactionsScreen() {
+  const display = usePrivateText();
   const filter = useUI((s) => s.txFilter);
   const setFilter = useUI((s) => s.setTxFilter);
   const transactions = useData((s) => s.transactions);
@@ -58,13 +68,18 @@ export function TransactionsScreen() {
   const sentinel = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const [searching, setSearching] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
+  const query = useMemo(()=>journalQuery(filter.query,settings.hideAmounts),[filter.query,settings.hideAmounts]);
+  const [compact, setCompact] = useState(false);
+  const tags = useMemo(()=>[...new Set(transactions.flatMap(t=>t.tags))].slice(0,8),[transactions]);
+  const reset = () => { setSearching(false); setFilter(DEFAULT_FILTER,true); };
 
   const filtered = useMemo(() => {
     const q = filter.query.trim().toLowerCase();
     const { from, to } = periodBounds(filter, today);
-    const catName = new Map(categories.map((c) => [c.id, c.name.toLowerCase()]));
-    const wName = new Map(wallets.map((w) => [w.id, w.name.toLowerCase()]));
-    const parsed = amountQuery(q);
+    const nativeCurrency = (t:Transaction) =>
+      ctx.wallets.get(t.walletId ?? "")?.currency ?? ctx.debts?.get(t.debtId ?? "")?.currency ??
+      ctx.goals?.get(t.goalId ?? "")?.currency ?? settings.baseCurrency;
     const list = transactions.filter((t) => {
       const day = dayOf(t.date);
       if (from && day < from) return false;
@@ -72,48 +87,56 @@ export function TransactionsScreen() {
       if (filter.kind !== "all" && t.kind !== filter.kind) return false;
       if (filter.walletId && t.walletId !== filter.walletId && t.toWalletId !== filter.walletId) return false;
       if (filter.categoryId && (t.categoryId ?? "none") !== filter.categoryId) return false;
-      if (q) {
-        const hay = [t.note ?? "", t.categoryId ? catName.get(t.categoryId) ?? "" : "", t.walletId ? wName.get(t.walletId) ?? "" : "", t.toWalletId ? wName.get(t.toWalletId) ?? "" : "", t.tags.map((x) => `#${x}`).join(" ")]
-          .join(" ")
-          .toLowerCase();
-        const amountHit = amountMatches(t.amount,parsed);
-        if (!hay.includes(q) && !amountHit) return false;
+      if (!matchesSource(t,filter.source)) return false;
+      if (!q) return true;
+      const destination = ctx.wallets.get(t.toWalletId ?? "");
+      if (query.money) {
+        const debit = !filter.walletId || t.walletId === filter.walletId;
+        const credit = !filter.walletId || t.toWalletId === filter.walletId;
+        return (debit && query.matches(t.amount,nativeCurrency(t))) ||
+          (t.kind === "transfer" && credit && !!destination && query.matches(t.toAmount ?? t.amount,destination.currency));
       }
-      return true;
+      return query.text([t.note,TYPE[t.kind],day,ctx.categories.get(t.categoryId ?? "")?.name,
+        ctx.wallets.get(t.walletId ?? "")?.name,destination?.name,ctx.debts?.get(t.debtId ?? "")?.counterparty,
+        ctx.goals?.get(t.goalId ?? "")?.name,nativeCurrency(t),destination?.currency,...t.tags.map(x=>"#"+x)]);
     });
-    const sorters: Record<TxFilter["sort"], (a: Transaction, b: Transaction) => number> = {
-      "date-desc": (a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0),
-      "date-asc": (a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0),
-      "amount-desc": (a, b) => b.amount - a.amount,
-      "amount-asc": (a, b) => a.amount - b.amount
-    };
-    return list.sort(sorters[filter.sort]);
-  }, [transactions, filter, categories, wallets, today]);
+    if (filter.sort.startsWith("amount")) return sortByAmount(list, wallets, settings, filter.sort === "amount-asc" ? 1 : -1, filter.walletId,nativeCurrency);
+    const order = filter.sort === "date-asc" ? 1 : -1;
+    return list.sort((a, b) => a.date === b.date ? 0 : a.date < b.date ? -order : order);
+  }, [transactions, filter, ctx, wallets, settings, today, query]);
 
+  const envelopes = useEnvelopes();
   const { entries } = useLedger();
   const totals = useMemo(() => journalSummary(entries, new Set(filtered.map(t => t.id)), periodBounds(filter,today),today), [filtered,filter,entries,today]);
-  const categoryLimit = useData(s => filter.categoryId ? s.budgets.find(b => b.categoryId === filter.categoryId)?.limit : undefined);
+  const missing = useMemo(() => filtered.reduce((total,t) => total + Number(isFlow(t) && dayOf(t.date) <= today),0) - totals.count, [filtered,today,totals.count]);
+  const budget = useData(s => s.budgets.find(b => b.categoryId === (filter.categoryId ?? null)));
   const bounds = periodBounds(filter,today);
-  const cap = categoryLimit && bounds.from === startOfMonth(today) && (bounds.to === today || bounds.to === endOfMonth(today)) &&
-    !filter.walletId && !filter.query && filter.kind === "expense" ? categoryLimit : undefined;
+  const cap = !missing && budget && bounds.from === startOfMonth(today) && (bounds.to === today || bounds.to === endOfMonth(today)) &&
+    !filter.source && !filter.walletId && !filter.query && filter.kind === "expense" ? budget.limit : undefined;
   const [picked,setPicked] = useState<number | null>(null);
-  const shown = picked === null ? null : totals.bars[picked];
+  const shown = picked === null || compact || settings.hideAmounts ? null : totals.bars[picked];
   const base = settings.baseCurrency;
   const incomeOnly = filter.kind === "income" || (totals.income > 0 && !totals.expense);
 
   useEffect(() => {
     setLimit(PAGE);
     setPicked(null);
-    if (filter.period === "custom" && filter.kind === "expense" && !filter.query) scrollRef.current?.scrollTo({ top: 0 });
+    scrollRef.current?.scrollTo({ top: 0 });
   }, [filter]);
 
   useEffect(() => {
+    if (!settings.hideAmounts) return;
+    const value = useUI.getState().txFilter.query;
+    if (journalQuery(value,false).money || display(value)!==value) setFilter({query:""});
+  }, [settings.hideAmounts,display,setFilter]);
+
+  useEffect(() => {
     const el = sentinel.current;
-    if (!el) return;
+    if (!el || limit >= filtered.length) return;
     const io = new IntersectionObserver((entries) => entries[0]?.isIntersecting && setLimit((l) => l + PAGE), { root: scrollRef.current, rootMargin: "600px" });
     io.observe(el);
     return () => io.disconnect();
-  }, [filtered.length]);
+  }, [filtered.length,limit]);
 
   const byDate = filter.sort.startsWith("date");
   const visible = filtered.slice(0, limit);
@@ -129,7 +152,7 @@ export function TransactionsScreen() {
     return out;
   }, [visible, byDate]);
 
-  const active = filter.period !== "all" || filter.kind !== "all" || !!filter.walletId || !!filter.categoryId || filter.sort !== "date-desc";
+  const active = !!filter.source || filter.period !== "all" || filter.kind !== "all" || !!filter.walletId || !!filter.categoryId || filter.sort !== "date-desc";
   const cat = filter.categoryId === "none" ? {name: tr("Без категории")} : filter.categoryId ? categories.find((c) => c.id === filter.categoryId) : undefined;
   const wal = filter.walletId ? wallets.find((w) => w.id === filter.walletId) : undefined;
 
@@ -141,12 +164,18 @@ export function TransactionsScreen() {
       value: filter.period,
       options: [
         { value: "all", label: tr("Всё время") },
+        { value: "today", label: tr("Сегодня") },
+        { value: "week", label: tr("Эта неделя") },
+        { value: "last-week", label: tr("Прошлая неделя") },
         { value: "month", label: tr("Этот месяц") },
         { value: "prev", label: tr("Прошлый месяц") },
         { value: "30d", label: tr("Последние 30 дней") },
         { value: "custom", label: tr("Выбрать даты…"), sub: filter.period === "custom" && filter.from && filter.to ? `${formatDate(filter.from)} – ${formatDate(filter.to)}` : undefined }
       ],
       onSelect: (v: string) => {
+        if (v === "today") return setFilter({ period: "custom", from: today, to: today });
+        if (v === "week") return setFilter({ period: "custom", from: startOfWeek(today), to: today });
+        if (v === "last-week") return setFilter({ period: "custom", from: addDays(startOfWeek(today),-7), to: addDays(startOfWeek(today),-1) });
         if (v === "custom") nav.sheet("range", { from: filter.from ?? startOfMonth(today), to: filter.to ?? today, onApply: (from: string, to: string) => setFilter({ period: "custom", from, to }) });
         else setFilter({ period: v as TxFilter["period"] });
       }
@@ -157,36 +186,47 @@ export function TransactionsScreen() {
       title={tr("Деньги")}
       header={<MoneyHeader current="transactions" />}
       actions={<>
-        <IconButton icon={Search} label={tr("Поиск")} onClick={() => setSearching((v) => !v)} />
-        <IconButton icon={Plus} label={tr("Новая операция")} onClick={() => nav.sheet("composer", { kind: "expense" })} />
+        <IconButton icon={Search} label={tr("Поиск")} onClick={() => {
+          scrollRef.current?.scrollTo({top:0});
+          input.current?.focus({preventScroll:true});
+          setSearching(true);
+        }} />
+        <IconButton icon={Plus} label={tr("Новая операция")} onClick={() => nav.sheet("composer", { kind: filter.kind === "all" ? "expense" : filter.kind, walletId: wallets.find(w => w.id === filter.walletId && !w.archived)?.id })} />
       </>}
       className="optics-view fin-view"
       scrollRef={scrollRef}
     >
-      {(searching || filter.query) && (
-      <div className="mt-4 px-4">
-        <label className="flex h-11 items-center gap-2 rounded-full tile px-4">
-          <Search size={17} className="shrink-0 text-ink-3" />
-          <input
-            value={filter.query}
-            onChange={(e) => setFilter({ query: e.target.value })}
-            placeholder={tr("Поиск по названию, сумме, тегу")}
-            enterKeyHint="search"
-            autoFocus={searching && !filter.query}
-            className="h-full min-w-0 flex-1 bg-transparent text-body outline-none placeholder:text-ink-3"
-          />
-          {filter.query && (
-            <button type="button" aria-label={tr("Очистить")} onClick={() => setFilter({ query: "" })} className="grid h-6 w-6 place-items-center rounded-full bg-ink-4 text-ink-inverse">
-              <X size={13} strokeWidth={3} />
-            </button>
-          )}
-        </label>
+      <div className="journal-search">
+        <div className="journal-field">
+          <Search size={18} className="shrink-0 text-ink-2" />
+          <input ref={input} value={display(filter.query)} type="text"
+            onChange={e=>setFilter({query:e.target.value})} onFocus={()=>setSearching(true)}
+            onKeyDown={e=>{ if(e.key==="Enter" || e.key==="Escape") {e.currentTarget.blur();setSearching(false);} }}
+            aria-label={tr("Поиск по названию, сумме, тегу")} placeholder={tr("Поиск по названию, сумме, тегу")}
+            enterKeyHint="search" autoComplete="off"
+            className="h-11 min-w-0 flex-1 bg-transparent text-body outline-none placeholder:text-ink-3"/>
+          {(filter.query || searching) && <button type="button" aria-label={tr("Очистить")} className="grid size-11 shrink-0 place-items-center text-ink-2"
+            onClick={()=>{setFilter({query:""}); setSearching(false);}}><X size={17}/></button>}
+        </div>
+        <button type="button" aria-label={tr("Фильтры операций")} aria-pressed={!!filter.source}
+          className="journal-source" onClick={()=>nav.sheet("picker",{
+            title:tr("Фильтры операций"),value:filter.source ?? "",
+            options:[{value:"",label:tr("Все операции")},...Object.entries(SOURCES).map(([value,label])=>({value,label}))],
+            onSelect:(v:Source | "")=>setFilter({source:v || undefined})
+          })}><ListFilter size={20}/></button>
       </div>
-      )}
-
-      <div className="fin-filter-lane scroll-x mt-4 flex gap-2 px-4 pb-1">
+      {searching && <div className="px-4 pt-2">
+        <p className="text-footnote text-ink-2">{settings.hideAmounts ? tr("Поиск по сумме отключён") : tr("Можно ввести «>500», «25 USD» или несколько слов.")}</p>
+        <div className="scroll-x mt-1 flex gap-1.5">
+          {(["photo","split","recurring","planned"] as const).map(s=><Chip className="!min-h-11" key={s} selected={filter.source===s}
+            onClick={()=>setFilter({source:filter.source===s ? undefined : s})}>{SOURCES[s]}</Chip>)}
+          {!settings.hideAmounts && tags.map(tag=><Chip key={"#"+tag} className="!min-h-11 max-w-[70%]" onClick={()=>setFilter({query:"#"+tag})}>#{tag}</Chip>)}
+        </div>
+      </div>}
+      <div className="fin-filter-lane scroll-x mt-2 flex gap-2 px-4 pb-1">
+        {filter.source && <Chip selected icon={X} onClick={()=>setFilter({source:undefined})}>{SOURCES[filter.source]}</Chip>}
         <Chip icon={CalendarRange} selected={filter.period !== "all"} onClick={pickPeriod}>
-          {filter.period === "custom" && filter.from && filter.to ? `${formatDate(filter.from)} – ${formatDate(filter.to)}` : PERIOD_LABEL[filter.period]}
+          {filter.period === "custom" && filter.from && filter.to ? filter.from === filter.to ? formatDate(filter.from) : `${formatDate(filter.from)} – ${formatDate(filter.to)}` : PERIOD_LABEL[filter.period]}
         </Chip>
         <Chip
           icon={WalletIcon}
@@ -195,12 +235,12 @@ export function TransactionsScreen() {
             nav.sheet("picker", {
               title: tr("Кошелёк"),
               value: filter.walletId ?? "",
-              options: [{ value: "", label: tr("Все кошельки") }, ...wallets.map((w) => ({ value: w.id, label: w.name, sub: w.archived ? tr("В архиве") : undefined }))],
+              options: [{ value: "", label: tr("Все кошельки") }, ...wallets.map((w) => ({ value: w.id, label: display(w.name), sub: w.archived ? tr("В архиве") : undefined }))],
               onSelect: (v: string) => setFilter({ walletId: v || undefined })
             })
           }
         >
-          {wal?.name ?? tr("Все счета")}
+          {wal ? display(wal.name) : tr("Все счета")}
         </Chip>
         <Chip
           icon={ListFilter}
@@ -225,13 +265,14 @@ export function TransactionsScreen() {
               value: filter.categoryId ?? "",
               options: [
                 { value: "", label: tr("Все категории") },
-                ...categories.filter((c) => !c.archived || c.id === filter.categoryId).map((c) => ({ value: c.id, label: c.name, iconName: c.icon, sub: c.kind === "income" ? tr("Доход") : undefined }))
+                { value: "none", label: tr("Без категории") },
+                ...categories.filter((c) => !c.archived || c.id === filter.categoryId).map((c) => ({ value: c.id, label: display(c.name), iconName: c.icon, sub: c.kind === "income" ? tr("Доход") : undefined }))
               ],
               onSelect: (v: string) => setFilter({ categoryId: v || undefined })
             })
           }
         >
-          {cat?.name ?? tr("Категория")}
+          {cat ? display(cat.name) : tr("Категория")}
         </Chip>
         <Chip
           icon={ArrowUpDown}
@@ -249,31 +290,43 @@ export function TransactionsScreen() {
         </Chip>
       </div>
 
-      {filtered.length > 0 && <section className="flow-summary mt-5">
-        {totals.count > 0 && <>
+      {filtered.length > 0 && <section className="fin33-panel fin33-ledger journal-hero on-dark mx-4 mt-2">
+        {missing > 0 && <button type="button" className="mb-1 min-h-11 text-left text-footnote text-warning" onClick={()=>nav.push("currencies")}>
+          {pluralN(missing, ["операция не учтена", "операции не учтены", "операций не учтено"])} {tr("— нет курса валюты →")}
+        </button>}
+        {!totals.count && !missing && <p className="flow-caption">{filter.kind === "transfer" ? tr("Переводы между счетами не меняют итог доходов и расходов.") : tr("В итог входят только доходы и расходы.")}</p>}
+        {totals.count > 0 && !missing && <>
           <div className="flex flex-wrap items-end justify-between gap-2">
             <div className="min-w-0">
-              <div className="flow-caption">{shown ? shown.tip : cat?.name ?? (incomeOnly ? tr("Доходы за период") : tr("Расходы за период"))}</div>
+              <div className="flow-caption">{shown ? shown.tip : cat ? display(cat.name) : (incomeOnly ? tr("Доходы за период") : tr("Расходы за период"))}</div>
               {cat ? <Money value={incomeOnly ? totals.income : totals.expense} currency={base} className="flow-value" /> : <AnimatedMoney value={incomeOnly ? (shown ?? totals).income : (shown ?? totals).expense} currency={base} variant="hero" privacy className="flow-value" />}
             </div>
             {!incomeOnly && filter.kind === "all" && <div className="mb-3 text-right text-footnote text-ink-2">
               {tr("Доходы")}<br/><Money value={(shown ?? totals).income} currency={base} sign="always" tone="positive" className="text-headline" />
             </div>}
           </div>
-          {cap ? <button type="button" className="flow-main" onClick={() => nav.push("budgets")}>
-            {!settings.hideAmounts && <div className="flow-meter"><span style={{ width: Math.min(1,totals.expense/cap)*100 + "%",background:totals.expense > cap ? "var(--negative)" : "var(--warning)" }} /></div>}
+          {cap ? <button type="button" className="flow-main" onClick={() => nav.push("budgets",{focusId:budget?.id})}>
+            {!settings.hideAmounts && <div className="flow-meter"><span style={{ width: Math.min(1,totals.expense/cap)*100 + "%",background:totals.expense > cap ? "var(--negative)" : totals.expense >= .85 * cap ? "var(--warning)" : "var(--ard-chart)" }} /></div>}
             <div className="flow-pair"><span>{settings.hideAmounts ? tr("Лимит") : tr("{0}% бюджета", Math.round(totals.expense/cap*100))}</span><Money value={cap} currency={base}/></div>
-            <div className="flow-pair"><span>{tr("Осталось в бюджете")} ›</span><Money value={cap-totals.expense} currency={base} /></div>
-          </button> : !settings.hideAmounts && !cat && totals.bars.length > 1 && <BarChart
-            data={totals.bars.map((bar,i) => ({label: totals.step === 1 || i%4 === 0 ? bar.label : "",value: incomeOnly ? bar.income : bar.expense}))}
-            height={116} selected={picked} onSelect={i => setPicked(i === picked ? null : i)}
-            emphasis={totals.bars.length-1} color="color-mix(in srgb,var(--ink-2) 60%,var(--line))"
+            <div className="flow-pair"><span>{!settings.hideAmounts && totals.expense > cap ? tr("Сверх лимита") : tr("Осталось в бюджете")} ›</span><Money value={Math.abs(cap-totals.expense)} currency={base} tone={!settings.hideAmounts && totals.expense > cap ? "negative" : "inherit"} /></div>
+          </button> : !settings.hideAmounts && !compact && !cat && totals.bars.length > 1 && <BarChart
+            data={totals.bars.map((bar,i) => ({label: totals.step === 1 || i%4 === 0 ? bar.label : "",value: incomeOnly ? bar.income : bar.expense,value2: !incomeOnly && filter.kind==="all" && totals.income>0 ? bar.income : undefined}))}
+            height={95} selected={picked} onSelect={i => setPicked(i === picked ? null : i)}
+            emphasis={totals.bars.length-1} color={incomeOnly ? "var(--positive)" : "var(--ard-chart)"}
             formatValue={v => formatMoney(v,{currency:base})} ariaLabel={incomeOnly ? tr("Доходы за период") : tr("Расходы за период")}
           />}
+          {shown && !settings.hideAmounts && <button className="fin33-link" type="button" onClick={()=>setFilter({period:"custom",from:shown.day,to:shown.last})}>
+            {tr("Операции за {0}",shown.tip)} ›
+          </button>}
+          {filter.kind === "all" && !cat && !settings.hideAmounts && !missing && <div className="flow-pair">
+            <span>{tr("Доходы минус расходы")}</span>
+            <Money value={(shown ?? totals).income - (shown ?? totals).expense} currency={base} sign="always" />
+          </div>}
         </>}
         <div className="flow-pair flow-total">
-          <span>{pluralN(filtered.length, ["операция", "операции", "операций"])}</span>
-          {(active || filter.query) && <button className="text-accent-ink" type="button" onClick={() => setFilter(DEFAULT_FILTER,true)}>{tr("Сбросить фильтры")}</button>}
+          <span aria-live="polite">{pluralN(filtered.length, ["операция", "операции", "операций"])}</span>
+          {!settings.hideAmounts && !missing && !cap && !cat && totals.bars.length>1 && totals.count>0 && <button type="button" className="min-h-11" onClick={()=>{setPicked(null); setCompact(!compact);}}>{compact ? tr("Показать график") : tr("Скрыть график")}</button>}
+          {(active || filter.query) && <button className="min-h-11 text-accent-ink" type="button" onClick={reset}>{tr("Сбросить фильтры")}</button>}
         </div>
       </section>}
 
@@ -291,7 +344,7 @@ export function TransactionsScreen() {
           text={tr("Попробуйте изменить запрос или фильтры.")}
           action={
             active || filter.query ? (
-              <Button size="md" variant="secondary" onClick={() => setFilter(DEFAULT_FILTER, true)}>{tr("Сбросить фильтры")}</Button>
+              <Button size="md" variant="secondary" onClick={reset}>{tr("Сбросить фильтры")}</Button>
             ) : undefined
           }
         />
@@ -299,10 +352,10 @@ export function TransactionsScreen() {
         <div className="pt-1">
           {groups.map((g) => (
             <section key={g.day || "all"} className="mt-6">
-              {g.day && <DayHeader day={g.day} net={totals.net.get(g.day) ?? 0} today={today} currency={settings.baseCurrency} />}
+              {g.day && <DayHeader day={g.day} net={missing ? undefined : totals.net.get(g.day)} today={today} currency={settings.baseCurrency} />}
               <div className="fin-group mx-4 overflow-hidden [&>*+*]:hairline-t">
                 {g.items.map((t) => (
-                  <TxRow key={t.id} tx={t} ctx={ctx} onOpen={(x) => { haptic(); nav.sheet("tx", { id: x.id }); }} onDelete={remove} />
+                  <TxRow key={t.id} tx={t} ctx={ctx} walletId={filter.walletId} onOpen={(x) => { haptic(); nav.sheet("tx", { id: x.id }); }} onDelete={t.kind === "debt" || neededGoalDeposit(t, envelopes) ? undefined : remove} />
                 ))}
               </div>
             </section>
@@ -316,7 +369,7 @@ export function TransactionsScreen() {
 }
 
 /** The day as a large figure, its name beside it and what it brought in or took. */
-function DayHeader({ day, net, today, currency }: { day: string; net: number; today: string; currency: string }) {
+function DayHeader({ day, net, today, currency }: { day: string; net?: number; today: string; currency: string }) {
   const delta = diffDays(day, today);
   const wd = capitalize(WEEKDAYS_LONG[weekdayIndex(day)]);
   const title = delta === 0 ? tr("Сегодня") : delta === -1 ? tr("Вчера") : wd;
@@ -328,7 +381,7 @@ function DayHeader({ day, net, today, currency }: { day: string; net: number; to
         <span className="block truncate text-headline font-semibold">{title}</span>
         <span className="block truncate text-caption text-ink-2">{sub}</span>
       </span>
-      <Money value={net} sign="always" currency={currency} tone={net > 0 ? "positive" : "muted"} className="text-subhead font-semibold" />
+      {net !== undefined && <Money value={net} sign="always" currency={currency} tone={net > 0 ? "positive" : "muted"} className="max-w-[52%] !whitespace-normal break-words text-right text-subhead font-semibold" />}
     </div>
   );
 }

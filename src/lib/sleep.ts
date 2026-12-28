@@ -13,12 +13,13 @@ export const fromMin = (min: number): string => {
   return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 };
 
-/** Minutes slept: from going to bed to waking, across midnight when needed. Never more than 24 h. */
+/** Across midnight when needed. Equal or incomplete times do not identify a night. */
 export function sleepMinutes(bed: string, wake: string): number {
+  if (!bed || !wake) return 0;
   const b = toMin(bed);
   const w = toMin(wake);
   const d = w - b;
-  return d > 0 ? d : d + 1440;
+  return d >= 0 ? d : d + 1440;
 }
 
 /** «7 ч 20 мин» parts. */

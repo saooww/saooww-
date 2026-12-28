@@ -8,8 +8,11 @@ import { tr } from "../i18n/i18n";
  * previous immutable state, so restoring it is exact and cheap.
  */
 export function undoable(message: string, change: () => void) {
-  const snapshot = pickData(useData.getState());
+  const previous = useData.getState();
+  const snapshot = pickData(previous);
   change();
+  // Rejected mutations have nothing to undo and must not signal success.
+  if (useData.getState() === previous) return false;
   nav.toast(message, {
     action: {
       label: tr("Отменить"),
@@ -19,6 +22,7 @@ export function undoable(message: string, change: () => void) {
       }
     }
   });
+  return true;
 }
 
 export function confirmDelete(opts: { title: string; message?: string; confirmLabel?: string; onConfirm: () => void }) {

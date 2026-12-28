@@ -1,0 +1,15 @@
+iPhone widgets
+All expenses recorded?
+Exit demo
+Weekend tasks: {0}
+The demo opens separately. Changes last until the page reloads.
+For the iOS prototype. Includes the payment date and lesson phrase if available. Amounts are optional. Unencrypted file, manual refresh. Valid for up to two hours.
+Include amounts in this file
+Could not save data
+Turn off weekend summary
+Open demo
+Weekend plans
+Weekend plans on Fridays
+Payments before Monday {0}, Sunday evening forecast {1}
+Payments tomorrow
+Save summary

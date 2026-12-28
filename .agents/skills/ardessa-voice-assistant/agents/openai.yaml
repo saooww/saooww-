@@ -1,0 +1,4 @@
+interface:
+  display_name: "ARDESSA Voice Assistant"
+  short_description: "Приватная диктовка и проверка черновиков ARDESSA"
+  default_prompt: "Используй $ardessa-voice-assistant. Проверь распознавание русских сумм, дат и счетов."

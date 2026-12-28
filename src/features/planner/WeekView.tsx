@@ -1,3 +1,4 @@
+import "./agenda.css";
 import { useOpticalMotion } from "../../ui/useOpticalMotion";
 import { useMemo, useState, type Dispatch, type SetStateAction } from "react";
 import { CalendarCheck, ChevronLeft, ChevronRight, Plus } from "../../ui/glyphs";
@@ -49,6 +50,8 @@ export function WeekView({offset, setOffset}:{offset:number; setOffset:Dispatch<
   }, [tasks, keep, days, events]);
 
   const label = offset === 0 ? tr("Эта неделя") : offset === 1 ? tr("Следующая неделя") : offset === -1 ? tr("Прошлая неделя") : "";
+  const openCount = days.reduce((n,d)=>n + byDay.get(d)!.open.filter(t=>!t.done).length,0);
+  const planned = events.filter(e=>!e.done && e.kind!=="task").length;
   const max = Math.max(1, ...days.map((d) => byDay.get(d)!.open.length));
 
   const jump = (d: DayKey) => {
@@ -59,15 +62,21 @@ export function WeekView({offset, setOffset}:{offset:number; setOffset:Dispatch<
 
   return (
     <div>
-      <div className="flex items-center justify-between px-3">
+      <div className="agenda-cover agenda-week mx-4">
+      <div className="flex items-center justify-between">
         <IconButton icon={ChevronLeft} label={tr("Предыдущая неделя")} variant="plain" onClick={() => setOffset((o) => o - 1)} />
-        <button type="button" onClick={() => setOffset(0)} className="text-center" aria-label={tr("К этой неделе")}>
+        <button type="button" onClick={() => { setSelected(undefined); setOffset(0); }} className="text-center" aria-label={tr("К этой неделе")}>
           <div className="text-headline font-semibold">{rangeTitle(from, to)}</div>
-          <div className="h-4 text-caption text-ink-3">{label}</div>
+          <div className="text-caption text-white/85">{label || from.slice(0,4)}</div>
         </button>
         <IconButton icon={ChevronRight} label={tr("Следующая неделя")} variant="plain" onClick={() => setOffset((o) => o + 1)} />
       </div>
 
+      <div className="mt-4 flex flex-wrap justify-between gap-1 text-footnote">
+        <span>{tr("Открытые дела")} · {openCount}</span>
+        <span>{tr("События")} · {planned}</span>
+      </div>
+      </div>
       {/* the week as a heat map: the busier the day, the deeper its colour */}
       <div className="af-life-week personal-week mt-3 grid grid-cols-7 gap-1.5 px-4">
         {days.map((d, i) => {
@@ -81,7 +90,7 @@ export function WeekView({offset, setOffset}:{offset:number; setOffset:Dispatch<
               type="button"
               aria-current={isToday ? "date" : undefined}
               onClick={() => jump(d)}
-              aria-label={[tr("{0}: {1} дел", capitalize(WEEKDAYS_LONG[i]), n), tr("Платежи"), slot.money.length].join(" ")}
+              aria-label={[tr("{0}: {1} дел", capitalize(WEEKDAYS_LONG[i]), n), tr("События"), slot.money.length].join(" ")}
               aria-pressed={d === (selected ?? today)}
               className="flex flex-col items-center gap-1 rounded-[14px] pb-2 pt-2 transition-colors active:opacity-80"
               style={{
@@ -98,7 +107,7 @@ export function WeekView({offset, setOffset}:{offset:number; setOffset:Dispatch<
         })}
       </div>
       <div className="mt-2 flex items-center justify-end gap-1.5 px-5 text-[11px] text-ink-3">
-        <span className="mr-auto flex items-center gap-1"><span className="h-1.5 w-1.5 rounded-full bg-warning" />{tr("Платежи")}</span>
+        <span className="mr-auto flex items-center gap-1"><span className="h-1.5 w-1.5 rounded-full bg-warning" />{tr("События")}</span>
         {tr("свободно")}
         {[0, 5, 12, 22].map((h) => (
           <span key={h} className="h-2.5 w-2.5 rounded-[3px]" style={{ background: h ? `color-mix(in srgb, var(--transfer) ${h}%, var(--surface))` : "var(--surface)", boxShadow: "inset 0 0 0 0.5px var(--line)" }} />
@@ -130,7 +139,7 @@ export function WeekView({offset, setOffset}:{offset:number; setOffset:Dispatch<
                 {past ? (
                   <span className="text-footnote text-ink-3">{tr("Ничего не было")}</span>
                 ) : (
-                  <button type="button" onClick={() => nav.sheet("quickAdd", { due: d })} className="flex h-9 items-center gap-1 text-footnote font-medium text-[var(--plan)] active:opacity-60" aria-label={tr("Дело на {0} {1}", dd.getDate(), MONTHS_GEN[dd.getMonth()])}>
+                  <button type="button" onClick={() => nav.sheet("quickAdd", { due: d })} className="flex min-h-11 items-center gap-1 text-footnote font-medium text-[var(--plan)] active:opacity-60" aria-label={tr("Дело на {0} {1}", dd.getDate(), MONTHS_GEN[dd.getMonth()])}>
                     <Plus size={14} strokeWidth={2.4} />{tr("Свободно")}
                   </button>
                 )}
@@ -146,14 +155,10 @@ export function WeekView({offset, setOffset}:{offset:number; setOffset:Dispatch<
                   </span>
                 </h3>
                 {!past && (
-                  <IconButton icon={Plus} label={tr("Дело на {0} {1}", dd.getDate(), MONTHS_GEN[dd.getMonth()])} size={30} onClick={() => nav.sheet("quickAdd", { due: d })} />
+                  <IconButton icon={Plus} label={tr("Дело на {0} {1}", dd.getDate(), MONTHS_GEN[dd.getMonth()])} size={44} onClick={() => nav.sheet("quickAdd", { due: d })} />
                 )}
               </div>
-              {slot.open.length + slot.done.length === 0 ? (
-                <div className="mx-4 rounded-lg border border-dashed border-line px-4 py-3 text-subhead text-ink-3">{past ? tr("Ничего не было") : tr("Свободно")}</div>
-              ) : (
-                <TaskList tasks={[...slot.open, ...slot.done]} showDate={false} />
-              )}
+              <TaskList tasks={[...slot.open, ...slot.done]} showDate={false} />
               {slot.money.length > 0 && (
                 <Group className="mt-2">
                   {slot.money.map((e) => (

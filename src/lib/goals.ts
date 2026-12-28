@@ -1,4 +1,6 @@
 import { addDays, addMonths, dayOf, eachDay, monthsBetween, monthTitle, type DayKey } from "./dates";
+import { goalPlan } from "./goalPlan";
+export { goalPlan } from "./goalPlan";
 import { walletEffects, type GoalInfo } from "./finance";
 import { formatMoney, type Minor } from "./money";
 import type { AppData, Goal, ID, Transaction } from "../store/types";
@@ -37,9 +39,14 @@ export function goalPace(goal: Goal, data: AppData, balances: Record<ID, Minor>,
     return s.length > 1 ? Math.round((s[s.length - 1].value - s[0].value) / 3) : 0;
   }
   const net = data.transactions
-    .filter((t: Transaction) => t.goalId === goal.id && dayOf(t.date) >= from && dayOf(t.date) <= today)
+    .filter((t: Transaction) => t.kind === "goal" && t.goalId === goal.id && dayOf(t.date) > from && dayOf(t.date) <= today)
     .reduce((acc, t) => acc + (t.flow === "out" ? t.amount : -t.amount), 0);
   return Math.round(net / 3);
+}
+
+function arrival(today: DayKey, months: number): DayKey | null {
+  const last = (9999 - Number(today.slice(0, 4))) * 12 + 12 - Number(today.slice(5, 7));
+  return Number.isSafeInteger(months) && months <= last ? addMonths(today, months) : null;
 }
 
 export type GoalStatus =
@@ -55,10 +62,11 @@ export type GoalStatus =
  */
 export function goalStatus(goal: Goal, info: GoalInfo, pace: Minor, today: DayKey): GoalStatus {
   if (info.done) return { kind: "done" };
-  const eta = pace > 0 ? addMonths(today, Math.ceil(info.remaining / pace)) : null;
+  const eta = pace > 0 ? arrival(today, Math.ceil(info.remaining / pace)) : null;
   if (!goal.deadline) return eta ? { kind: "open", eta } : { kind: "stalled" };
-  if (!eta) return info.saved > 0 ? { kind: "late", eta: null, needMonthly: info.monthly } : { kind: "stalled" };
-  return eta <= goal.deadline ? { kind: "onTrack", eta } : { kind: "late", eta, needMonthly: info.monthly };
+  if (goal.deadline < today) return { kind: "late", eta, needMonthly: null };
+  if (!eta) return info.saved > 0 ? { kind: "late", eta: null, needMonthly: goalPlan(info.remaining, today, goal.deadline).monthly } : { kind: "stalled" };
+  return eta <= goal.deadline || pace >= info.remaining ? { kind: "onTrack", eta } : { kind: "late", eta, needMonthly: goalPlan(info.remaining, today, goal.deadline).monthly };
 }
 
 /** One short line for the status, with a tone. */
@@ -84,7 +92,7 @@ export function goalStatusText(s: GoalStatus, currency: string): { text: string;
 export function goalHistory(goal: Goal, data: AppData, balances: Record<ID, Minor>, today: DayKey): Array<{ day: DayKey; value: Minor }> {
   const floor = addDays(today, -150);
   if (goal.walletId) return walletNativeSeries(data, balances, goal.walletId, floor, today);
-  const txs = data.transactions.filter((t: Transaction) => t.goalId === goal.id).sort((a, b) => (a.date < b.date ? -1 : 1));
+  const txs = data.transactions.filter((t: Transaction) => t.kind === "goal" && t.goalId === goal.id && dayOf(t.date) <= today).sort((a, b) => (a.date < b.date ? -1 : 1));
   if (!txs.length) return [{ day: today, value: 0 }];
   let run = 0;
   const pts: Array<{ day: DayKey; value: Minor }> = [];
@@ -126,7 +134,7 @@ export function goalWhatIf(goal: Goal, info: GoalInfo, pace: Minor, extra: Minor
   const monthsAt = (p: Minor) => (info.remaining > 0 && p > 0 ? Math.ceil(info.remaining / p) : null);
   const months = monthsAt(monthly);
   const base = monthsAt(now);
-  const eta = months === null ? null : addMonths(today, months);
+  const eta = months === null ? null : arrival(today, months);
   const meetsDeadline = goal.deadline && eta ? eta <= goal.deadline : null;
   const lateBy = goal.deadline && eta && eta > goal.deadline ? Math.max(1, Math.round(monthsBetween(goal.deadline, eta))) : 0;
   return { monthly, months, eta, earlierBy: months !== null && base !== null ? base - months : null, meetsDeadline, lateBy };
@@ -141,4 +149,21 @@ export function whatIfSteps(target: Minor): Minor[] {
   };
   const out = [0.005, 0.01, 0.02].map((k) => Math.max(10_000, nice(target * k)));
   return [...new Set(out)];
+}
+
+
+
+/** A transfer must be possible in the original currency on both sides.
+ * Never borrow by silently making the source account negative. */
+export function goalMoveIssue(goal: Goal, wallets: AppData["wallets"], balances: Record<ID, Minor>, saved: Minor,
+  walletId: ID | undefined, direction: "deposit" | "withdraw", amount: Minor) {
+  const available = (id?: ID) => wallets.some(w => w.id === id && !w.archived && w.currency === goal.currency);
+  if (goal.archived || !walletId || walletId === goal.walletId || !available(walletId) ||
+      (goal.walletId && !available(goal.walletId))) return "wallet";
+  if (!Number.isSafeInteger(amount) || amount <= 0) return "amount";
+  const balance = balances[walletId] ?? 0;
+  if (direction === "withdraw" && amount > saved) return "goal";
+  if (direction === "deposit" && amount > balance) return "funds";
+  const delta = direction === "deposit" ? amount : -amount;
+  return Number.isSafeInteger(balance - delta) && Number.isSafeInteger(saved + delta) ? null : "amount";
 }

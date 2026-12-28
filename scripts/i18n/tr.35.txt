@@ -1,0 +1,143 @@
+! Açık
+{0} ay
+Ses kaydedilmez. Eklemeden önce girişi kontrol edebilirsiniz.
+Bakiye değişmez
+Önceki
+Havalimanında
+Şehirde
+Açığın ilk gününde harcama hesaplarında {0} eksik olacak.
+Kafede
+Mağazada
+Otelde
+Restoranda
+Takside
+Dosya tutarları ve kategori adlarını içerir. Şifrelenmez.
+Bu tarayıcı sesleri desteklemiyor.
+Görev adını girin
+Bir cümle yazın
+Doğru
+{1} soruda {0} doğru
+Tekrar kaydet
+Doğru yanıt — {0}
+Tüm diyalog
+Aç
+Tümünü aç
+Tüm borçlar
+Siz
+Daha kısa bir dönem seçin.
+Başka bir dönem seçin veya gelir ve gider ekleyin.
+Hedefle aynı para biriminde başka bir hesap seçin.
+Seçiminiz uygulama kapanana kadar geçerli
+Grafikte tarih seç
+Ses
+Açık
+Diyalog
+Diyaloglar ve dinlediğini anlama
+Klavyeden dikte
+Size özel
+Dinlemek için cihazınızda İngilizce ses yüklü olmalı. Şimdilik diyaloğu okuyabilirsiniz.
+Raporu görmek ve dışa aktarmak için ana ekranda tutarları gösterin.
+Bir hesap ekleyip toplam bakiyeye dahil edin.
+Ejderha
+Bugünden itibaren ayda bir para ayırırsanız. Tahminde kalan borcun tamamı vadesinde düşülür. Faiz eklenmez.
+Vadesi geçmiş borçlarınız var
+Tüm dönem
+Завтра напомни оплатить интернет
+Gecikme
+{0} aylık birikim
+Birikim süresi bilinmiyor
+Uygulama sesleri
+Son üç aydan yalnızca harcama yapılan aylar dahil edildi ({0}).
+Değişim
+Borçlardaki değişim
+{0} tarihine kadar ödenecek
+Geçerli dönem
+Net varlık nasıl hesaplanır?
+{0} itibarıyla net varlık
+Güncel net varlık
+Koi
+İlk dokunuşta ve işlem ya da hedef kaydederken kısa sesler çalar. Tutarlar gizliyken sesler kapatılır.
+Cihazda dikte kullanılamıyor. Yazın veya klavyenizin mikrofonunu kendi gizlilik ayarlarıyla kullanın.
+En düşük harcama bakiyesi {1} tarihinde {0}.
+Мне Андрей должен 15 тысяч до пятницы
+Tren istasyonunda
+Gün sonunda
+Ay sayısı
+Dinleme
+Güncel hesap bakiyeleri
+Birikim {0}. Aylık ortalama harcama {1}.
+Rusça, örneğin «такси 850 вчера»
+Özelleştir
+Konuşma anlaşılamadı. Yazın veya mikrofon erişimini kontrol edin.
+Rapor kaydedilemedi
+Hafta, ay ve yıl · PDF ve Excel
+Karşılaştırma için yeterli veri yok
+Bu dönemde işlem yok
+Ödemeleri kontrol etmek için harcama hesabı yok.
+{0} itibarıyla bakiye yetersiz
+Yeni alıştırma
+Geçmişte en az bir ay için harcama verisi gerekiyor.
+Günlük olağan harcama {0}.
+Zorunlu ödemeler
+Bir cümle söyleyin. Duraklayınca taslak görünür.
+Ожидаемая зарплата 120 тысяч на 25 число
+Kalan {0}. Dönem içinde ödenecek {1}.
+Ayda {0} ayırın
+Tümünü kapat
+Kaydı iptal et
+Rapor kullanılamıyor
+Raporlar
+Cümleyi temizle
+Geri ödeme planı
+Bakiye planlı ödemelere yetiyor
+Günlük harcamalar %10 daha düşük. Planlı ödemeler değişmez.
+Hataları gözden geçir
+Ödeme, hesap bakiyesini ve borcu aynı tutarda azaltır. Net varlık değişmez.
+Hazırlanıyor…
+Öneriler 30 günlük harcamalarınıza, yaklaşan ödemelerinize ve hedeflerinizin ilerlemesine dayanır. Seçiminiz bu cihazda saklanır.
+Tekrarlanan harcamalarınız, ödemeleriniz veya hedefleriniz olduğunda öneriler görünür.
+Sesli giriş için tutarları gösterin.
+Metni göster
+Örnek deneyin
+Gelirler ve size yapılan geri ödemeler 14 gün geç gelir. Hesaptan çıkış tarihleri değişmez.
+Потратил 850 на такси
+Önceki diyalog
+Girişi kontrol et
+Bu dönemdeki işlemlerin hesaplarını kontrol edin.
+Hesabı ve para birimini kontrol edin.
+Kullanılabilirlik kontrol ediliyor…
+Net varlık tahmini
+Gecikmiş {0} tutarındaki gelirler hariç tutuldu.
+Tahmin bölümü
+Cihazda ses tanıma
+Plan dışı harcamalar henüz hesaplanmadı.
+Analiz görünümü
+Sonuç
+Rusça konuş
+Konuşma hızı
+Çeviriyi gizle
+Sonraki diyalog
+Dinliyorum…
+Karşı taraf
+Durum
+Senaryo
+Harcama −%10
+Alıştırma tamamlandı
+Ödenecek borcunuz yok
+Adı girip vadeyi kontrol edin.
+Eksik döviz kurlarını girin.
+Tek bir tutar girip tarihi kontrol edin.
+Hesaplama için vade girin
+Tarihi doğrulayın
+Mevcut bir hedefin adını belirtin.
+Tüm hesapların gelir ve giderleri sizin kurlarınızla hesaplanır. Transferler, hedefler ve borçlar hariç tutulur.
+Yalnızca kayıtlı planlar, düzenli işlemler ve vadeli borçlar dahil edilir.
+Finansal sağlık
+Cümle
+Kontrol edilecek cümle
+Hesap dışı hedefler
+Sık yapılan harcama
+İpek
+karşılaştırılan dönem
+güncel net varlığa göre
+• Ödeme veya tahsilat

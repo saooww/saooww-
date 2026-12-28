@@ -15,7 +15,7 @@ import type { SleepEntry } from "../../store/types";
 import { nav } from "../../store/ui";
 import { Screen } from "../../nav/Screen";
 import { spring } from "../../ui/motion";
-import { Button, EmptyState, IconButton, Segmented } from "../../ui/primitives";
+import { Button, EmptyState, IconButton, Segmented, Toggle } from "../../ui/primitives";
 import { Sheet, SheetAction, useSheet } from "../../ui/Sheet";
 import { tr } from "../../i18n/i18n";
 
@@ -220,12 +220,13 @@ export function SleepScreen() {
   const streak = sleepStreak(all, today);
   const insights = useMemo(() => sleepInsights(inRange, goal), [inRange, goal]);
   const open = (day: DayKey) => nav.sheet("sleep", { day });
+  const prompt = useData(s => !s.settings.sleepPromptOff);
   const hasToday = all.some((e) => e.day === today);
 
   return (
     <Screen className="aux-sleep personal-sleep" title={tr("Сон")} large={!mobile} actions={<IconButton icon={Moon} label={tr("Записать ночь")} onClick={() => open(today)} />}>
       {all.length === 0 ? (
-        <EmptyState icon={Moon} title={tr("Как вы спите?")} text={tr("Записывайте, когда легли и встали и как себя чувствуете: приложение покажет режим, недосып и то, как сон влияет на настроение.")} action={<Button size="md" icon={Moon} onClick={() => open(today)}>{tr("Записать первую ночь")}</Button>} />
+        <EmptyState icon={Moon} title={tr("Как вы спите?")} text={tr("Отмечайте время сна и самочувствие. В истории увидите свой режим и среднюю продолжительность сна.")} action={<Button size="md" icon={Moon} onClick={() => open(today)}>{tr("Записать первую ночь")}</Button>} />
       ) : (
         <div className="flex flex-col gap-4 pb-6">
           {mobile && <section className="personal-sleep-sky">
@@ -336,6 +337,10 @@ export function SleepScreen() {
           <MonthHeat month={month} onMonth={setMonth} entries={all} goal={goal} onPick={open} />
         </div>
       )}
+      <div className="panel mx-4 mb-8 flex min-h-14 items-center justify-between gap-3 rounded-[18px] px-4 py-3 text-subhead">
+        {tr("Спрашивать о сне утром")}
+        <Toggle label={tr("Спрашивать о сне утром")} checked={prompt} onChange={on=>useData.getState().updateSettings({sleepPromptOff:!on})} />
+      </div>
     </Screen>
   );
 }
@@ -380,20 +385,21 @@ export function SleepSheet({ day: dayProp }: { day?: DayKey }) {
   const gap = goal - minutes;
 
   const save = () => {
+    if (!minutes) return;
     useData.getState().saveSleep(day, { bed, wake, quality, mood, energy, note: note.trim() || undefined });
     haptic("success");
     close();
   };
 
   return (
-    <Sheet className="aux-sleep-sheet personal-night" title={day === today ? tr("Как вы спали?") : capitalize(formatDate(day))} left={<SheetAction onClick={close}>{tr("Отмена")}</SheetAction>} right={<SheetAction strong onClick={save}>{tr("Готово")}</SheetAction>}>
+    <Sheet className="aux-sleep-sheet personal-night" title={day === today ? tr("Как вы спали?") : capitalize(formatDate(day))} left={<SheetAction onClick={close}>{tr("Отмена")}</SheetAction>} right={<SheetAction strong disabled={!minutes} onClick={save}>{tr("Готово")}</SheetAction>}>
       <div className="flex flex-col gap-4 pt-1">
         <section className="aux-sleep-hero panel relative mx-4 overflow-hidden rounded-[22px] p-4">
           <span aria-hidden className="pointer-events-none absolute inset-0" style={{ background: "radial-gradient(90% 130% at 50% 0%, color-mix(in srgb, var(--sleep) 18%, transparent), transparent 70%)" }} />
           <div className="relative text-center">
             <div className="mb-2 text-footnote text-ink-2">{formatDate(day,{long:true})}</div>
-            <div className={cn("num-display text-[40px] leading-none", odd && "text-warning")}>{dur(minutes)}</div>
-            <div className="mt-1.5 text-footnote text-ink-2">{odd ? tr("Проверьте время") : gap > 15 ? tr("Не хватило {0}", dur(gap)) : gap < -15 ? tr("Больше цели на {0}", dur(-gap)) : tr("Ровно по цели")}</div>
+            <div className={cn("num-display text-[40px] leading-none", odd && "text-warning")}>{minutes ? dur(minutes) : "—"}</div>
+            <div role="status" className="mt-1.5 text-footnote text-ink-2">{!minutes ? tr("Укажите разное время сна и подъёма") : odd ? tr("Проверьте время") : gap > 15 ? tr("Не хватило {0}", dur(gap)) : gap < -15 ? tr("Больше цели на {0}", dur(-gap)) : tr("Ровно по цели")}</div>
           </div>
           <div className="relative mt-4 grid grid-cols-2 gap-2.5">
             {[
@@ -402,7 +408,11 @@ export function SleepSheet({ day: dayProp }: { day?: DayKey }) {
             ].map((t) => (
               <label key={t.id} className="tile flex h-[68px] flex-col justify-center rounded-[16px] px-3.5">
                 <span className="flex items-center gap-1.5 text-caption text-ink-3"><t.icon size={13} />{t.label}</span>
-                <input type="time" value={t.v} onChange={(e) => e.target.value && t.set(e.target.value)} aria-label={t.label} className="num mt-0.5 w-full min-w-0 bg-transparent text-[22px] font-semibold outline-none [color-scheme:dark] [&::-webkit-calendar-picker-indicator]:hidden" />
+                {/* Keep the same 24-hour readout as history. Only the active editor follows the system time picker. */}
+                <span className="num relative mt-0.5 block h-8 text-[22px] font-semibold">
+                  <input type="time" value={t.v} onChange={(e) => t.set(e.target.value)} aria-label={t.label} aria-invalid={!minutes} className="peer absolute inset-0 h-full w-full min-w-0 bg-transparent text-[18px] opacity-0 focus:opacity-100 [&::-webkit-calendar-picker-indicator]:hidden" />
+                  <span aria-hidden="true" className="pointer-events-none peer-focus:invisible">{t.v || "—"}</span>
+                </span>
               </label>
             ))}
           </div>
@@ -418,7 +428,7 @@ export function SleepSheet({ day: dayProp }: { day?: DayKey }) {
           <input value={note} onChange={(e) => setNote(e.target.value)} placeholder={tr("Заметка: кофе вечером, шумно, поздний ужин…")} aria-label={tr("Заметка")} className="w-full bg-transparent text-body outline-none placeholder:text-ink-3" />
         </section>
 
-        <div className="px-4"><Button block onClick={save}>{tr("Сохранить запись")}</Button></div>
+        <div className="px-4"><Button block disabled={!minutes} onClick={save}>{tr("Сохранить запись")}</Button></div>
         {existing && (
           <div className="px-4">
             <Button variant="secondary" size="md" block icon={Trash2} className="text-negative" onClick={() => confirmDelete({title:tr("Удалить запись?"),message:formatDate(day,{long:true}),onConfirm:()=>{

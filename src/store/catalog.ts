@@ -1,4 +1,4 @@
-import type { CardStyle, Category, WalletKind, CardPattern } from "./types";
+import type { CardDesign, CardStyle, Wallet, Category, WalletKind, CardPattern } from "./types";
 import { tr } from "../i18n/i18n";
 
 /**
@@ -86,6 +86,8 @@ export function walletKindInfo(kind: WalletKind) {
 }
 
 export interface CardMaterial {
+  design?: CardDesign;
+  accent?: string;
   id: CardStyle;
   /** Line-work drawn on the card (default: the sail) */
   pattern?: CardPattern;
@@ -228,10 +230,48 @@ export function customMaterial(hex: string): CardMaterial {
   };
 }
 
-/** The look of a wallet's card: its colour (or own colour) and its pattern. */
-export function materialFor(w: { style: CardStyle; customColor?: string; pattern?: CardPattern }): CardMaterial {
-  const base = w.customColor ? customMaterial(w.customColor) : materialOf(w.style);
-  return w.pattern ? { ...base, pattern: w.pattern } : base;
+export type CardLook = Pick<Wallet, "style" | "customColor" | "pattern" | "design">;
+
+/** Atlas positions are fixed at build time. A backup can only select a known artwork or a local photo id. */
+export const ARTWORK = [
+  { id: "ivory", name: tr("Дракон"), pos: "var(--art-nocturne) 0% 0% / 201% 201%", color: "#e7bb72", light: false },
+  { id: "koi", name: tr("Кои"), pos: "var(--art-nocturne) 100% 0% / 201% 201%", color: "#fa4f52", light: false },
+  { id: "midnight", name: tr("Полночь"), pos: "var(--art-nocturne) 0% 100% / 201% 201%", color: "#427ffd", light: false },
+  { id: "silk", name: tr("Шёлк"), pos: "var(--art-nocturne) 100% 100% / 201% 201%", color: "#38d5ab", light: false },
+  { id: "fuji", name: tr("Фудзи"), pos: "var(--art-east) 0% 0% / 201% 201%", color: "#f35e46", light: false },
+  { id: "wave", name: tr("Прибой"), pos: "var(--art-east) 100% 0% / 201% 201%", color: "#6fb5ff", light: false },
+  { id: "panther", name: tr("Пантера"), pos: "var(--art-east) 0% 100% / 201% 201%", color: "#e5aa61", light: false },
+  { id: "aurora", name: tr("Полярная ночь"), pos: "var(--art-east) 100% 100% / 201% 201%", color: "#54efd8", light: false },
+  { id: "crane", name: tr("Журавль"), pos: "var(--art-west) 0% 0% / 201% 201%", color: "#cd914b", light: true },
+  { id: "veloce", name: tr("Скорость"), pos: "var(--art-west) 100% 0% / 201% 201%", color: "#ff4658", light: false },
+  { id: "orbit", name: tr("Орбита"), pos: "var(--art-west) 0% 100% / 201% 201%", color: "#94cdff", light: false },
+  { id: "opal", name: tr("Опал"), pos: "var(--art-west) 100% 100% / 201% 201%", color: "#c5a5ff", light: true },
+  { id: "tower", name: "Nightfall", pos: "var(--art-tower) 52% 38% / cover", color: "#fb4057", light: false },
+  { id: "metal", name: "Ardessa", pos: "var(--art-metal) center / cover", color: "#cf273a", light: false }
+];
+
+const hex = (color?: string) => typeof color === "string" && /^#[0-9a-f]{6}$/i.test(color) ? color : undefined;
+export function materialFor(w: CardLook): CardMaterial {
+  const design = w.design;
+  const own = hex(w.customColor);
+  const base = own ? customMaterial(own) : materialOf(w.style);
+  const photo = design?.photo && /^p-[\w-]+$/.test(design.photo);
+  const art = ARTWORK.find(a => a.id === design?.art);
+  const accent = hex(design?.accent) ?? art?.color ?? base.swatch;
+  if (!art && !photo) return { ...base, design, accent, pattern:w.pattern };
+  const light = !photo && !!art?.light;
+  const ink = light ? "#1e1922" : "#ffffff";
+  const tint = light ? "255,249,242" : "2,7,16";
+  const underlay = photo ? "var(--art-photo,linear-gradient(#142132,#060d17)) " +
+    Math.min(100, Math.max(0, Number(design?.crop ?? 50) || 0)) + "% " +
+    Math.min(100, Math.max(0, Number(design?.crop ?? 50) || 0)) + "% / cover" : art!.pos;
+  const background = [
+    "linear-gradient(90deg,rgba(" + tint + "," + (photo ? ".78" : ".54") + "),rgba(" + tint + ",.32) 40%,transparent 86%)",
+    "linear-gradient(0deg,rgba(" + tint + ",.56),transparent 42%,transparent 76%,rgba(" + tint + ",.22))",
+    underlay + " no-repeat"
+  ].join(", ");
+  return { ...base, name: photo ? tr("Моё фото") : art!.name, design, pattern:w.pattern ?? "none", accent, light, ink, background,
+    inkMuted:light ? "#39303b" : "#f2f5fc", line:light ? "#20152527" : "#fff3", glow:accent + "5c", swatch:accent };
 }
 
 export function materialOf(style: CardStyle): CardMaterial {

@@ -1,8 +1,9 @@
+import { usePrivateText } from "../../ui/privateText";
 import "../../styles/optics-finance.css";
 import { useMemo, useState } from "react";
 import { ArrowDownToLine, ArrowUpFromLine, Pencil, Star, Target, Trash2 } from "../../ui/glyphs";
 import { dayOf, formatDate, formatDayHeading, pluralN } from "../../lib/dates";
-import { goalPace, goalStatus } from "../../lib/goals";
+import { goalPace, goalPlan, goalStatus } from "../../lib/goals";
 import { goalInfo, goalSaved } from "../../lib/finance";
 import { formatMoney } from "../../lib/money";
 import { useAppData, useBalances, useEnvelopes, useToday } from "../../store/hooks";
@@ -15,6 +16,8 @@ import { GoalVisual } from "./GoalVisual";
 import { GoalPaceChart } from "./GoalPace";
 import { GoalWhatIf } from "./GoalWhatIf";
 import { GoalTasks } from "./GoalTasks";
+import { TripPreparation } from "./TripPreparation";
+import { TravelLesson } from "../english/TravelLesson";
 import { Money } from "../../ui/Money";
 import { Button, EmptyState, Group, IconChip, Row } from "../../ui/primitives";
 import { tr } from "../../i18n/i18n";
@@ -24,6 +27,8 @@ export function GoalDetail({ id }: { id: ID }) {
   const transactions = useData((s) => s.transactions);
   const wallets = useData((s) => s.wallets);
   const data = useAppData();
+  const hidden = data.settings.hideAmounts;
+  const display = usePrivateText();
   const balances = useBalances();
   const env = useEnvelopes();
   const today = useToday();
@@ -45,40 +50,43 @@ export function GoalDetail({ id }: { id: ID }) {
   }
 
   const info = goalInfo(goal, goalSaved(goal, env, balances), today);
+  const plan = goalPlan(info.remaining,today,goal.deadline);
   const linked = goal.walletId ? wallets.find((w) => w.id === goal.walletId) : undefined;
   const status = goalStatus(goal, info, pace, today);
   const shown = allHistory ? history : history.slice(0, 5);
 
   return (
-    <Screen title={goal.name} className="optics-view fin-view fin-tone-gold" actions={<button type="button" className="h-9 px-1 text-body text-accent-ink" onClick={() => nav.sheet("goal", { editId: goal.id })}>{tr("Изменить")}</button>}>
+    <Screen title={display(goal.name)} className="optics-view fin-view fin-tone-gold" actions={<button type="button" className="h-9 px-1 text-body text-accent-ink" onClick={() => nav.sheet("goal", { editId: goal.id })}>{tr("Изменить")}</button>}>
       <div className="px-4 pt-1">
-        <GoalVisual goal={goal} info={info} status={status} big />
+        <GoalVisual goal={goal} info={info} status={status} />
       </div>
 
-      <div className="panel mx-4 mt-3 rounded-[22px] px-4 pb-3 pt-4">
-        <div className="mb-2 text-footnote font-medium text-ink-2">{tr("Темп накоплений")}</div>
-        <GoalPaceChart goal={goal} info={info} />
-      </div>
-
-      <GoalWhatIf goal={goal} info={info} />
-
-      {!info.done && (
-        <div className="mt-6 grid grid-cols-2 gap-2.5 px-5">
-          <Button icon={ArrowDownToLine} onClick={() => nav.sheet("goalMoney", { goalId: goal.id, direction: "deposit" })}>{tr("Пополнить")}</Button>
+      <div className="mx-4 mt-3 flex gap-2.5 [&>*]:min-w-0 [&>*]:flex-1">
+          {!info.done && <Button icon={ArrowDownToLine} onClick={() => nav.sheet("goalMoney", { goalId: goal.id, direction: "deposit" })}>{tr("Пополнить")}</Button>}
           <Button variant="secondary" icon={ArrowUpFromLine} disabled={info.saved <= 0} onClick={() => nav.sheet("goalMoney", { goalId: goal.id, direction: "withdraw" })}>{tr("Снять")}</Button>
+      </div>
+
+      {!hidden && <>
+        <div className="panel mx-4 mt-3 rounded-[22px] px-4 pb-3 pt-4">
+          <div className="mb-2 text-footnote font-medium text-ink-2">{tr("Темп накоплений")}</div>
+          <GoalPaceChart goal={goal} info={info} />
         </div>
-      )}
+
+        <GoalWhatIf goal={goal} info={info} />
+      </>}
 
       <div className="mt-6 flex flex-col gap-5">
-        <Group footer={linked ? tr("Прогресс равен балансу кошелька «{0}». Пополнение — это перевод на него.", linked.name) : tr("У цели свой баланс: пополнения переносят деньги из кошелька, а снятие возвращает их обратно.")}>
+        <Group footer={linked ? tr("Прогресс равен балансу кошелька «{0}». Пополнение — это перевод на него.", display(linked.name)) : tr("У цели свой баланс: пополнения переносят деньги из кошелька, а снятие возвращает их обратно.")}>
           {!info.done && <Row title={tr("Осталось накопить")} value={<Money value={info.remaining} currency={goal.currency} />} />}
-          <Row title={tr("Срок")} value={goal.deadline ? `${formatDate(goal.deadline, { year: "always" })}${info.monthsLeft !== null && info.monthsLeft > 0 ? ` · ${pluralN(Math.max(1, Math.round(info.monthsLeft)), ["месяц", "месяца", "месяцев"])}` : ""}` : tr("Без срока")} />
-          {info.monthly !== null && !info.done && <Row title={tr("Откладывать в месяц")} value={<span className="font-semibold text-ink">{formatMoney(info.monthly, { currency: goal.currency })}</span>} />}
-          {!info.done && <Row title={tr("Темп за 3 месяца")} value={pace > 0 ? tr("{0} в месяц", formatMoney(Math.round(pace / 100) * 100, { currency: goal.currency })) : tr("нет пополнений")} />}
-          {linked && <Row title={tr("Кошелёк")} value={linked.name} chevron onClick={() => nav.push("wallet", { id: linked.id })} />}
+          <Row title={tr("Срок")} value={goal.deadline ? `${formatDate(goal.deadline, { year: "always" })}${plan.days !== null && plan.days > 0 && !info.done ? ` · ${pluralN(plan.days, ["день", "дня", "дней"])}` : ""}` : tr("Без срока")} />
+          {info.monthly !== null && !info.done && <Row title={tr("Откладывать в месяц")} value={<Money value={info.monthly} currency={goal.currency} className="font-semibold text-ink" />} />}
+          {!info.done && <Row title={tr("Темп за 3 месяца")} value={hidden ? tr("Сумма скрыта") : pace > 0 ? tr("{0} в месяц", formatMoney(pace, { currency: goal.currency })) : tr("нет прироста")} />}
+          {linked && <Row title={tr("Кошелёк")} value={display(linked.name)} chevron onClick={() => nav.push("wallet", { id: linked.id })} />}
         </Group>
 
         <GoalTasks goal={goal} />
+        <TripPreparation key={goal.id} goal={goal} />
+        <TravelLesson goal={goal} />
 
         <section>
           <h2 className="section-label px-5 pb-2.5">{tr("История")}</h2>
@@ -94,8 +102,8 @@ export function GoalDetail({ id }: { id: ID }) {
                     key={t.id}
                     leading={<IconChip icon={deposit ? ArrowDownToLine : ArrowUpFromLine} size={34} />}
                     title={deposit ? tr("Пополнение") : tr("Снятие")}
-                    subtitle={`${formatDayHeading(dayOf(t.date))}${w ? ` · ${deposit ? tr("из") : tr("в")} «${w.name}»` : ""}`}
-                    value={<Money value={deposit ? t.amount : -t.amount} sign="always" tone={deposit ? "positive" : "default"} currency={goal.currency} />}
+                    subtitle={`${formatDayHeading(dayOf(t.date))}${w ? ` · ${deposit ? tr("из") : tr("в")} «${display(w.name)}»` : ""}`}
+                    value={<Money value={deposit ? t.toAmount ?? t.amount : -t.amount} sign="always" tone={deposit ? "positive" : "default"} currency={goal.currency} />}
                     onClick={() => nav.sheet("tx", { id: t.id })}
                   />
                 );
@@ -119,8 +127,8 @@ export function GoalDetail({ id }: { id: ID }) {
             destructive
             onClick={() =>
               confirmDelete({
-                title: tr("Удалить «{0}»?", goal.name),
-                message: linked ? tr("Кошелёк и его деньги останутся без изменений.") : info.saved > 0 ? tr("Накопленные {0} вернутся в кошельки, из которых их переводили.", formatMoney(info.saved, { currency: goal.currency })) : undefined,
+                title: tr("Удалить «{0}»?", display(goal.name)),
+                message: linked ? tr("Кошелёк и его деньги останутся без изменений.") : info.saved > 0 ? tr("Накопленные {0} вернутся в кошельки, из которых их переводили.", hidden ? tr("Сумма скрыта") : formatMoney(info.saved, { currency: goal.currency })) : undefined,
                 onConfirm: () => {
                   nav.pop();
                   setTimeout(() => undoable(tr("Цель удалена"), () => useData.getState().deleteGoal(goal.id)), 380);

@@ -119,24 +119,18 @@ export function BalanceHero({ actions, children }: { actions: (id?: string) => R
             <button type="button" onClick={() => nav.sheet("wallet")} className="min-h-11 max-w-[64%] text-left text-title-2 font-semibold">{tr("Добавьте первый счёт")}</button>
           )}
           <div aria-live="polite" className="nf-caption mt-2 text-footnote">
-            {hidden ? tr("Суммы скрыты") : card?.walletId ? [card.subtitle, card.ident].filter(Boolean).join(" · ") : card ? (
-              <span>{tr("Для трат")}  <Money value={spendable.total} currency={card.currency} privacy /></span>
+            {hidden ? tr("Суммы скрыты") : card?.walletId ? [card.subtitle === card.title ? card.currency : card.subtitle, card.ident].filter(Boolean).join(" · ") : card ? (
+              <button type="button" className="-my-2 inline-flex min-h-11 flex-wrap items-center gap-2 text-left" onClick={()=>spendable.missing.length ? nav.push("currencies") : nav.sheet("day",{accountsOpen:true})}>
+                {spendable.missing.length ? tr("Для расчёта нужен курс {0}",spendable.missing.join(", ")) : <>{tr("Для трат")} <Money value={spendable.total} currency={card.currency} privacy /><ChevronDown size={14}/></>}
+              </button>
             ) : null}
-            {card && !card.walletId && !hidden && change.delta !== 0 ? (
-              <div className="nf-month" aria-label={tr("Капитал за месяц")}>
-                <span className={cn("font-semibold", change.delta > 0 ? "text-[#88f6cb]" : "text-[#ffabb0]")}>
-                  {change.delta > 0 ? "↗ +" : "↘ −"}{formatMoney(Math.abs(change.delta), { currency: card.currency })}
-                  {change.pct !== null ? " · " + formatPercent(Math.abs(change.pct), Math.abs(change.pct) < 0.1 ? 1 : 0) : ""}
-                </span>{" "}<span className="inline-block">{tr("за этот месяц")}</span>
-              </div>
-            ) : null}
-            {card?.footnote && <span>{card.footnote}</span>}
+            {!hidden && card?.footnote && !spendable.missing.length && <span>{card.footnote}</span>}
           </div>
           {cards.length > 1 && (
             <div className="nf-dots flex">
               {cards.slice(start, start + 6).map((c, k) => (
                 <button key={c.key} type="button" aria-label={c.title} aria-pressed={start + k === i} onClick={() => go(start + k)} className="grid h-11 w-11 place-items-center">
-                  <motion.span className="block h-[5px] rounded-full bg-white" initial={false}
+                  <motion.span className="block h-[6px] rounded-full bg-white shadow-sm" initial={false}
                     animate={{ width: start + k === i ? 20 : 6, opacity: start + k === i ? 1 : 0.48 }}
                     transition={animateCard ? spring.snappy : { duration: 0 }} />
                 </button>
@@ -148,6 +142,14 @@ export function BalanceHero({ actions, children }: { actions: (id?: string) => R
         {actions(card?.walletId ?? undefined)}
       </div>
       <div className="nf-summary">{children}</div>
+      {card && !card.walletId && !hidden && change.delta !== 0 ? (
+        <div className="nf-month" aria-label={tr("Капитал за месяц")}>
+          <span className={cn("font-semibold", change.delta > 0 ? "text-positive" : "text-negative")}>
+            {change.delta > 0 ? "↗ +" : "↘ −"}{formatMoney(Math.abs(change.delta), { currency: card.currency })}
+            {change.pct !== null ? " · " + formatPercent(Math.abs(change.pct), Math.abs(change.pct) < 0.1 ? 1 : 0) : ""}
+          </span>{" "}<span className="inline-block">{tr("за этот месяц")}</span>
+        </div>
+      ) : null}
     </div>
   );
 }

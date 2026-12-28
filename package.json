@@ -1,14 +1,15 @@
 {
   "name": "kapital-finance-app",
   "private": true,
-  "version": "3.1.0",
+  "version": "3.5.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
+    "ios:prepare": "KAPITAL_TARGET=artifact vite build && node scripts/ios-bundle.cjs",
     "typecheck": "tsc",
     "preview": "vite preview",
-    "test": "esbuild tests/logic.test.ts --bundle --platform=node --format=esm --outfile=node_modules/.cache/logic.test.mjs --log-level=warning && node node_modules/.cache/logic.test.mjs && npm run test:finance --silent && node tests/nightfall.test.mjs",
+    "test": "esbuild tests/logic.test.ts --bundle --platform=node --format=esm --outfile=node_modules/.cache/logic.test.mjs --log-level=warning && node node_modules/.cache/logic.test.mjs && npm run test:finance --silent && node tests/modules.mjs && node tests/nightfall.test.mjs",
     "e2e": "playwright test",
     "glyphs": "node scripts/gen-glyphs.mjs",
     "test:finance": "esbuild tests/finance.test.ts --bundle --platform=node --format=esm --outfile=node_modules/.cache/finance.test.mjs --log-level=warning && node node_modules/.cache/finance.test.mjs",

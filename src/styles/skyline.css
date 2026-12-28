@@ -1,0 +1,188 @@
+/* Home dashboard. Sky lighting lives in the 3D scene, including during an orbit. */
+body {
+  --ard-chart: #8bc9fd;
+  --ard-mist: #284565;
+  --ard-glass: #0c1521;
+  --ard-sky: #09111c;
+}
+body[data-theme=dark] { --bg:#070f19; --surface:#101a27; }
+body[data-theme=light] { --ard-chart:#1168aa; }
+body[data-accent]:not([data-accent=ardessa]) { --ard-chart:var(--accent-ink); }
+body[data-palette=aurora] {
+  --ard-mist:#006e65; --ard-sky:#031719; --ard-glass:#072323; --ink-2:#b7d5d1;
+}
+body[data-palette=eclipse] {
+  --ard-mist:#704698; --ard-sky:#120f25; --ard-glass:#1f142b; --ink-2:#d4c6e2;
+}
+body[data-palette=pearl] {
+  --ard-mist:#ec9a52; --ard-sky:#eed3bf; --ink:#2c1109; --ink-2:#694331; --ink-3:#775749;
+}
+body[data-theme] .app-canvas {
+  background:radial-gradient(ellipse 66% 33% at 45% 56%,color-mix(in srgb,var(--ard-mist) 11%,transparent),transparent),var(--bg);
+}
+body .nf-world::before, body .nf-view::after { display:none }
+body .nf-world {background:var(--ard-sky);}
+body .nf-world::after {background:radial-gradient(ellipse 56% 61% at 9% 26%,color-mix(in srgb,var(--ard-sky) 93%,transparent),transparent)}
+.nf-view { isolation:isolate; }
+.nf-view:not([data-mode=webgl])::before, .nf-film[data-mode=frames]::before {
+  content:""; pointer-events:none; position:absolute; inset:0; z-index:1;
+  background:linear-gradient(154deg,var(--ard-mist),transparent 68%); mix-blend-mode:color;
+}
+.nf-view[data-mode=frames]::before {display:none}
+.nf-film { position:relative }
+[data-palette=pearl] .nf-view:not([data-mode=webgl])::before, [data-palette=pearl] .nf-film[data-mode=frames]::before {
+  background:linear-gradient(140deg,#eed3bf 0%, #ffc997 40%, transparent 64%);
+  mix-blend-mode:screen; mask-image:linear-gradient(black 24%,transparent 62%);
+}
+.nf-swipe .nf-selection button:first-child {font-size:calc(18px * var(--text-scale))}
+.nf-swipe .nf-caption {font-size:calc(15px * var(--text-scale));margin-top:7px}
+.nf-swipe .nf-dots {margin:9px 0 0 -12px;max-width:100%}
+.nf-swipe .nf-dots button {width:44px}
+.nf-swipe .nf-balance span span {opacity:1}
+.nf-head .nf-actions.grid {
+  margin:0 3.5% 16px; border-radius:20px;
+  background:linear-gradient(162deg,#ffffff0d,transparent 58%),color-mix(in srgb,var(--ard-glass) 73%,transparent);
+  box-shadow:inset 0 1px 0 #f1f8ff45,inset 0 0 0 1px #e6ecff20,0 6px 18px #0001;
+}
+.nf-head .nf-actions .text-footnote {font-size:clamp(12px,calc(15px * var(--text-scale)),17px)}
+.nf-head .nf-actions [data-action-tone=expense] {color:#ff534b}
+.nf-head .nf-actions [data-action-tone=transfer] {color:#9ed6ff}
+.nf-summary {margin-inline:4%}
+.nf-summary .nf-daily {
+  padding:6px 2.8% 20px; border:none;
+}
+.nf-summary .nf-daily .horizon-caption {font-size:calc(18px * var(--text-scale)); letter-spacing:-.03em}
+.nf-summary .nf-daily .horizon-value {font-size:clamp(31px,9.7vw,43px);margin-top:5px}
+.nf-daily .ard-track {height:8px; background:color-mix(in srgb,var(--ink) 18%,transparent)}
+.nf-summary .nf-forecast, .nf-summary .ard-upcoming {
+  border-radius:18px; padding:12px 4%;
+  box-shadow:inset 0 1px 0 color-mix(in srgb,var(--ink) 18%,transparent), inset 0 0 0 1px color-mix(in srgb,var(--ink) 11%,transparent);
+  background:linear-gradient(165deg,color-mix(in srgb,var(--surface) 88%,#fff 2%),color-mix(in srgb,var(--surface) 38%,transparent));
+  text-align:left;
+}
+.nf-summary .ard-upcoming {width:100%; min-height:66px;display:flex;align-items:center;gap:12px;font-size:calc(15px * var(--text-scale));overflow-wrap:anywhere}
+.ard-upcoming > svg:first-child {color:#ff4038}
+.ard-upcoming > .num {font-size:calc(19px * var(--text-scale)); white-space:normal; text-align:right; max-width:42%}
+.nf-summary .nf-forecast {margin:11px 0 0;grid-template-columns:minmax(0,1fr) min(41%,180px)}
+.nf-forecast .horizon-caption {font-size:calc(15px * var(--text-scale));color:var(--ink-2)}
+.nf-forecast .horizon-value {font-size:clamp(21px,6.1vw,28px);margin-top:3px}
+.nf-forecast svg.nf-chart {color:var(--ard-chart);height:46px}
+.nf-summary .ard-upcoming:active,.nf-summary .nf-forecast:active {background:var(--surface-press)}
+.nf-month {margin:22px 6% 0;font-size:calc(13px * var(--text-scale));color:var(--ink-2)}
+[data-theme=light] .nf-summary :is(.nf-forecast,.ard-upcoming) {
+  background:color-mix(in srgb, var(--surface) 84%,transparent);
+  box-shadow:0 3px 12px #4f321408,inset 0 1px white,inset 0 0 0 1px #46251217
+}
+.nf-nav .horizon-glider::before {opacity:.15}
+.nf-nav .horizon-glider::after {height:1.5px; box-shadow:none}
+.nf-nav .horizon-create {
+  width:50px;height:50px;left:calc(50% - 25px);top:calc(50% - 25px);color:var(--accent-on);
+  background:linear-gradient(149deg,#fff3, transparent 53%, #0002),var(--accent);
+  box-shadow:inset 0 1px 1px #fff7,0 4px 12px #0001;
+}
+.nf-nav .horizon-create svg {color:inherit}
+[data-swatch=aurora].nf-preview {background-color:#0a5551!important}
+[data-swatch=eclipse].nf-preview {background-color:#593f90!important}
+[data-swatch=pearl].nf-preview {background:linear-gradient(145deg,#eccab3 10%,#ffb67866 42%,transparent 70%), var(--hz-sky) center/cover; background-color:#1d120b!important; background-blend-mode:screen}
+@media (max-width:1023px) {
+  .nf-swipe {min-height:calc(var(--safe-top) + clamp(290px,88cqw,414px));padding-top:calc(var(--safe-top) + 71px);padding-bottom:10px}
+  .nf-stage {height:calc(var(--safe-top) + clamp(290px,88vw,414px) + 78px)}
+  .nf-stage .nf-world {background:var(--ard-sky);mask-image:linear-gradient(black 83%,transparent 100%)}
+  .nf-stage .nf-world::after {background:radial-gradient(ellipse 54% 60% at 8% 27%,color-mix(in srgb,var(--ard-sky) 82%,transparent),transparent)}
+  [data-theme=light] .nf-stage {background:var(--ard-sky);mask-image:linear-gradient(black 79%,transparent 97%)}
+  [data-palette=pearl] [data-root-tab=home] :is(.desk-col:has(.horizon-tools),.nf-tools,.nf-head,.nf-caption,.nf-selection button) {--ink:#28160e;color:#28160e;text-shadow:none}
+  [data-palette=pearl] [data-root-tab=home] .nf-dots span {background:#28160e}
+  [data-palette=pearl] .nf-head .nf-actions.grid {background:linear-gradient(#ffefe1e6,#fae1cbeb);box-shadow:inset 0 1px 1px white,0 5px 16px #5928081c}
+  [data-palette=pearl] .nf-head .nf-actions .text-footnote {color:#28160e}
+  [data-palette=pearl] .nf-head .nf-actions [data-action-tone=expense] {color:#c61c12}
+  [data-palette=pearl] .nf-head .nf-actions [data-action-tone=income] {color:#006750}
+  [data-palette=pearl] .nf-head .nf-actions [data-action-tone=transfer] {color:#195484}
+  [data-palette=pearl] .nf-stage .nf-world::after {background:radial-gradient(ellipse 73% 56% at 18% 22%,#eed3bf 7%,#f7d8b8b8 46%,transparent 82%)}
+  [data-root-tab=home] [role=img][aria-label=Ardessa] {transform:scale(1.12);transform-origin:left center}
+  .nf-recent button,.home-bento-blocks .section-label + button {min-height:44px}
+}
+@media(max-width:365px) {
+  .nf-head .nf-actions .text-footnote {font-size:12px}
+  .nf-summary .ard-upcoming {gap:7px;font-size:14px}
+  .nf-swipe {padding-top:calc(var(--safe-top) + 54px)}
+}
+@media(min-width:1024px) {
+  .nf-summary {grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:24px;row-gap:12px;margin:18px 22px 0}
+  .nf-summary > :first-child {grid-row:span 2}
+  .nf-summary .nf-forecast {margin:0}
+  .nf-summary .nf-daily {padding:16px 4%}
+  .nf-month {margin:12px 4% 0}
+  [data-palette=pearl] .nf-world::after {background:linear-gradient(90deg,#090b10 1%,#080b13c7 38%,transparent 72%)}
+}
+@media(max-width:420px) {
+  [data-text=xl] .ard-upcoming {display:grid;grid-template-columns:26px minmax(0,1fr) auto; gap:5px 10px}
+  [data-text=xl] .ard-upcoming > svg {grid-row:1/3}
+  [data-text=xl] .ard-upcoming > svg:last-child {grid-column:3}
+  [data-text=xl] .ard-upcoming > span {grid-column:2}
+  [data-text=xl] .ard-upcoming .num {max-width:100%;text-align:left}
+  [data-text=xl] .ard-upcoming > span:first-of-type {min-width:55%}
+}
+
+/* Material and density are independent from palette, currency and controls. */
+body[data-look=glass] .panel, body[data-look=glass] .nf-summary :is(.ard-upcoming,.nf-forecast),
+body[data-look=glass] .optics-group-material {
+  background:linear-gradient(140deg,color-mix(in srgb,var(--surface-3) 68%,transparent),color-mix(in srgb,var(--surface) 36%,transparent));
+  box-shadow:inset 0 1px color-mix(in srgb,white 36%,transparent),inset 0 0 0 1px color-mix(in srgb,var(--ink) 14%,transparent),0 6px 24px #0205080e;
+  border-radius:24px;
+}
+body[data-look=glass] .app-canvas {
+  background:radial-gradient(ellipse at 2% 55%,color-mix(in srgb,var(--ard-mist) 32%,transparent),transparent 56%),radial-gradient(ellipse at 90% 86%,color-mix(in srgb,var(--accent) 12%,transparent),transparent 45%),var(--bg);
+}
+body[data-look=glass] .nf-head .nf-actions.grid {
+  border-radius:28px; backdrop-filter:blur(20px) saturate(1.35); -webkit-backdrop-filter:blur(20px) saturate(1.35);
+  box-shadow:inset 0 1px 1px #fff9,inset 0 0 0 1px #fff3,0 6px 20px #0001;
+}
+body[data-look=glass] .nf-summary .nf-daily {
+  margin-bottom:12px;padding:16px 4%;border:1px solid var(--line);border-radius:24px;background:linear-gradient(145deg,#fff1,transparent);
+}
+body[data-look=compact] .nf-summary :is(.nf-forecast,.ard-upcoming) {min-height:54px;padding-block:8px; border-radius:13px}
+body[data-look=compact] .nf-summary .nf-daily {padding-bottom:12px}
+body[data-look=compact] .nf-summary .nf-daily .horizon-value {font-size:30px}
+body[data-look=compact] .nf-swipe {padding-bottom:2px; min-height:calc(var(--safe-top) + 243px)}
+body[data-look=compact] .nf-swipe .nf-dots {margin-top:0}
+body[data-look=compact] .nf-head .nf-actions.grid {margin-bottom:10px;border-radius:14px}
+body[data-look=compact] .nf-actions .horizon-action { min-height:48px }
+body[data-look=compact] .nf-stage {height:calc(var(--safe-top) + 314px)}
+body[data-look=compact] .nf-stage .nf-view {width:clamp(284px,77vw,338px);top:var(--safe-top)}
+body[data-look=compact] .nf-stage .nf-world::after {background:linear-gradient(90deg,var(--ard-sky),transparent 75%)}
+body[data-look=compact] .nf-month {margin-top:12px}
+body[data-look=compact] .panel {border-radius:14px}
+body[data-look=compact] .home-bento-blocks > div {margin-top:13px}
+body[data-look=compact] .home-bento-blocks h2.section-label {font-size:calc(16px * var(--text-scale))}
+body[data-look=compact] .nf-swipe .nf-caption {font-size:calc(14px * var(--text-scale));margin-top:4px}
+body[data-palette=aurora] .personal-appearance,body[data-palette=eclipse] .personal-appearance,body[data-palette=pearl] .personal-appearance {
+  background:linear-gradient(110deg,#040911d9,transparent),linear-gradient(130deg,var(--ard-mist),transparent 86%),var(--hz-sky) center 2%/cover;
+  background-blend-mode:normal,color,normal;
+}
+@media(min-height:825px) and (max-width:599px) {
+  body:not([data-look=compact]) .nf-swipe {min-height:calc(var(--safe-top) + clamp(306px,93cqw,430px))}
+  body:not([data-look=compact]) .nf-stage {height:calc(var(--safe-top) + clamp(306px,93vw,430px) + 78px)}
+  body:not([data-look=compact]) .nf-stage .nf-view {width:106%;top:calc(var(--safe-top) + 26px);right:-2%}
+  .nf-summary .nf-daily {padding-bottom:23px}
+  .nf-summary .ard-upcoming {min-height:69px}
+  .nf-summary .nf-forecast {margin-top:12px}
+}
+
+
+.ard-dates {display:grid;grid-auto-columns:minmax(0,1fr);grid-auto-flow:column;gap:10px}
+.nf-summary .ard-dates:has(.ard-receipt) > button {
+  display:block;text-align:left;overflow-wrap:anywhere;min-width:0;padding:13px 10px 12px;
+  font-size:clamp(12px,calc(13px * var(--text-scale)),16px);
+  background:linear-gradient(148deg,color-mix(in srgb,var(--ard-chart) 7%,transparent),transparent 72%),color-mix(in srgb,var(--surface) 78%,transparent);
+  box-shadow:inset 0 0 0 1px var(--line-strong);border-radius:18px;
+}
+.nf-summary .ard-dates:has(.ard-receipt) > button > span:first-child {font-weight:550;min-height:20px;letter-spacing:-.02em}
+.nf-summary .ard-dates:has(.ard-receipt) > button > :nth-child(2) {
+  font-size:clamp(18px,calc(22px * var(--text-scale)),27px);font-weight:630;line-height:1.2;letter-spacing:-.035em;
+  text-align:left;max-width:100%;white-space:normal;
+}
+.nf-summary .ard-dates:has(.ard-receipt) > button:active {background:var(--surface-press)}
+@media(max-width:397px),(min-width:1024px) and (max-width:1120px) {
+  .ard-dates:has(.ard-receipt) > button > span:first-child svg:last-child {display:none}
+}
+@media(min-width:1024px){.nf-summary:has(.ard-dates) .nf-forecast {margin-top:0}}

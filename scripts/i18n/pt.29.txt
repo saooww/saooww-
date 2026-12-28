@@ -1,0 +1,15 @@
+Widgets do iPhone
+Registrou todos os gastos?
+Sair da demonstração
+Tarefas do fim de semana: {0}
+A demonstração abre separadamente. As alterações duram até recarregar a página.
+Para o protótipo do iOS. Inclui data de pagamento e frase da aula se disponíveis. Valores opcionais. Arquivo sem criptografia, atualização manual. Válido por até duas horas.
+Incluir valores neste arquivo
+Não foi possível salvar os dados
+Desativar resumo do fim de semana
+Abrir demonstração
+Planos para o fim de semana
+Planos do fim de semana às sextas
+Pagamentos antes de segunda {0}, previsão para domingo à noite {1}
+Pagamentos de amanhã
+Salvar resumo

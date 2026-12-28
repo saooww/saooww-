@@ -1,0 +1,55 @@
+/* Each look is stored only on its wallet. Share surfaces across all sizes. */
+:root {
+  --art-nocturne:url("../assets/cards/nocturne.webp");
+  --art-east:url("../assets/cards/east.webp");
+  --art-west:url("../assets/cards/west.webp");
+  --art-metal:url("../assets/nightfall/metal.webp");
+  --art-tower:url("../assets/nightfall/poster.webp");
+}
+.ard-face {container-type:inline-size;isolation:isolate;}
+.ard-face-body {padding:5.8cqw 6cqw 4.9cqw}
+.ard-face-body > div {min-width:0}
+.ard-face[data-layout=minimal] .ard-face-body .num-display {font-weight:500;letter-spacing:-.05em}
+.ard-face-body > div > div > .text-callout {font-size:clamp(14px,4.6cqw,20px)}
+.ard-face[data-art] .ard-face-body .text-caption {font-weight:530;font-size:clamp(12px,3.8cqw,15px)}
+.ard-face[data-art] .ard-face-body svg {filter:drop-shadow(0 1px 3px #0004)}
+.ard-face::before {
+  content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;
+  box-shadow:inset 0 0 0 1px #ffffff42,inset 0 1px 0 #ffffff25;
+}
+.ard-face[data-finish=foil]::before {
+  background:linear-gradient(114deg,transparent 9%,#ffe8b024 35%,transparent 42%,#9ddbff13 47%,transparent 54%,#ffb2de1f 92%,transparent);
+  box-shadow:inset 0 0 0 1px #ffe4bb82,inset 0 0 11px #eadace1e;
+}
+.ard-face[data-finish=matte]::before {
+  background:repeating-linear-gradient(165deg,#07091106 0 1px, transparent 1px 3px);
+}
+.card-thumb {flex-shrink:0;display:block;width:47px;aspect-ratio:1.586;border-radius:7px;box-shadow:inset 0 0 0 1px #9995;position:relative}
+.card-thumb i {position:absolute;background:linear-gradient(140deg,#f9edc9,#ae8454,#ffdfa4);border-radius:1.5px;width:13%;height:16%;left:10%;top:40%}
+.face-edit,.photo-pick,.shade-control {display:flex;align-items:center;justify-content:center;gap:8px;font-size:calc(15px * var(--text-scale));font-weight:560;min-height:44px}
+.face-edit {padding:0 12px}
+.card-studio .studio-top {position:sticky;z-index:2;top:0;padding:4px 18px 12px;background:var(--sheet-bg)}
+.studio-stage {perspective:900px}
+.studio-stage > div {max-width:min(100%, 42dvh, 378px);margin:auto}
+.studio-stage .ard-face {box-shadow:0 9px 22px #0003,0 0 26px color-mix(in srgb,var(--edge,#738df3) 26%,transparent)!important}
+.studio-strip {display:flex;align-items:center;justify-content:space-between;font-size:15px;letter-spacing:-.015em;font-weight:600;margin:2px -9px}
+.studio-strip button {width:44px;height:44px;display:grid;place-items:center}
+.studio-controls {display:grid;gap:18px;padding:4px 18px 26px;min-width:0;grid-template-columns:100%}
+.studio-controls[aria-busy=true] {pointer-events:none;opacity:.65}
+.photo-pick,.shade-control {width:100%;background:var(--surface-2);border-radius:14px;min-height:48px;box-shadow:inset 0 0 0 1px var(--line);position:relative}
+.shade-control i {width:26px;height:26px;border-radius:50%;box-shadow:inset 0 0 0 1px #8883}
+.shade-control input {cursor:pointer;position:absolute;inset:0;width:100%;height:100%;opacity:0}
+.shade-control:focus-within {outline:2px solid currentColor}
+.studio-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 14px}
+.studio-grid button {min-width:0;font-size:calc(14px * var(--text-scale));font-weight:520;overflow-wrap:anywhere;letter-spacing:-.01em;line-height:1.15;text-align:left;display:flex;flex-direction:column;gap:8px}
+.studio-grid button > span {position:relative;display:block;width:100%;aspect-ratio:1.586;border-radius:13px;box-shadow:inset 0 0 0 1px #9fadbb42}
+.studio-grid button[aria-pressed=true] > span {outline:2px solid var(--ink);outline-offset:3px}
+.studio-grid i {display:grid;place-items:center;position:absolute;bottom:7px;right:7px;height:23px;width:23px;border-radius:50%;background:white;color:#111;box-shadow:0 2px 6px #0005}
+.studio-tones {grid-template-columns:repeat(3,minmax(0,1fr));padding-block:5px 12px}
+.studio-controls section button {min-height:44px}
+@media (max-height:635px) {
+  .card-studio .studio-top {position:relative}
+  .studio-stage>div {max-width:min(100%,300px)}
+}
+.card-studio .studio-controls section .truncate {white-space:normal;overflow-wrap:anywhere;line-height:1.1;font-size:clamp(12px,calc(13px * var(--text-scale)),15px)}
+.ard-face-body .num-display {max-width:100%}

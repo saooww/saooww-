@@ -1,35 +1,46 @@
+import "../more/profile.css";
+import { matchesSetting } from "../more/profileTools";
+import { profileShortcuts } from "../more/shortcuts";
+import { usePrivateText } from "../../ui/privateText";
+import { showcase, exitShowcase } from "../../store/showcase";
+import { flushPersist, storageHealthy } from "../../store/storage";
 import { useEffect, useRef, useState } from "react";
 import { useLedger, useToday } from "../../store/hooks";
 import { Money } from "../../ui/Money";
-import { ALargeSmall, ChevronRight, Eye, Archive, Calendar, Zap, ClipboardPaste, Coins, Copy, Database, EyeOff, Globe, Landmark, RefreshCw, Share, ShieldCheck, Hash, HardDriveDownload, Info, Moon, Palette, RotateCcw, Shapes, Sparkles, Trash2, Type, Upload, Vibrate, WalletCards } from "../../ui/glyphs";
+import { ALargeSmall, ChevronRight, Search, X, Smartphone, SlidersHorizontal, ArrowUp, Eye, Archive, Calendar, Zap, ClipboardPaste, Coins, Copy, Database, EyeOff, Globe, Landmark, RefreshCw, Share, ShieldCheck, Hash, HardDriveDownload, Info, Moon, Music, Palette, RotateCcw, Shapes, Sparkles, Trash2, Type, Upload, Vibrate, WalletCards } from "../../ui/glyphs";
 import { cn } from "../../lib/cn";
 import { startOfMonth, formatDate, formatDateTime, pluralN } from "../../lib/dates";
 import { refreshRatesIfStale } from "../../lib/rates";
 import { haptic } from "../../lib/haptics";
+import { setSounds, soundSupported, useSounds } from "../../lib/interfaceSounds";
 import { CURRENCIES, currencySymbol, formatMoney } from "../../lib/money";
-import { useData, exportJSON, parseImport, listBackups, autoBackup, pickData, freshData, wipeDevice, type BackupEntry } from "../../store/store";
-import { flushPersist, storageHealthy, storageStatus, type StorageStatus } from "../../store/storage";
+import { useData, exportJSON, parseImport, listBackups, freshData, wipeDevice, type BackupEntry } from "../../store/store";
+import { storageStatus, type StorageStatus } from "../../store/storage";
 import type { BackupArchive } from "../../lib/backupArchive";
-import { inspectBackup, prepareRestore } from "./restore";
-import { importBackupPhotos } from "../../store/photos";
-import { isEmbedded, saveBackupFile } from "../../lib/backupFile";
+import { BackupPassword } from "./BackupPassword";
+import { canProtect, ProtectedFile } from "../../lib/protectedBackup";
+import { BackupActionError, inspectProtectedBackup, inspectBackup, replaceWithBackup, saveLocalCopy, verifyPersisted } from "./restore";
+import { exportNotice, isEmbedded, saveBackupFile } from "../../lib/backupFile";
 import type { AppData, Settings } from "../../store/types";
 import { nav, useUI } from "../../store/ui";
-import { undoable } from "../../store/undo";
 import { LifeScreen as Screen } from "../planner/LifeScreen";
-import { Avatar, FormRow, Group, IconChip, Row, Segmented, SwitchRow, Toggle, inputCls } from "../../ui/primitives";
+import { Avatar, IconButton, FormRow, Group, IconChip, Row, Segmented, SwitchRow, Toggle, inputCls } from "../../ui/primitives";
 import { Insignia, Engraving } from "../../ui/Signature";
 import { FullLogo } from "../../ui/Brand";
 import { OpticalGlyph, type OpticalGlyphName } from "../../ui/OpticalGlyph";
 import { Sheet, SheetAction, useSheet } from "../../ui/Sheet";
 import { NUMBER_FONTS, type NumberFont } from "../../ui/numFont";
-import { PALETTES, paletteOf, type PaletteId } from "../../ui/palettes";
+import { NEW_ACCENTS, PALETTES, paletteOf, type PaletteId } from "../../ui/palettes";
 import { SecuritySettings } from "../lock/SecuritySettings";
+import { WidgetExport } from "./WidgetExport";
+import { StatementCheck } from "./StatementCheck";
 import { LANGS, getLang, langInfo, languageName, switchLanguage, tr, type Lang } from "../../i18n/i18n";
 
 function SettingHeading({ icon, text }: { icon: OpticalGlyphName; text: string }) {
   return <span data-setting={icon} className="af-life-setting-heading"><OpticalGlyph name={icon} size={16} />{text}</span>;
 }
+
+const offlineBundle = typeof location !== "undefined" && location.protocol === "file:";
 
 export function SettingsScreen({section}: {section?: string}) {
   const s = useData((st) => st.settings);
@@ -37,32 +48,59 @@ export function SettingsScreen({section}: {section?: string}) {
   const update = useData((st) => st.updateSettings);
   const scroll = useRef<HTMLDivElement>(null);
   const today = useToday();
-  const amountPreview = formatMoney(1234567, {currency: s.baseCurrency});
+  const [query, setQuery] = useState("");
+  const inputRef = useRef<HTMLInputElement>(null);
+  const display = usePrivateText();
+  const sounds = useSounds(state=>state.enabled);
+  const amountPreview = s.hideAmounts ? "••••" : formatMoney(1234567, {currency: s.baseCurrency});
+  const quick = profileShortcuts();
+  const active = wallets.filter(w => !w.archived);
+  const terms:Record<string,string[]> = {
+    palette:[tr("Режим"),tr("Тёмный"),tr("Светлый"),tr("Темы, свой цвет, шрифт цифр"),tr("Стиль"),tr("Текст"),tr("Анимации"),tr("Быстрая смена счёта"),tr("Тактильный отклик"),tr("Звуки интерфейса"),tr("Акцент")],
+    home:[tr("Открывать"),tr("Новый расход"),tr("Профиль"),tr("Главная"),tr("Быстрые действия")],
+    wallet:[tr("Основная валюта"),tr("Курсы валют"),tr("Категории"),tr("Счёт по умолчанию")],
+    lock:[tr("Блокировать"),tr("Скрывать при запуске"),"Face ID","PIN"],
+    backup:[tr("Импорт"),tr("Экспорт"),"JSON","CSV",tr("Данные")],
+    categories:[tr("Дата"),tr("Числа"),tr("Копейки")],
+    widgets:[tr("Сегодня"),tr("Платёж"),tr("Английский"),"iOS","WidgetKit"]
+  };
   const links = [
     {key:"palette", label:tr("Внешний вид"), title:tr("Оформление"), sub: [paletteOf(s.palette).name, NUMBER_FONTS.find(f=>f.id===s.numberFont)?.label].join(" · "), icon:Palette},
     {key:"home", label:tr("Быстрый запуск"), title:tr("Быстрый запуск"), sub:s.launchAction==="expense"?tr("Новый расход"):tr("Главная"), icon:Zap},
     {key:"lock", label:tr("Доступ"), title:tr("Приватность и защита"), sub:tr("Скрыть суммы") + " · " + tr("Код-пароль"), icon:ShieldCheck},
     {key:"backup", label:tr("Копии"), title:tr("Резервные копии"), sub:tr("Сохранить или восстановить"), icon:Database},
     {key:"wallet", label:tr("Финансы"), title:tr("Счета и валюта"), sub:tr("Кошельки") + " · " + wallets.filter(w=>!w.archived).length + " · " + s.baseCurrency, icon:WalletCards},
+    ...(!isEmbedded() ? [{key:"widgets",label:tr("Открыть виджеты"),title:tr("Виджеты iPhone"),sub:tr("Сегодня, платёж и английский"),icon:Smartphone}] : []),
     {key:"categories", label:tr("Форматы"), title:tr("Форматы"), sub:amountPreview + " · " + formatDate(today), icon:Hash}
   ];
+  const results = [...links, ...(query.trim() ? [
+    {key:"language",label:tr("Выбрать язык"),title:tr("Язык"),sub:langInfo().name,icon:Globe},
+    {key:"about",label:tr("Версия"),title:tr("Версия"),sub:__APP_VERSION__,icon:Info}
+  ] : [])].filter(item=>matchesSetting(query,item.label,item.title,item.sub,...terms[item.key] ?? []));
   function jump(key:string) {
+    if (key === "language") { pickLanguage(); return; }
     if (key === "backup") { nav.push("data"); return; }
     const root = scroll.current;
     const target = Array.from(root?.querySelectorAll<HTMLElement>("[data-setting]") ?? []).find(el => el.dataset.setting === key);
     if (!target || !root) return;
+    target.tabIndex = -1;
+    target.focus({preventScroll:true});
     const inset = parseFloat(getComputedStyle(root).paddingTop);
     root.scrollTo({ top: root.scrollTop + target.getBoundingClientRect().top - root.getBoundingClientRect().top - inset - 12,
       behavior: s.animations && !matchMedia("(prefers-reduced-motion: reduce)").matches ? "smooth" : "auto" });
   }
   useEffect(() => {
-    if (section !== "palette") return;
+    if (!section) return;
     const frame = requestAnimationFrame(() => jump(section));
     return () => cancelAnimationFrame(frame);
   }, [section]);
 
   return (
-    <Screen title={tr("Настройки")} scrollRef={scroll} className="personal-settings">
+    <Screen title={tr("Настройки")} scrollRef={scroll} className="personal-settings profile-settings"
+      actions={<IconButton icon={Search} label={tr("Найти настройку")} onClick={()=>{
+        scroll.current?.scrollTo({top:0});
+        inputRef.current?.focus({preventScroll:true});
+      }}/>}>
       <div className="flex flex-col gap-5">
         <Group>
           <div className="af-life-account-row signature-settings flex items-center gap-3 px-4 py-5">
@@ -76,8 +114,18 @@ export function SettingsScreen({section}: {section?: string}) {
           </div>
         </Group>
 
+        <div className="settings-find">
+          <Search size={19} />
+          <input ref={inputRef} type="search" autoComplete="off" enterKeyHint="search" value={query} aria-label={tr("Поиск по настройкам")} placeholder={tr("Поиск по настройкам")}
+            onChange={event=>setQuery(event.target.value)} onKeyDown={event=>{
+              if (event.key === "Escape" && query) {event.stopPropagation(); setQuery("");}
+              if (event.key === "Enter" && results.length && !event.nativeEvent.isComposing) jump(results[0].key);
+            }}/>
+          {query && <IconButton icon={X} label={tr("Очистить")} onClick={()=>{setQuery("");inputRef.current?.focus();}}/>}
+        </div>
         <nav className="personal-index" aria-label={tr("Разделы настроек")}>
-          {links.map(({key, label, title, sub, icon: Icon}) => (
+          {!results.length && <span role="status" className="p-3 text-subhead text-ink-2">{tr("Ничего не найдено")}</span>}
+          {results.map(({key, label, title, sub, icon: Icon}) => (
             <button type="button" aria-label={label} key={key} onClick={() => jump(key)}>
               <IconChip icon={Icon} size={34} />
               <span className="min-w-0 flex-1">
@@ -100,7 +148,7 @@ export function SettingsScreen({section}: {section?: string}) {
                 const next = e.target.value;
                 // keep existing rates meaningful only when switching away from RUB is explicit
                 update({ baseCurrency: next, rates: {} });
-                if (useData.getState().settings.autoRates) {
+                if (!offlineBundle && useData.getState().settings.autoRates) {
                   void refreshRatesIfStale(true);
                   nav.toast(tr("Основная валюта — {0}. Курсы ЦБ пересчитаются сами.", next));
                 } else nav.toast(tr("Основная валюта — {0}. Задайте курсы для остальных валют.", next));
@@ -115,6 +163,13 @@ export function SettingsScreen({section}: {section?: string}) {
               ))}
             </select>
           </FormRow>
+          {active.length > 0 && <FormRow label={tr("Счёт по умолчанию")} className="profile-dropdown">
+            <select aria-label={tr("Счёт по умолчанию")} value={active.find(w=>w.id===s.defaultWalletId)?.id ?? ""}
+              onChange={e=>update({defaultWalletId:e.target.value || undefined})}>
+              <option value="">{tr("Первый доступный")}</option>
+              {active.map(w=><option value={w.id} key={w.id}>{display(w.name)} · {w.currency}</option>)}
+            </select>
+          </FormRow>}
           <Row icon={Hash} title={tr("Курсы валют")} value={Object.keys(s.rates).length ? `${Object.keys(s.rates).length}` : tr("не заданы")} chevron onClick={() => nav.push("currencies")} />
           <Row icon={Shapes} title={tr("Категории")} chevron onClick={() => nav.push("categories")} />
           <Row icon={WalletCards} title={tr("Кошельки")} value={String(wallets.filter((w) => !w.archived).length)} chevron onClick={() => nav.tab("wallets")} />
@@ -124,7 +179,7 @@ export function SettingsScreen({section}: {section?: string}) {
           <div className="personal-appearance">
             <FullLogo size={12} layout="row" />
             <span className="mb-1 mt-9 block text-footnote">{tr("Пример суммы")}</span>
-            <Money className="num-display text-title-1" privacy={false} value={1234567} currency={s.baseCurrency} />
+            <Money className="num-display text-title-1" privacy value={1234567} currency={s.baseCurrency} />
           </div>
           <ThemeGallery value={paletteOf(s.palette).id} onChange={(palette) => update({ palette, accent: palette === "ardessa" ? "ardessa" : "theme" })} />
           {!paletteOf(s.palette).mode && (
@@ -142,6 +197,9 @@ export function SettingsScreen({section}: {section?: string}) {
             />
           )}
           <AccentPicker value={s.accent} custom={s.customAccent} themeAccent={paletteOf(s.palette).accent} onChange={(accent, customAccent) => update(customAccent ? { accent, customAccent } : { accent })} />
+          <SwitchRow icon={Palette} label={tr("Стиль")} width="lg" value={s.appearance ?? "cinema"}
+            onChange={(appearance) => update({ appearance })}
+            options={[{ value: "cinema", label: tr("Кино") }, { value: "glass", label: tr("Стекло") }, { value: "compact", label: tr("Компакт") }]} />
           <NumberFontPicker value={s.numberFont} onChange={(numberFont) => update({ numberFont })} />
           <SwitchRow
             icon={ALargeSmall}
@@ -158,12 +216,29 @@ export function SettingsScreen({section}: {section?: string}) {
           <FormRow label={<span className="flex items-center gap-3"><IconChip icon={Sparkles} size={30} />{tr("Анимации")}</span>}>
             <Toggle checked={s.animations} onChange={(v) => update({ animations: v })} label={tr("Анимации")} />
           </FormRow>
+          {s.animations && <FormRow label={tr("Быстрая смена счёта")}>
+            <Toggle checked={!!s.quickCamera} onChange={(quickCamera) => update({ quickCamera })} label={tr("Быстрая смена счёта")} />
+          </FormRow>}
           <FormRow label={<span className="flex items-center gap-3"><IconChip icon={Vibrate} size={30} />{tr("Тактильный отклик")}</span>}>
             <Toggle checked={s.haptics} onChange={(v) => update({ haptics: v })} label={tr("Тактильный отклик")} />
           </FormRow>
+          <FormRow label={<span className="flex items-center gap-3"><IconChip icon={Music} size={30} />{tr("Звуки интерфейса")}</span>}>
+            <Toggle checked={sounds} onChange={setSounds} disabled={!sounds && !soundSupported()} label={tr("Звуки интерфейса")} />
+          </FormRow>
+          <p className="px-4 pb-3 text-footnote text-ink-2">
+            {!soundSupported() ? tr("В этом браузере звуки недоступны.") :
+              tr("Короткие сигналы при первом касании и сохранении операций и целей. При скрытых суммах звуки отключены.")}
+          </p>
         </Group>
 
         <Group header={<SettingHeading icon="home" text={tr("Запуск")} />} footer={s.launchAction === "expense" ? tr("При открытии сразу появляется ввод расхода — сумма, категория, готово. Закройте его, чтобы попасть на главную.") : tr("Самый быстрый способ записывать траты — открывать сразу ввод расхода.")}>
+          <FormRow label={tr("Кнопка в профиле")} className="profile-dropdown">
+            <select aria-label={tr("Кнопка в профиле")} value={quick.find(q=>q.key===s.profileShortcut)?.key ?? "home"}
+              onChange={e=>update({profileShortcut:quick.find(q=>q.key===e.target.value)?.key})}>
+              {quick.map(q=><option value={q.key} key={q.key}>{q.title}</option>)}
+            </select>
+          </FormRow>
+          <Row icon={SlidersHorizontal} title={tr("Настроить главную")} chevron onClick={()=>nav.sheet("homeLayout")} />
           <SwitchRow
             icon={Zap}
             label={tr("Открывать")}
@@ -175,6 +250,8 @@ export function SettingsScreen({section}: {section?: string}) {
             ]}
           />
         </Group>
+
+        {!isEmbedded() && <div data-setting="widgets"><WidgetExport key={String(s.hideAmounts)} /></div>}
 
         <Group header={<SettingHeading icon="categories" text={tr("Форматы")} />} >
           <div className="px-4 py-4">
@@ -203,16 +280,17 @@ export function SettingsScreen({section}: {section?: string}) {
           </div>
         </Group>
 
-        <SecuritySettings />
+        {!showcase && <SecuritySettings />}
 
         <Group header={<SettingHeading icon="backup" text={tr("Данные")} />}>
           <Row icon={Database} title={tr("Резервные копии и данные")} chevron onClick={() => nav.push("data")} />
         </Group>
 
-        <Group footer={tr("Ardessa хранит все данные только на этом устройстве. На сервер уходит только запрос курсов валют ЦБ — без ваших данных. Чтобы перенести данные на другое устройство, сохраните копию в Файлы и загрузите её там.")}>
-          <Row icon={Info} title={tr("Версия")} value={__APP_VERSION__} />
+        <Group footer={offlineBundle ? tr("Курсы задаются вручную.") : tr("Ardessa хранит все данные только на этом устройстве. На сервер уходит только запрос курсов валют ЦБ — без ваших данных. Чтобы перенести данные на другое устройство, сохраните копию в Файлы и загрузите её там.")}>
+          <div data-setting="about"><Row icon={Info} title={tr("Версия")} value={__APP_VERSION__} /></div>
         </Group>
 
+        <button className="mx-auto flex min-h-11 items-center gap-2 text-subhead font-semibold text-ink-2" onClick={()=>scroll.current?.scrollTo({top:0})} type="button"><ArrowUp size={16}/>{tr("Наверх")}</button>
         <div className="flex justify-center pb-2 pt-4 opacity-90">
           <FullLogo size={17} />
         </div>
@@ -225,6 +303,7 @@ export function CurrenciesScreen() {
   const s = useData((st) => st.settings);
   const wallets = useData((st) => st.wallets);
   const update = useData((st) => st.updateSettings);
+  const automatic = s.autoRates && !offlineBundle;
   const used = new Set([...wallets.map((w) => w.currency), ...Object.keys(s.rates)]);
   used.delete(s.baseCurrency);
   const [extra, setExtra] = useState<string[]>([]);
@@ -245,24 +324,24 @@ export function CurrenciesScreen() {
       <div className="flex flex-col gap-5">
         <Group
           footer={
-            s.autoRates
+            automatic
               ? s.ratesDate
                 ? tr("Официальные курсы ЦБ РФ на {0}. Обновляются сами раз в день, когда есть интернет.", formatDate(s.ratesDate, { year: "auto" }))
                 : tr("Курсы ЦБ РФ загрузятся, когда появится интернет.")
               : tr("Курсы задаются вручную.")
           }
         >
-          <FormRow label={<span className="flex items-center gap-3"><IconChip icon={Landmark} size={30} />{tr("Курсы ЦБ автоматически")}</span>}>
+          {!offlineBundle && <FormRow label={<span className="flex items-center gap-3"><IconChip icon={Landmark} size={30} />{tr("Курсы ЦБ автоматически")}</span>}>
             <Toggle
-              checked={s.autoRates}
+              checked={automatic}
               onChange={(v) => {
                 update({ autoRates: v });
                 if (v) void refreshRatesIfStale(true);
               }}
               label={tr("Курсы ЦБ автоматически")}
             />
-          </FormRow>
-          {s.autoRates && <Row icon={RefreshCw} title={busy ? tr("Обновляем…") : tr("Обновить сейчас")} onClick={busy ? undefined : refresh} />}
+          </FormRow>}
+          {automatic && <Row icon={RefreshCw} title={busy ? tr("Обновляем…") : tr("Обновить сейчас")} onClick={busy ? undefined : refresh} />}
         </Group>
 
         <Group footer={tr("Сколько {0} стоит одна единица валюты. Без курса суммы в этой валюте не попадают в общий баланс и аналитику — мы не складываем разные валюты наугад.", s.baseCurrency)}>
@@ -273,10 +352,10 @@ export function CurrenciesScreen() {
                 inputMode="decimal"
                 defaultValue={s.rates[code] ? String(s.rates[code]).replace(".", ",") : ""}
                 placeholder={tr("не задан")}
-                readOnly={s.autoRates && !!s.rates[code]}
-                onFocus={() => s.autoRates && s.rates[code] && nav.toast(tr("Чтобы задать курс вручную, выключите курсы ЦБ"))}
+                readOnly={automatic && !!s.rates[code]}
+                onFocus={() => automatic && s.rates[code] && nav.toast(tr("Чтобы задать курс вручную, выключите курсы ЦБ"))}
                 onBlur={(e) => {
-                  if (s.autoRates && s.rates[code]) return;
+                  if (automatic && s.rates[code]) return;
                   const v = Number(e.target.value.replace(",", ".").replace(/\s/g, ""));
                   const rates = { ...s.rates };
                   if (v > 0) rates[code] = v;
@@ -298,7 +377,7 @@ export function CurrenciesScreen() {
                   type="button"
                   onClick={() => {
                     setExtra((x) => [...x, c.code]);
-                    if (s.autoRates) {
+                    if (automatic) {
                       update({ rates: { ...s.rates } });
                       void refreshRatesIfStale(true, [c.code]);
                     }
@@ -386,6 +465,17 @@ export function CategoriesScreen() {
 }
 
 export function DataScreen() {
+  if (showcase) return (
+    <Screen title={tr("Демонстрационные данные")}>
+      <Group footer={tr("Демо откроется отдельно. Изменения в нём действуют до перезагрузки.")}>
+        <Row icon={Sparkles} title={tr("Выйти из демо")} onClick={exitShowcase} />
+      </Group>
+    </Screen>
+  );
+  return <PersonalData />;
+}
+
+function PersonalData() {
   const meta = useData((s) => s.meta);
   const counts = useData((s) => ({ tx: s.transactions.length, wallets: s.wallets.length }));
   const autoOn = useData((s) => s.settings.autoBackup);
@@ -393,12 +483,23 @@ export function DataScreen() {
   const file = useRef<HTMLInputElement>(null);
   const busy = useRef(false);
   const [backupBusy, setBackupBusy] = useState(false);
+  const [includePhotos,setIncludePhotos] = useState(true);
+  const [passwordPrompt,setPasswordPrompt] = useState<"new" | ProtectedFile | null>(null);
+  const visible = useUI(s=>!s.locked && s.stacks[s.tab].slice(-1)[0]?.name === "data");
+  useEffect(()=>{ if (!visible) setPasswordPrompt(null); },[visible]);
   const [backups, setBackups] = useState<BackupEntry[]>([]);
+  const [unreadable, setUnreadable] = useState(false);
   const [status, setStatus] = useState<StorageStatus | null>(null);
   const embedded = isEmbedded();
 
   const refresh = () => {
-    listBackups().then(setBackups);
+    listBackups().then((entries) => {
+      setBackups(entries);
+      setUnreadable(false);
+    }).catch(() => {
+      setBackups([]);
+      setUnreadable(true);
+    });
     storageStatus().then(setStatus);
   };
   useEffect(refresh, []);
@@ -409,29 +510,54 @@ export function DataScreen() {
     setBackupBusy(true);
     try {
       await action();
-    } catch {
-      nav.toast(tr("Не удалось завершить работу с резервной копией"), { tone: "warning" });
+    } catch (error) {
+      nav.toast(error instanceof BackupActionError ? error.message : tr("Не удалось завершить работу с резервной копией"), { tone: "warning" });
     } finally {
       busy.current = false;
       setBackupBusy(false);
     }
   };
 
-  const saveToFiles = () => runBackupAction(async () => {
-    const r = await saveBackupFile();
+  const saveToFiles = (protection?: {password:string}) => runBackupAction(async () => {
+    const r = await saveBackupFile(undefined,{includePhotos,protection});
     if (r === "shared" || r === "downloaded") {
+      setPasswordPrompt(null);
       haptic("success");
-      nav.toast(r === "shared" ? tr("Копия сохранена") : tr("Файл резервной копии сохранён"), { tone: "positive" });
-    } else if (r === "failed") nav.toast(tr("Не получилось сохранить файл — скопируйте копию как текст"), { tone: "warning" });
+      nav.toast(exportNotice(r), { tone: "positive" });
+    } else if (r === "failed") nav.toast(protection ? tr("Не удалось сохранить защищённый файл") : tr("Не получилось сохранить файл — скопируйте копию как текст"), { tone: "warning" });
   });
+
+  const replace = async (data: AppData, message: string, archive?: BackupArchive) => {
+    const { previous, applied } = await replaceWithBackup(data, archive);
+    useUI.setState({ homeCardIndex: 0 });
+    refresh();
+    nav.toast(message, {
+      tone: "positive",
+      action: {
+        label: tr("Отменить"),
+        run: () => void runBackupAction(async () => {
+          if (useData.getState() !== applied) {
+            throw new BackupActionError(tr("Данные уже изменились. Предыдущее состояние доступно в локальных копиях."));
+          }
+          await replaceWithBackup(previous);
+          refresh();
+        })
+      }
+    });
+  };
 
   const confirmReplace = (data: AppData, from: string, archive?: BackupArchive) => {
     const existing = useData.getState();
     const ids = new Set(data.transactions.map(tx=>tx.id));
     const missingEntries = existing.transactions.filter(tx=>!ids.has(tx.id)).length;
-    const currentIds = new Set(existing.transactions.map(tx=>tx.id));
-    const incoming = data.transactions.filter(tx=>!currentIds.has(tx.id)).length;
-    const comparison = tr("Операций только на устройстве — {0}, только в копии — {1}.", missingEntries, incoming);
+    const current = new Map(existing.transactions.map(tx => [tx.id, tx]));
+    const incoming = data.transactions.filter(tx => !current.has(tx.id)).length;
+    const changed = data.transactions.filter(tx => {
+      const other = current.get(tx.id);
+      return other && (other.amount !== tx.amount || other.toAmount !== tx.toAmount);
+    }).length;
+    const comparison = tr("Операций только на устройстве — {0}, только в копии — {1}.", missingEntries, incoming) +
+      (changed ? tr(" Операций с изменённой суммой — {0}.", changed) : "");
     const detail = archive
       ? tr("Дата копии: {0}. Фото в файле: {1}.", formatDateTime(archive.exportedAt), archive.photos.size)
       : tr("Текстовые копии и старые файлы содержат записи без вложений.");
@@ -441,27 +567,8 @@ export function DataScreen() {
       message: `${tr("Там {0} и {1}. Текущие данные будут заменены — до этого мы сохраним их резервную копию.", pluralN(data.transactions.length, ["операция", "операции", "операций"]), pluralN(data.wallets.length, ["кошелёк", "кошелька", "кошельков"]))} ${detail}${missing} ${comparison}`,
       confirmLabel: tr("Заменить"),
       onConfirm: () => void runBackupAction(async () => {
-        const before = useData.getState();
-        const staged = prepareRestore(data,archive,before.settings);
-        await autoBackup(true, true);
-        await importBackupPhotos(staged.photos);
-        if (useData.getState() !== before) {
-          nav.toast(tr("Данные изменились во время подготовки. Откройте копию ещё раз."), { tone: "warning" });
-          return;
-        }
-        before.replaceAll(staged.data);
-        await flushPersist();
-        if (!storageHealthy()) {
-          before.replaceAll(pickData(before));
-          await flushPersist();
-          throw new Error("Restore could not be persisted");
-        }
-        nav.toast(tr("Данные загружены"), {
-          tone: "positive",
-          action: { label: tr("Отменить"), run: () => useData.getState().replaceAll(pickData(before)) }
-        });
+        await replace(data, tr("Данные загружены"), archive);
         useUI.getState().popToRoot("more");
-        refresh();
       })
     });
   };
@@ -470,9 +577,15 @@ export function DataScreen() {
     if (!f || busy.current) return;
     void runBackupAction(async () => {
       try {
+        setPasswordPrompt(null);
         const {data,archive} = await inspectBackup(f);
         confirmReplace(data, tr("из файла"), archive);
-      } catch {
+      } catch (error) {
+        if (error instanceof ProtectedFile) {
+          if (canProtect()) setPasswordPrompt(error);
+          else nav.toast(tr("Шифрование недоступно в этом браузере"), {tone:"warning"});
+          return;
+        }
         nav.toast(tr("Резервная копия повреждена или имеет неподдерживаемый формат"), { tone: "warning" });
       } finally {
         if (file.current) file.current.value = "";
@@ -480,34 +593,45 @@ export function DataScreen() {
     });
   };
 
-  // Works everywhere, including where file downloads are blocked: paste the text into a note or a chat with yourself.
-  const copyText = () => {
+  function unlock(protectedFile: ProtectedFile, password: string) {
+    void runBackupAction(async ()=>{
+      try {
+        const archive = await inspectProtectedBackup(protectedFile,password);
+        setPasswordPrompt(null);
+        const ui = useUI.getState();
+        if (!ui.locked && ui.stacks[ui.tab].slice(-1)[0]?.name === "data") confirmReplace(archive.data,tr("из файла"),archive);
+      } catch {
+        nav.toast(tr("Неверный пароль или файл повреждён"), {tone:"warning"});
+      }
+    });
+  }
+
+  const copyText = async () => {
     const text = exportJSON();
-    navigator.clipboard
-      .writeText(text)
-      .then(() => {
-        haptic("success");
-        nav.toast(tr("Скопировано — {0} КБ текста", Math.max(1, Math.round(text.length / 1024))), { tone: "positive" });
-      })
-      .catch(() => nav.sheet("backupText", { text }));
+    try {
+      await navigator.clipboard.writeText(text);
+      haptic("success");
+      nav.toast(tr("Скопировано — {0} КБ текста", Math.max(1, Math.round(text.length / 1024))), { tone: "positive" });
+    } catch {
+      nav.sheet("backupText", { text });
+    }
   };
 
-  const start = (kind: "demo" | "empty") =>
+  const start = () =>
     nav.sheet("confirm", {
-      title: kind === "empty" ? tr("Начать с чистого листа?") : tr("Загрузить демо-данные?"),
-      message: kind === "empty" ? tr("Все операции, кошельки, цели и заметки будут удалены. Категории и настройки останутся. Перед этим мы сохраним резервную копию.") : tr("Текущие данные заменятся примером. Перед этим мы сохраним резервную копию."),
-      confirmLabel: kind === "empty" ? tr("Очистить") : tr("Загрузить"),
-      onConfirm: async () => {
-        await autoBackup(true);
-        const settings = useData.getState().settings;
-        const wasDemo = useData.getState().meta.demo;
-        const fresh = freshData(kind);
-        undoable(kind === "empty" ? tr("Данные очищены") : tr("Демо-данные загружены"), () =>
-          useData.getState().replaceAll({ ...fresh, settings: { ...fresh.settings, ...settings, defaultWalletId: fresh.settings.defaultWalletId, name: kind === "demo" ? fresh.settings.name || settings.name : wasDemo ? "" : settings.name } })
-        );
-        useUI.setState({ homeCardIndex: 0 });
-        refresh();
-      }
+      title: tr("Начать с чистого листа?"),
+      message: tr("Все операции, кошельки, цели и заметки будут удалены. Категории и настройки останутся. Перед этим мы сохраним резервную копию."),
+      confirmLabel: tr("Очистить"),
+      onConfirm: () => void runBackupAction(async () => {
+        const { settings, categories, meta } = useData.getState();
+        const fresh = freshData("empty");
+        fresh.categories = categories;
+        fresh.settings = {
+          ...fresh.settings, ...settings, defaultWalletId: fresh.settings.defaultWalletId,
+          name: meta.demo ? "" : settings.name, travelEnglish: undefined
+        };
+        await replace(fresh, tr("Данные очищены"));
+      })
     });
 
   const usedMb = status?.usage != null ? status.usage / (1024 * 1024) : null;
@@ -522,30 +646,50 @@ export function DataScreen() {
         </div>
         {!embedded && (
           <Group
-            header={tr("Копия вне телефона")}
-            footer={tr("Если удалить приложение или очистить Safari, данные пропадут вместе с ним. Копия в «Файлах» (iCloud Drive) или у себя в почте — надёжная страховка. Раз в неделю приложение напомнит.")}
+            header={tr("Экспорт в файл")}
+            footer={tr("Обычная копия не зашифрована. Файл содержит финансовые записи и заметки. Проверьте, что он сохранён в личной папке.")}
           >
+            <FormRow label={tr("Включить фотографии")}>
+              <Toggle checked={includePhotos} disabled={backupBusy} label={tr("Включить фотографии")} onChange={setIncludePhotos}/>
+            </FormRow>
+            {!includePhotos && <p className="px-4 pb-3 text-footnote text-ink-2">{tr("Без вложений и личных фото на картах")}</p>}
+            {passwordPrompt === "new" && visible ? <BackupPassword creating busy={backupBusy}
+              submit={password=>void saveToFiles({password})} cancel={()=>setPasswordPrompt(null)}/> : <>
+            <Row icon={ShieldCheck} title={tr("Защищённая копия")} subtitle={canProtect() ? tr("Задать пароль для файла") : tr("Шифрование недоступно в этом браузере")}
+              onClick={canProtect() ? ()=>{if(!busy.current)setPasswordPrompt("new");} : undefined}/>
             <Row
               icon={Share}
               iconTone="accent"
               title={tr("Сохранить копию в Файлы")}
-              subtitle={backupBusy ? tr("Подготавливаем резервную копию…") : lastExternal ? tr("Последняя: {0}", formatDateTime(lastExternal)) : tr("Ещё ни разу")}
-              onClick={saveToFiles}
+              subtitle={backupBusy ? tr("Подготавливаем резервную копию…") : lastExternal ? tr("Последний экспорт — {0}", formatDateTime(lastExternal)) : tr("Ещё ни разу")}
+              onClick={()=>void saveToFiles()}
             />
+            </>}
           </Group>
         )}
 
-        <Group footer={tr("Сейчас: {0}, {1}.{2} Файл включает доступные фото. Текстовая копия содержит только записи.", pluralN(counts.tx, ["операция", "операции", "операций"]), pluralN(counts.wallets, ["кошелёк", "кошелька", "кошельков"]), meta.importedFromV1 ? " Данные перенесены из прошлой версии приложения." : "")}>
+        <Group footer={tr("Текстовая копия без шифрования и фотографий. Не передавайте её другим людям. При импорте сначала можно проверить содержимое.") + (meta.importedFromV1 ? tr(" Данные перенесены из прошлой версии приложения.") : "")}>
           <Row icon={Upload} title={tr("Импорт из файла")} subtitle={tr("Из резервной копии Ardessa или Капитала")} onClick={() => file.current?.click()} />
+          {passwordPrompt instanceof ProtectedFile && visible && <BackupPassword key="unlock" creating={false} busy={backupBusy}
+            cancel={()=>setPasswordPrompt(null)} submit={password=>unlock(passwordPrompt,password)}/>}
           <Row icon={Copy} title={tr("Скопировать как текст")} subtitle={tr("Если сохранить файл не получается")} onClick={copyText} />
           <Row icon={ClipboardPaste} title={tr("Вставить из текста")} subtitle={tr("Восстановить из скопированной копии")} onClick={() => nav.sheet("backupText", { onImport: (data: AppData) => confirmReplace(data, tr("из текста")) })} />
         </Group>
         <input ref={file} type="file" accept="application/json,.json" className="hidden" onChange={(e) => onFile(e.target.files?.[0])} />
+        <StatementCheck busy={backupBusy} commit={(prepare, finish) => void runBackupAction(async () => {
+          await replace(prepare(), tr("Операции добавлены"));
+          finish();
+        })} />
 
-        <Group header={tr("Автокопии")} footer={tr("Раз в день приложение сохраняет копию данных на этом устройстве (до трёх последних). Это защита от ошибок — для переноса на другое устройство используйте копию в Файлы.")}>
+        <Group header={tr("Локальные копии")} footer={tr("Здесь хранятся до трёх последних копий на этом устройстве. Они исчезнут при очистке данных браузера. Для переноса на другой телефон сохраните файл.")}>
           <FormRow label={<span className="flex items-center gap-3"><IconChip icon={HardDriveDownload} size={30} />{tr("Ежедневная копия")}</span>}>
             <Toggle checked={autoOn} onChange={(v) => useData.getState().updateSettings({ autoBackup: v })} label={tr("Ежедневная копия")} />
           </FormRow>
+          {unreadable && (
+            <p role="alert" className="px-4 py-3 text-footnote text-warning">
+              {tr("Не удалось прочитать локальные копии. Сохраните текущие данные в файл.")}
+            </p>
+          )}
           {backups.map((b, i) => (
             <Row
               key={`${b.at}-${i}`}
@@ -555,12 +699,10 @@ export function DataScreen() {
               onClick={() =>
                 nav.sheet("confirm", {
                   title: tr("Восстановить эту копию?"),
-                  message: tr("Данные вернутся к состоянию на {0}.", formatDateTime(b.at)),
+                  message: tr("Данные вернутся к состоянию на {0}. Сначала сохраним текущие записи в локальную копию.", formatDateTime(b.at)),
                   confirmLabel: tr("Восстановить"),
                   destructive: false,
-                  onConfirm: () => {
-                    undoable(tr("Копия восстановлена"), () => useData.getState().replaceAll(b.data));
-                  }
+                  onConfirm: () => void runBackupAction(() => replace(b.data, tr("Копия восстановлена")))
                 })
               }
             />
@@ -568,11 +710,11 @@ export function DataScreen() {
           <Row
             icon={HardDriveDownload}
             title={tr("Сохранить копию сейчас")}
-            onClick={async () => {
-              await autoBackup(true);
+            onClick={() => void runBackupAction(async () => {
+              await saveLocalCopy();
               refresh();
-              nav.toast(tr("Копия сохранена"), { tone: "positive" });
-            }}
+              nav.toast(tr("Локальная копия сохранена и проверена"), { tone: "positive" });
+            })}
           />
         </Group>
 
@@ -586,9 +728,15 @@ export function DataScreen() {
           </Group>
         )}
 
+        <Group footer={tr("Демо откроется отдельно. Изменения в нём действуют до перезагрузки.")}>
+          <Row icon={Sparkles} title={tr("Открыть демо")} onClick={async () => {
+            await flushPersist();
+            if (!storageHealthy()) return nav.toast(tr("Не удалось сохранить данные"), { tone:"warning" });
+            window.location.assign(window.location.pathname + "?demo=1");
+          }} />
+        </Group>
         <Group header={tr("Начать заново")}>
-          <Row icon={Sparkles} title={tr("Загрузить демо-данные")} onClick={() => start("demo")} />
-          <Row icon={Trash2} iconTone="negative" destructive title={tr("Очистить все данные")} onClick={() => start("empty")} />
+          <Row icon={Trash2} iconTone="negative" destructive title={tr("Очистить все данные")} onClick={start} />
         </Group>
 
         <Group footer={tr("Полное удаление стирает данные приложения, фото чеков и копии с этого устройства. Отменить это нельзя.")}>
@@ -602,13 +750,20 @@ export function DataScreen() {
                 title: tr("Стереть всё безвозвратно?"),
                 message: tr("Будут удалены данные, настройки, фото чеков и автокопии. Если нужно — сначала сохраните копию в Файлы."),
                 confirmLabel: tr("Стереть всё"),
-                onConfirm: async () => {
-                  await wipeDevice();
-                  useData.getState().replaceAll(freshData("empty"));
+                onConfirm: () => void runBackupAction(async () => {
+                  const empty = freshData("empty");
+                  try {
+                    await wipeDevice(true);
+                    setSounds(false);
+                    useData.getState().replaceAll(empty);
+                    await verifyPersisted(empty);
+                  } catch {
+                    throw new BackupActionError(tr("Не удалось подтвердить полное удаление данных с устройства."));
+                  }
                   useUI.setState({ homeCardIndex: 0 });
                   useUI.getState().popToRoot("more");
                   nav.toast(tr("Все данные стёрты"));
-                }
+                })
               })
             }
           />
@@ -648,7 +803,7 @@ export function BackupTextSheet({ text, onImport }: { text?: string; onImport?: 
     >
       <div className="flex flex-col gap-3 px-4">
         <p className="text-footnote text-ink-2">
-          {reading ? tr("Выделите текст и скопируйте его — например, в заметку или в чат с собой.") : tr("Вставьте сюда текст, который вы раньше скопировали кнопкой «Скопировать как текст».")}
+          {reading ? tr("Скопируйте текст в защищённое место. Он не зашифрован и содержит личные данные.") : tr("Вставьте сюда текст, который вы раньше скопировали кнопкой «Скопировать как текст».")}
         </p>
         <textarea
           id="backup-text"
@@ -706,6 +861,10 @@ function NumberFontPicker({ value, onChange }: { value: NumberFont; onChange: (v
 
 const ACCENTS: Array<{ id: Settings["accent"]; label: string; color: string }> = [
   { id: "ardessa", label: "Ardessa", color: "#fa0717" },
+  { id: "mint", label: tr("Мята"), color: NEW_ACCENTS.mint },
+  { id: "iris", label: tr("Ирис"), color: NEW_ACCENTS.iris },
+  { id: "copper", label: tr("Медь"), color: NEW_ACCENTS.copper },
+  { id: "glacier", label: tr("Лёд"), color: NEW_ACCENTS.glacier },
   { id: "vermilion", label: tr("Киноварь"), color: "#f4532b" },
   { id: "indigo", label: tr("Индиго"), color: "#5b7cfa" },
   { id: "sakura", label: tr("Роза"), color: "#f06a8e" },
@@ -732,7 +891,7 @@ function ThemeGallery({ value, onChange }: { value: PaletteId; onChange: (v: Pal
         <IconChip icon={Palette} size={30} />
         <span className="text-body">{tr("Тема")}</span>
       </div>
-      <div className="scroll-x mt-3 flex gap-3 px-4 pb-1" role="radiogroup" aria-label={tr("Тема оформления")}>
+      <div className="scroll-x mt-2 flex gap-3 px-4 py-1" role="radiogroup" aria-label={tr("Тема оформления")}>
         {PALETTES.map((p) => {
           const on = p.id === value;
           const bg = p.bg ?? "#070708";
@@ -756,7 +915,7 @@ function ThemeGallery({ value, onChange }: { value: PaletteId; onChange: (v: Pal
                 className="relative block h-[118px] w-[78px] overflow-hidden rounded-[16px] transition-[outline-color] duration-200"
                 style={{ background: bg, outline: `2px solid ${on ? "var(--ink)" : "transparent"}`, outlineOffset: 2, boxShadow: "inset 0 0 0 0.5px var(--line-strong)" }}
               >
-                <span className="nf-preview" style={{ backgroundColor: bg }} />
+                <span className="nf-preview" data-swatch={p.id} style={{ backgroundColor: bg }} />
                 <span className="absolute left-2 top-6 h-[5px] w-7 rounded-full bg-white/90" />
                 <span className="absolute inset-x-2 bottom-6 h-[22px] rounded-md" style={{ background: card }}>
                   <span className="absolute left-1.5 top-1.5 h-[3px] w-6 rounded-full" style={{ background: ink, opacity: .8 }} />
@@ -789,7 +948,7 @@ function AccentPicker({ value, custom, themeAccent, onChange }: { value: Setting
         <IconChip icon={Sparkles} size={30} />
         <span className="text-body">{tr("Акцент")}</span>
       </div>
-      <div className="scroll-x -mx-1 mt-3 flex gap-1 px-1" role="radiogroup" aria-label={tr("Цвет акцента")}>
+      <div className="-mx-1 mt-3 flex flex-wrap gap-1 px-1" role="radiogroup" aria-label={tr("Цвет акцента")}>
         {options.map((a) => {
           const on = a.id === current;
           return (

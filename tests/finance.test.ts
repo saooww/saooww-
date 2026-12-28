@@ -17,11 +17,11 @@ import { buildLedger, computeBalances, debtInfo, netWorth, periodRange, periodSt
 import { journalSummary, taximeter, capitalChange, capitalCurve, capitalForecast, topShares, treemap, walletAllocation, freeCash, monthForecast, scheduledBetween } from "../src/lib/analytics";
 import { nextMonthPlan, nextSlot, planItems, planLeft, planReceived, planSchedule, planSurplus } from "../src/lib/plans";
 import { debtPeople, openBreakdown, splitRepayment } from "../src/lib/debts";
-import { budgetStates } from "../src/lib/insights";
+import { budgetProjection, budgetStates } from "../src/lib/insights";
 import { goalInfo, goalSaved, goalEnvelopes } from "../src/lib/finance";
 import { goalHistory, goalPace, goalWhatIf, whatIfSteps } from "../src/lib/goals";
 import { safeToSpend } from "../src/lib/safeToSpend";
-import { amountToInput, parseAmount } from "../src/lib/money";
+import { amountToInput, formatMoney, parseAmount } from "../src/lib/money";
 import { addDays, addMonths, diffDays, endOfMonth, startOfMonth } from "../src/lib/dates";
 import { nextAfter, occurrencesInRange, subscriptionStats } from "../src/lib/recurrence";
 
@@ -518,6 +518,133 @@ test("долг на сегодня, просроченный расход и п�
   assert.equal(safeToSpend(data(), bal(), e, T0)!.pool, 202_000_00);
 });
 
+const jan22 = "2027-01-22"; // ten days including today
+function oneCard(amount: number) {
+  const d = createEmptyData();
+  d.wallets = [W("card", "RUB", amount)];
+  st().replaceAll(d);
+}
+const daily = () => safeToSpend(data(), bal(), buildLedger(data()).entries, jan22)!;
+
+test("платёж до зарплаты даёт нулевой лимит и точную дату нехватки, даже если итог месяца положительный", () => {
+  oneCard(1_000_00);
+  plan({ kind: "expense", amount: 2_000_00, date: "2027-01-23" });
+  plan({ amount: 30_000_00, date: "2027-01-30" });
+  const s = daily();
+  assert.equal(s.today, 0);
+  assert.deepEqual(s.shortfall, { day: "2027-01-23", amount: 1_000_00 });
+  assert.equal(capitalForecast(data(), bal(), [], jan22).cashEnd, 29_000_00);
+});
+
+test("деньги до поступления распределяются по дням, лимит сравнивается с бюджетом после сегодняшних трат", () => {
+  oneCard(63_000_00);
+  st().saveBudget({ categoryId: null, limit: 78_000_00 });
+  st().addTransaction({ kind: "expense", amount: 58_000_00, walletId: "card", date: "2027-01-10T12:00" });
+  st().addTransaction({ kind: "expense", amount: 500_00, walletId: "card", date: jan22 + "T12:00" });
+  plan({ kind: "expense", amount: 2_500_00, date: "2027-01-23" });
+  plan({ amount: 20_000_00, date: "2027-01-26" });
+  const s = daily();
+  assert.equal(s.basis, "cash");
+  assert.equal(s.cashLimit.until, "2027-01-25");
+  assert.equal(s.allowance, 625_00);
+  assert.equal(s.today, 125_00);
+  assert.equal(s.budgetLimit!.today, 1_250_00);
+  assert.equal(s.shortfall, undefined);
+});
+
+test("после аванса проверяется и следующий платёж до зарплаты", () => {
+  oneCard(5_000_00);
+  plan({ amount: 1_000_00, date: "2027-01-23" });
+  plan({ kind: "expense", amount: 5_000_00, date: "2027-01-25" });
+  plan({ amount: 30_000_00, date: "2027-01-27" });
+  const s = daily();
+  assert.equal(s.until, "2027-01-26");
+  assert.equal(s.income, 1_000_00);
+  assert.equal(s.today, 200_00);
+  assert.equal(s.shortfall, undefined);
+});
+
+test("ожидаемую выплату за сегодня нельзя потратить, пока она не пришла", () => {
+  oneCard(0);
+  const id = plan({ amount: 10_000_00, date: jan22 });
+  assert.equal(daily().today, 0);
+  st().receivePlan(id, 10_000_00, { walletId: "card", date: jan22 + "T12:00" });
+  assert.equal(daily().today, 1_000_00);
+});
+
+test("непогашенный долг остаётся в прогнозе после срока, чужая просрочка не прибавляет денег", () => {
+  oneCard(10_000_00);
+  const id = st().addDebt({ direction: "i_owe", counterparty: "Ольга", amount: 6_000_00, currency: "RUB", date: T0, dueDate: "2027-01-21" });
+  st().addDebt({ direction: "owed_to_me", counterparty: "Иван", amount: 3_000_00, currency: "RUB", date: T0, dueDate: "2027-01-21" });
+  assert.equal(daily().today, 400_00);
+  st().payDebt(id, 2_000_00, "card", jan22 + "T12:00");
+  assert.equal(daily().today, 400_00);
+  const f = capitalForecast(data(), bal(), [], jan22);
+  assert.equal(f.cashObligations, 4_000_00);
+  assert.equal(f.cashIncome, 0);
+  assert.equal(f.cashEnd, 4_000_00);
+  assert.equal(scheduledBetween(data(), jan22, endOfMonth(jan22)).expense, 0);
+  st().payDebt(id, 4_000_00, "card", jan22 + "T13:00");
+  assert.equal(daily().obligations, 0);
+  assert.equal(daily().today, 400_00);
+});
+
+test("оплата аренды по частям учтена в обоих лимитах ровно раз и не становится тратой сверх нормы", () => {
+  oneCard(30_000_00);
+  st().saveBudget({ categoryId: null, limit: 25_000_00 });
+  const id = plan({ title: "Аренда", kind: "expense", amount: 15_000_00, date: jan22 });
+  for (const payment of [0, 5_000_00, 10_000_00]) {
+    if (payment) st().receivePlan(id, payment, { walletId: "card", date: jan22 + "T12:00" });
+    const s = daily();
+    assert.equal(s.spentToday, 0);
+    assert.equal(s.cashLimit.today, 1_500_00);
+    assert.equal(s.budgetLimit!.today, 1_000_00);
+    assert.equal(s.today, 1_000_00);
+    for (const l of [s.cashLimit, s.budgetLimit!]) {
+      assert.equal(l.paidToday + l.planned, 15_000_00);
+      assert.equal(l.pool, l.start - l.prior - l.paidToday + l.income + l.transfers - l.planned);
+    }
+  }
+  st().addTransaction({ kind: "expense", amount: 200_00, walletId: "card", date: jan22 + "T13:00" });
+  assert.equal(daily().today, 800_00);
+});
+
+test("списание подписки не меняет лимит, запланированная аренда не повторяется в прогнозе каждый день", () => {
+  const day = "2027-01-05";
+  oneCard(100_000_00);
+  st().saveBudget({ categoryId: null, limit: 30_000_00 });
+  st().saveBudget({ categoryId: "c-home", limit: 20_000_00 });
+  const id = plan({ title: "Аренда", kind: "expense", categoryId: "c-home", amount: 15_000_00, date: day });
+  st().addRecurring({ kind: "expense", title: "Интернет", categoryId: "c-home", amount: 500_00, walletId: "card", freq: "month", interval: 1, anchorDay: 5, nextDate: day, autoPost: true, isSubscription: true, active: true });
+  const before = safeToSpend(data(), bal(), [], day)!;
+  st().receivePlan(id, 15_000_00, { walletId: "card", date: day + "T12:00" });
+  st().processRecurring(day);
+  const entries = buildLedger(data()).entries;
+  const after = safeToSpend(data(), bal(), entries, day)!;
+  assert.equal(after.today, before.today);
+  assert.equal(after.spentToday, 0);
+  for (const b of budgetStates(data(), entries, day)) {
+    assert.equal(b.projected, monthForecast(data(), entries, day).projected);
+    assert.equal(b.projected, 15_500_00);
+    assert.equal(b.risk, false);
+  }
+  plan({ kind: "expense", categoryId: "c-home", amount: 5_000_00, date: "2027-01-25" });
+  const home = budgetStates(data(), entries, day).find(b => b.categoryId === "c-home")!;
+  assert.equal(home.projected, 20_500_00);
+  assert.equal(home.risk, true);
+});
+
+test("категория такси при темпе 4 550 из 6 000 к 11 ноября предупреждает о риске", () => {
+  st().saveBudget({ categoryId: "c-taxi", limit: 6_000_00 });
+  st().addTransaction({ kind: "expense", amount: 4_550_00, categoryId: "c-taxi", walletId: "card", date: "2026-11-11T12:00" });
+  const [b] = budgetStates(data(), buildLedger(data()).entries, "2026-11-11");
+  assert.equal(b.level, "ok");
+  assert.equal(b.risk, true);
+  assert.equal(b.projected, Math.round(4_550_00 * 30 / 11));
+  assert.equal(budgetProjection(b, "RUB"), formatMoney(12_400_00));
+  assert.equal(budgetProjection({ ...b, projected: 6_005_00 }, "RUB"), formatMoney(6_005_00));
+});
+
 test("расходный лимит исчерпан, счет не пуст", () => {
   st().saveBudget({ categoryId: null, limit: 1_000_00 });
   st().addTransaction({ kind: "expense", amount: 1_050_00, walletId: "card", date: "2027-01-14T12:00" });
@@ -617,6 +744,31 @@ test("ожидаемый доход на сегодня или просроче�
   const c2 = freeCash(data(), bal(), e, T0);
   assert.equal(c2.income, f2.incomeLeft);
   assert.equal(c2.obligations, f2.obligations);
+});
+
+test("сценарий без поступлений исключает и входящий перевод, пропущенный курс долга виден на его горизонте", () => {
+  st().addRecurring({kind:"transfer",title:"Из резерва",amount:3_202_23,walletId:"save",toWalletId:"card",freq:"month",interval:1,nextDate:"2027-01-17",autoPost:false,isSubscription:false,active:true});
+  st().addDebt({direction:"i_owe",counterparty:"Банк",currency:"AUD",amount:341_19,date:T0,dueDate:"2027-01-25"});
+  const f = capitalForecast(data(), bal(), [], T0, "2027-01-24");
+  assert.deepEqual(f.cashMissingRates, []);
+  assert.equal(f.cashEnd - f.cashNow, 3_202_23);
+  assert.equal(f.withoutIncome[f.withoutIncome.length-1].value, f.cashNow);
+  const g = capitalForecast(data(), bal(), [], T0);
+  assert.deepEqual(g.cashMissingRates, ["AUD"]);
+  assert.deepEqual(g.missingRates, ["AUD"]);
+});
+
+test("перенос просроченного дохода возвращает его в прогноз только на новую дату", () => {
+  const id = plan({date:"2027-01-10",amount:12_300_00});
+  const f = capitalForecast(data(),bal(),[],T0);
+  assert.equal(f.overdueIncome,12_300_00);
+  assert.equal(f.cashEnd,f.cashNow);
+  st().updatePlan(id,{date:"2027-01-20"});
+  const g = capitalForecast(data(),bal(),[],T0);
+  assert.equal(g.overdueIncome,0);
+  assert.equal(g.cashPath.find(p=>p.day === "2027-01-19")!.value,g.cashNow);
+  assert.equal(g.cashEnd,g.cashNow+12_300_00);
+  assert.equal(safeToSpend(data(),bal(),[],T0)?.expected,12_300_00);
 });
 
 test("регулярный перевод между валютами зачисляет сумму в валюте получателя", () => {
@@ -766,14 +918,17 @@ test("зарплата по датам: деньги закрывают выпл
   assert.equal(month("2027-01-31").income, 52_000_00);
 });
 
-test("прогноз берёт остаток зарплаты на каждую дату; просроченная выплата ждётся сегодня", () => {
+test("прогноз берёт остаток зарплаты на каждую дату, просроченная выплата показана отдельно", () => {
   const id = salary();
   const e = buildLedger(data()).entries;
   const f = capitalForecast(data(), bal(), e, "2027-01-10");
-  // the 8th payment is already late on the 10th: it waits «today», the others on their dates
+  // The overdue part stays pending but has no reliable new date.
   const dates = f.items.filter((i) => i.title === "Зарплата").map((i) => [i.date, i.amount]).sort((x, y) => (x[0] < y[0] ? -1 : 1));
-  assert.deepEqual(dates, [["2027-01-10", 26_000_00], ["2027-01-16", 26_000_00], ["2027-01-18", 18_000_00]]);
-  assert.equal(f.incomeLeft, 70_000_00);
+  assert.deepEqual(dates, [["2027-01-16", 26_000_00], ["2027-01-18", 18_000_00]]);
+  assert.equal(f.incomeLeft, 44_000_00);
+  assert.equal(f.overdueIncome, 26_000_00);
+  assert.equal(f.cashOverdueIncome, 26_000_00);
+  assert.equal(f.incomeLeft + f.overdueIncome, 70_000_00);
   assert.equal(f.path[f.path.length - 1].value, f.end);
   st().receivePlan(id, 26_000_00, { walletId: "card", date: "2027-01-10T12:00" });
   const g = capitalForecast(data(), bal(), buildLedger(data()).entries, "2027-01-10");
@@ -791,7 +946,10 @@ test("неожиданный перевод на карту засчитывае
   st().syncPlan(id);
   assert.equal(planLeft(st().plans.find((x) => x.id === id)!, st().transactions), 62_000_00);
   assert.equal(month("2027-01-31").income, 8_000_00);
-  assert.equal(capitalForecast(data(), bal(), buildLedger(data()).entries, "2027-01-12").incomeLeft, 62_000_00);
+  const projection = capitalForecast(data(), bal(), buildLedger(data()).entries, "2027-01-12");
+  assert.equal(projection.incomeLeft, 44_000_00);
+  assert.equal(projection.overdueIncome, 18_000_00);
+  assert.equal(projection.incomeLeft + projection.overdueIncome, 62_000_00);
   // more than expected: the plan closes, the surplus is just income, nothing more is awaited
   st().addTransaction({ kind: "income", amount: 70_000_00, walletId: "card", date: "2027-01-14T15:00", planId: id });
   st().syncPlan(id);

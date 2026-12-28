@@ -1,0 +1,145 @@
+English
+Excludes attachments and personal card photos
+A missing exchange rate may affect the total. Check rates
+Excludes everyday spending, savings and investment accounts.
+Excluding income also excludes incoming transfers.
+Tickets
+Don’t ask again
+Bookings
+Spending budget
+Per day after planned expenses
+Only income and expenses count towards the total.
+Average {0} h {1} min
+Enter the file password. You’ll see what’s in the backup before replacing your data.
+Enter an amount and a duration of 1 to 365 days.
+This month’s payments are at the top. The full schedule is below.
+Restore original design
+Back to current period
+Monthly contribution
+Contributions are monthly, starting in a month or on your target date if sooner. The minimum includes everyday spending and payments from spending accounts. Nothing will be saved.
+Include photos
+All transactions at current exchange rates, including transfers.
+Choose a JPG, PNG or WebP up to 18 MB
+Pick up to three tasks to focus on first
+Pick up to three tasks to focus on first.
+Choose your own photo
+High priority
+Monday task · {0}
+Details
+Card designs
+Card design
+Card design saved
+Exchange rate needed for {0}
+Days
+Add selected
+Add note
+Add transactions from CSV?
+Documents
+Income minus expenses
+If income is delayed
+If incoming funds are delayed
+Target date
+Crane
+Loading…
+Set file password
+Notes for this goal. Keep passport and card details out of your notes.
+Encrypt and save
+Protected backup
+Change in spending account balances
+Edit budget
+Edit plan
+Card and tower
+Layout
+Daily limit
+Matte
+Minimalist
+Lowest balance through month-end
+My photo
+Not enough funds in the selected account
+Home screen
+Not enough to cover payments
+Trip total
+In spending accounts
+At least {0} characters. Store the password separately. You’ll need it to restore the backup.
+Couldn’t save the protected file
+Not enough for planned expenses
+Wrong password or damaged file
+No data
+No account available in {0}
+Estimate unavailable
+No phrase for today
+Covers
+A standard backup is unencrypted. It contains financial records and notes. Make sure the file is in a private folder.
+Expected by month-end
+Opal
+Transactions added
+Transactions for {0}
+Orbit
+{0} of daily limit left
+Still to receive
+{0} will be left
+Balance after import
+Open tasks
+Open protected backup
+Open backup
+Select only income and expenses in {0}. Add transfers between your own accounts manually.
+Log your sleep times and how you feel. Your history shows your sleep patterns and average duration.
+Panther
+Passwords don’t match
+New backup password
+File password
+Passport
+Transfers between accounts don’t affect income or expense totals.
+Payment
+Repeat password
+Trip preparation
+Find the contribution needed by that date
+Match cover
+Find the amount you can save by that date
+Week in detail
+Card glow
+Finish
+Photo position
+Polar night
+Previous day
+Surf
+Check the selected rows again.
+Checking expenses and payments through month-end without expected income or incoming transfers.
+Overdue incoming funds of {0} excluded
+Overdue income excluded from the limit
+Total excludes previous months
+Calculated in the trip currency. Account balances and goal savings stay the same.
+The category estimate includes its planned expenses. Also check your overall budget and account balance.
+Satin
+Excludes savings, investments and accounts left out of the total balance.
+Over limit
+Speed
+Next incoming payment
+Next day
+Random cover
+Sleep in weekly summary
+Keep the linked plan’s type and currency
+Keep savings pace and target amount
+Ask about sleep in the morning
+We compare end-of-day balances. Exact transaction times are unknown.
+Compare three options
+Target date too far away
+Insurance
+Account “{0}” · {1}. Selected rows — {2}. Income and expenses will be tagged CSV and left uncategorized. We’ll save a local backup first.
+Current month
+Tower only
+Reconcile only
+Remove from top tasks
+Pattern
+Enter a contribution greater than zero
+Enter a positive amount with up to two decimal places.
+Select the currency column to import.
+Entry requirements
+Set limit
+Foil
+Photo unavailable
+Mount Fuji
+Color instead of cover
+Widget contents
+Encryption isn’t available in this browser
+if you set aside one contribution today

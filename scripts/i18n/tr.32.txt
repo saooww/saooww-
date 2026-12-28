@@ -1,0 +1,9 @@
+7 günlük tekrarlarda hatırlanan: {0}/{1}
+Öğrenilen ifadeler
+Yeni ifade
+Durdur
+Tekrar
+En az bir haftalık aradan sonra · {0}/{1}
+Dinle
+Günüm
+Yalnızca finans

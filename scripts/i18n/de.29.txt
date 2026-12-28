@@ -1,0 +1,15 @@
+iPhone-Widgets
+Alle Ausgaben erfasst?
+Demo verlassen
+Aufgaben am Wochenende: {0}
+Die Demo öffnet sich separat. Änderungen gelten bis zum Neuladen.
+Für den iOS-Prototyp. Zahlungstermin und Lernsatz, falls verfügbar. Beträge optional. Unverschlüsselte Datei, manuell aktualisieren. Bis zu zwei Stunden gültig.
+Beträge in diese Datei aufnehmen
+Daten konnten nicht gespeichert werden
+Wochenendübersicht ausschalten
+Demo öffnen
+Wochenendpläne
+Wochenendpläne freitags anzeigen
+Zahlungen vor Montag {0}, Prognose für Sonntagabend {1}
+Zahlungen morgen
+Übersicht speichern

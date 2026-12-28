@@ -10,7 +10,7 @@ const strips = import.meta.glob<string>("../../../assets/nightfall/frames/*.webp
 
 export type Draw = (angle: number, time: number, speed: number) => void;
 
-function world(gl: WebGL2RenderingContext, images: HTMLImageElement[]): Draw {
+function world(gl: WebGL2RenderingContext, images: HTMLImageElement[], palette?: string): Draw {
   const program = gl.createProgram();
   if (!program) throw Error("program");
   for (const [type, source] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]] as const) {
@@ -24,6 +24,7 @@ function world(gl: WebGL2RenderingContext, images: HTMLImageElement[]): Draw {
   gl.linkProgram(program);
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program) || "link");
   gl.useProgram(program);
+  gl.uniform1i(gl.getUniformLocation(program, "lighting"), palette === "aurora" ? 1 : palette === "eclipse" ? 2 : palette === "pearl" ? 3 : 0);
   const mesh = geometry();
   const total = mesh.length / 8;
   let solid = total;
@@ -120,7 +121,7 @@ function softwareOnly(gl: WebGL2RenderingContext) {
 }
 
 export function mountRenderer(host: HTMLElement, motion: boolean, start: (draw: Draw, live: boolean) => void,
-  repaint: () => void, { bake = false } = {}) {
+  repaint: () => void, { bake = false, palette }: { bake?: boolean; palette?: string } = {}) {
   const canvas = document.createElement("canvas");
   let disposed = false;
   let alternate = false;
@@ -146,7 +147,7 @@ export function mountRenderer(host: HTMLElement, motion: boolean, start: (draw: 
       // The film expands beyond the card in the fullscreen shot. Keep enough
       // detail for the wider projection without resizing the GL buffer mid-take.
       canvas.width = canvas.height = Math.min(1080, Math.max(720, Math.round(host.clientWidth * devicePixelRatio)));
-      const draw = world(gl, images);
+      const draw = world(gl, images, palette);
       host.replaceChildren(canvas);
       host.dataset.mode = "webgl";
       start(draw, true);

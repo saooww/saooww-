@@ -1,0 +1,236 @@
+Die Daten wurden aus der vorherigen App-Version übernommen.
+Buchungen mit geändertem Betrag: {0}.
+14 Tage unter „Aufgaben“. Jeden Tag ein neuer Satz und bis zu zwei Wiederholungen.
+1–{0}
+{0} · Limit überschritten
+{0} · Limit könnte überschritten werden
+{0} in Folge im Rahmen
+{0} dieses Jahr im Plus
+Am {0} fehlen für Zahlungen
+{0} in Folge mit Aufgaben
+{0} % des Budgets
+Aurora
+Englisch für die Reise
+Ohne {0} · Wechselkurs prüfen
+Unverändert
+Ohne Ersparnisse und Anlagen. Die üblichen Ausgaben basieren auf den letzten 60 Tagen. Ab dem 10. zählt auch das Ausgabentempo im laufenden Monat.
+Zum Monatsende ohne neue Eingänge
+Ohne Zahlungen mit fehlendem Wechselkurs
+Ohne Alltagsausgaben, Spar- und Anlagekonten. Einnahmen zählen, wenn sie pünktlich eingehen.
+Ohne Eingänge
+Nächste Abbuchung
+Anstehende Zahlungen
+Nächste Zahlung
+Nächste Fälligkeit
+Danach im Sparziel
+Schneller Kontowechsel
+Schnellstart
+Monatsbudget
+Die Summe enthält nur Schulden in {0}
+Ersparnisse
+Umgerechnet in {0}
+Nächsten Monat
+Du bekommst zurück
+Wieder aufnehmen
+Zurück zum Budget
+Für den Beitrag nehmen wir den kleineren Wert aus dem niedrigsten Tagessaldo und dem Restbetrag ohne Eingänge. Mindestens ein Fünftel bleibt als Reserve.
+Nicht im Gesamtsaldo
+Erscheinungsbild
+Aus Sicherung wiederherstellen
+Wiederherstellung
+Alle Ereignisse
+Gewusst
+Im verfügbaren Betrag enthalten
+Wähle die Bereiche und ihre Reihenfolge.
+Punkte auswählen
+Markiere eine Zeile, z. B. „Versicherung 9 800, 23.11“
+Nach oben: {0}
+Geschafft. Nächste Lektion am {0}
+Deine Daten werden auf den Stand vom {0} zurückgesetzt. Zuvor sichern wir die aktuellen Einträge auf diesem Gerät.
+Daten auf diesem Gerät
+Die Daten wurden bereits geändert. Den vorherigen Stand findest du in den lokalen Sicherungen.
+Zwei Wochen geschafft. Gelernte Sätze: {0} von {1}.
+Wir teilen durch {0} und runden auf einen ganzen Betrag ab.
+Zum Ausgeben
+Am {0} verfügbar
+Bis Monatsende erwarten wir auf deinen Alltagskonten Eingänge von {0} und Abbuchungen von {1}.
+Bis Monatsende übrig
+Bis Monatsende keine Ereignisse
+Bis gestern
+Danach fehlen zum Ziel
+Zu Aufgaben hinzufügen
+Zugriff
+Andere Währung. Gib den Betrag in {0} ein.
+Wenn du wie üblich weiter ausgibst, bleiben am {0} etwa {1} übrig. Beispielbeitrag für „{3}“: {2}.
+Wenn du wie üblich weiter ausgibst, bleiben am {0} etwa {1} übrig. Beispielbeitrag: {2}.
+Weitere 14 Tage
+Heute noch verfügbar
+Noch möglich zu diesem Preis
+Perle
+Gesamter Zeitraum
+Diesen Monat
+Keine Einträge für diesen Zeitraum
+Aufgabe abschließen
+Download gestartet. Prüfe die Datei in deinen Downloads.
+Angeheftet
+Schlaf erfassen
+Eintrag gelöscht
+Ausgabe planen
+Eklipse
+Auf diesem Gerät bleiben die letzten drei Sicherungen gespeichert. Beim Löschen der Browserdaten gehen sie verloren. Speichere für den Wechsel auf ein anderes Telefon eine Datei.
+Zusammensetzung
+Limit ändern
+Iris
+Vom verfügbaren Betrag ausgeschlossen
+Einnahmequellen
+Am {0}
+Am {0} · mit Eingängen
+Wie ergibt sich dieser Betrag?
+So ergibt sich das Limit
+So hältst du das Limit ein
+Zahlungskalender
+Ausgabenkategorien
+Sicherungen
+Wechselkurs
+Verlauf
+Lokale Sicherung gespeichert und geprüft
+Lokale Sicherungen
+Eis
+Kupfer
+Zwischen Konten
+Die Markierung zeigt, wie viel vom Monat vergangen ist. Die Schraffur zeigt Ausgaben über dem Limit.
+Meine Listen
+Minze
+Für {0}
+{0} {1}
+Auf Anlagekonten
+Auf Alltagskonten vor Ausgaben
+Für heute
+Tageslimit ausgeschöpft
+Kontostand danach
+Das Speichern ließ sich nicht bestätigen. Der vorherige Stand ist in den lokalen Sicherungen verfügbar.
+Das vollständige Löschen der Daten auf diesem Gerät ließ sich nicht bestätigen.
+Lokale Sicherungen nicht lesbar. Speichere die aktuellen Daten in einer Datei.
+Gespeicherte Daten nicht lesbar.
+Die lokale Sicherung konnte nicht gespeichert und geprüft werden. Deine Daten blieben unverändert.
+Unvollständige Daten
+Keine Einträge
+Keine Ausgaben
+Kein Konto in {0}
+Nach unten: {0}
+Tagesrichtwert
+Zurückzuzahlen
+Rundflug
+Übliche Ausgaben für {0}
+Alltagsausgaben heute
+Übliches Tempo
+Buchungen nur auf diesem Gerät: {0}. Nur in der Sicherung: {1}.
+Zahlung
+Im Budget übrig
+Heute übrig
+Übrig für {0}
+Saldo am Tagesende ohne Alltagsausgaben.
+Saldo am Tagesende mit Alltagsausgaben.
+Der Saldo der Alltagskonten umfasst Eingänge, Zahlungen, geplante Überweisungen und übliche Ausgaben. Spar- und Anlagekonten bleiben außen vor.
+Heute noch übrig
+Budget öffnen
+Überweisungen zwischen berücksichtigten Konten ändern die Gesamtsumme nicht.
+Geplante Überweisungen
+Starte die App neu. Tritt der Fehler erneut auf, speichere eine Kopie in einem privaten Ordner. Die Notfallkopie ist unverschlüsselt und enthält keine Fotos.
+Zahlungen
+Zahlungen und Schulden
+Geplante Zahlungen
+Zahlungen zählen am jeweiligen Datum. Für Alltagsausgaben gilt der 60-Tage-Schnitt. Ab dem 10. gewichten wir ihn und das bisherige Monatstempo zu gleichen Teilen.
+Zahlung aus Notiz
+Zahlung gelöscht
+Wiederholen
+Kategorien suchen
+Alle anzeigen
+Übersetzung zeigen
+Beträge anzeigen
+Nach der Rückzahlung bleiben {0}
+Nach den geplanten Ausgaben bleibt kein Geld frei verfügbar.
+Nach geplanten Buchungen
+Letzter Export: {0}
+Zahlung ansehen
+Eingänge
+Geplante Eingänge
+{0} von {1} ausgegeben
+Überschreitung
+Gesamtbudget überschritten
+Bei einem Kurswechsel bleibt dein Saldo in {0} gleich. Nur der Gegenwert in {1} ändert sich.
+Bei diesem Tempo wirst du im Monat etwa {0} ausgeben. Das Limit liegt bei {1}.
+Bei diesem Tempo im Monat etwa
+Datenschutz und Sicherheit
+Beispiel
+Beispielbetrag
+Geschätzter Fahrpreis
+Geschätzter Kaufpreis
+Wir haben jeden Tag bis Monatsende geprüft. Das engste Limit gilt bis einschließlich {0}.
+Anderen Betrag prüfen
+Die Prüfung des Betrags erzeugt keine Buchung.
+Prüfe den Saldo. Beispiel: −1 500,50
+Prognose für den {0}: {1}. Der verfügbare Betrag reicht möglicherweise gerade nicht für einen Beitrag.
+Weiter
+Projekte
+Nächte ohne Eintrag ändern den Durchschnitt nicht
+Einstellungsbereiche
+Berechnung nach Budget
+Berechnung nach Konten
+Wiederkehrend
+Sicherungskopien
+Limit könnte überschritten werden · Prognose {0}
+Darüber
+Heute bleibt auf den Alltagskonten weniger übrig.
+Heute bleibt laut Budget weniger übrig.
+Heute könnte Geld fehlen
+Heute wie geplant bezahlt
+Wie viele Fahrten sind noch möglich?
+Wie viele Einkäufe sind noch möglich?
+Kopiere den Text an einen sicheren Ort. Er ist unverschlüsselt und enthält persönliche Daten.
+Nächste Aufgabe
+Ereignisse
+Aufgabe aus Notiz erstellen
+Eintrag speichern
+Sichern oder wiederherstellen
+Wir vergleichen Alltagsausgaben mit dem heutigen Richtwert. Geplante Zahlungen zählen separat.
+Überfällig
+Preis
+Beträge und Diagramme ausgeblendet
+Konten und Währung
+Die Textkopie ist unverschlüsselt und enthält keine Fotos. Gib sie nicht weiter. Beim Import kannst du den Inhalt vorab prüfen.
+Kontotyp
+Nur Geplantes
+Nur Geplantes bis {0}
+Eintrag löschen?
+Wähle unterschiedliche Schlafens- und Aufstehzeiten.
+Kurs angeben
+Die Datei ist unverschlüsselt. Wähle einen privaten Ordner.
+Datei übergeben. Prüfe, wo sie gespeichert wurde.
+Die Datei enthält Finanzdaten, Notizen und verfügbare Fotos. Sie ist unverschlüsselt. Speichere sie in einem privaten Ordner, etwa in iCloud Drive. Prüfe, ob die Datei dort vorliegt.
+Satz {0} von {1}
+Einige Beträge fehlen in der Berechnung
+Inhalt
+Schritte
+Export vor {0} Tg. Datei unverschlüsselt.
+In Datei exportieren
+gegenüber heute
+zu je
+Limit könnte überschritten werden
+als im Zeitraum {0}
+CSV in UTF-8 bis 2 MB. Gib Datum, Beschreibung und Betrag mit Vorzeichen in der Kontowährung an. Der Abgleich ändert keine Buchungen.
+Mögliche Duplikate in der CSV-Datei
+Wähle unterschiedliche Spalten
+Was, wenn ich jetzt kaufe?
+Kompakt
+Tiefststand vor Eingang am {0}
+Beschreibung
+Mehr anzeigen
+Nach dem Kauf
+Proberechnung. Der Kauf wird nicht gespeichert.
+Kontoauszug abgleichen
+Die Prognose berücksichtigt das neue Ausgabentempo.
+Gleiches Datum und gleicher Betrag
+Glas
+Stil
+Zeile {0}. Prüfe Datum, Beschreibung, Währung und Beträge.

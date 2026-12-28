@@ -1,0 +1,54 @@
+.personal-suggest { margin: 8px 5% 0; min-width: 0; }
+.personal-bar,
+.personal-bar button,
+.personal-pick button,
+.personal-list button { display:flex; align-items:center; gap:8px; min-height:44px; }
+.personal-bar, .personal-pick button { justify-content:space-between; }
+.personal-bar button { color:var(--ink-2); font-weight:550; font-size:calc(13px * var(--text-scale)); }
+.personal-list {
+  display:flex;
+  gap:8px;
+  overflow-x:auto;
+  scrollbar-width:none;
+  scroll-snap-type:x proximity;
+  overscroll-behavior-inline:contain;
+}
+.personal-list::-webkit-scrollbar { display:none }
+.personal-list button {
+  --signal:var(--accent-ink);
+  flex:1 0 max(155px, calc(157px * var(--text-scale)));
+  max-width:100%;
+  min-width:0;
+  border:1px solid var(--line);
+  padding:12px 10px;
+  border-radius:17px;
+  background:linear-gradient(115deg,color-mix(in srgb,var(--signal) 9%,transparent),transparent 80%),var(--hz-surface);
+  color:var(--ink); text-align:left; scroll-snap-align:start;
+}
+.personal-list button[data-action=payment] { --signal:var(--transfer); }
+.personal-list button[data-action=goal] { --signal:var(--warning); }
+.personal-list button:active { background:var(--surface-press); }
+.personal-list button:focus-visible { outline-offset:-3px; }
+.personal-icon, .personal-pick button span {
+  display:grid;place-items:center;
+  flex:none;
+  width:32px;height:32px;
+  border-radius:50%;
+  color:var(--signal);
+  background:color-mix(in srgb,currentColor 12%,transparent);
+}
+.personal-pick {padding:14px 14px 0; border:1px solid var(--line); border-radius:18px; background:var(--hz-surface)}
+.personal-pick p {margin-bottom:5px}
+.personal-pick button {width:100%;text-align:left;font-size:calc(15px * var(--text-scale));border-bottom:1px solid var(--line)}
+.personal-pick button:last-child {border:0}
+.personal-pick button span {width:22px;height:22px; background:transparent;border:1px solid var(--ink-3)}
+.personal-pick button[aria-checked=true] span {color:var(--positive-on);background:var(--positive);border-color:transparent}
+@media(min-width:1024px) { .personal-suggest {margin-inline:16px} }
+@media(max-width:620px) {
+  .personal-list button {flex:1 1 0; flex-direction:column; align-items:flex-start; padding:9px; gap:5px}
+  .personal-list button > span {max-width:100%; overflow-wrap:anywhere}
+  .personal-list button strong {font-size:calc(13px * var(--text-scale))}
+  .personal-list button strong {display:-webkit-box;white-space:normal;hyphens:auto;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+  @media(max-width:390px) { .personal-list button strong { -webkit-line-clamp:3 } }
+  .personal-icon {width:27px;height:27px}
+}
