@@ -131,6 +131,8 @@ export function ComposerSheet(props: ComposerProps) {
     setHint(null);
   };
   const today = useToday();
+  const linkedIncome = kind === "income" && !!(editing ? editing.planId : selectedIncomeId);
+  const futureReceipt = linkedIncome && dayOf(date) > today;
   const data = useAppData();
   const { entries } = useLedger();
   const limit = useMemo(() =>
@@ -265,6 +267,11 @@ export function ComposerSheet(props: ComposerProps) {
     const st = useData.getState();
     const cleanNote = note.trim() || undefined;
     const effectiveKind = (lockedKind ?? kind) as Transaction["kind"];
+    if (futureReceipt) {
+      haptic("warning");
+      setView("details");
+      return;
+    }
     if (editing?.planId) {
       const bound = plans.find(p => p.id === editing.planId);
       if (bound && (effectiveKind !== bound.kind || currency !== (walletOf(bound.walletId)?.currency ?? settings.baseCurrency))) {
@@ -693,8 +700,9 @@ export function ComposerSheet(props: ComposerProps) {
                   <Toggle checked={distribute} onChange={setDistribute} label={tr("Распределить после добавления")} />
                 </FormRow>}
               <FormRow label={tr("Дата и время")}>
-                <input type="datetime-local" value={date} max={`${addDays(todayKey(), 366)}T23:59`} onChange={(e) => e.target.value && setDate(e.target.value.slice(0, 16))} className={cn(inputCls, "text-right")} />
+                <input type="datetime-local" value={date} max={`${linkedIncome ? today : addDays(today, 366)}T23:59`} aria-invalid={futureReceipt} onChange={(e) => e.target.value && setDate(e.target.value.slice(0, 16))} className={cn(inputCls, "text-right")} />
               </FormRow>
+              {futureReceipt && <p role="alert" className="px-4 pt-2 text-footnote text-negative">{tr("Укажите дату не позднее сегодняшней.")}</p>}
               <div className="flex gap-2 px-4 py-2.5">
                 <Chip selected={dayOf(date) === todayKey()} onClick={() => setDate(`${todayKey()}T${timeOf(nowISO())}`)}>{tr("Сегодня")}</Chip>
                 <Chip selected={dayOf(date) === addDays(todayKey(), -1)} onClick={() => setDate(`${addDays(todayKey(), -1)}T${timeOf(date) || "12:00"}`)}>{tr("Вчера")}</Chip>

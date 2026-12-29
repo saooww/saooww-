@@ -302,3 +302,32 @@ test("Аналитика · сектор, знаки динамики и дол�
   await page.locator(".a36-map-keys button").filter({hasText:"Брокерский счёт"}).click();
   await expect(page.locator(".a36-map-values")).toContainText(/Брокерский счёт.*635\s*250/);
 });
+
+test("Поступление с завтрашней датой не закрывает ожидаемый доход", async ({page}) => {
+  const before = await persisted(page);
+  await button(page,"Создать").click();
+  await page.getByRole("dialog",{name:"Создать"}).getByRole("button",{name:"Доход",exact:true}).click();
+  const form = page.getByRole("dialog",{name:"Новая операция"});
+  await expect(form).toBeVisible();
+  await page.keyboard.type("70000");
+  await form.locator('button[aria-pressed="false"]',{hasText:/^Зарплата$/}).first().click();
+  // Choose tomorrow before linking to check the save guard as well as the date picker.
+  await form.getByRole("button",{name:/Подробности/}).click();
+  const input = form.locator('input[type="datetime-local"]');
+  await input.fill("2026-11-12T10:00");
+  await button(page,"Готово").click();
+  await form.getByRole("radiogroup",{name:"Зачесть в ожидаемый доход"}).getByRole("button",{name:/Фриланс/}).first().click();
+  const save = form.getByRole("button",{name:/Добавить доход/});
+  await save.click();
+  await expect(input).toHaveAttribute("max","2026-11-11T23:59");
+  await expect(form.getByRole("alert")).toContainText("Укажите дату не позднее сегодняшней");
+  expect(await ledger(page)).toEqual(before);
+  await button(page,"Сегодня").click();
+  await expect(form.getByRole("alert")).toHaveCount(0);
+  await button(page,"Готово").click();
+  await save.click();
+  await expect(form).toHaveCount(0);
+  await expect(page.locator(".ard-receipt")).toContainText(/90\s*000/);
+  const after = await persisted(page,before.transactions.length + 1);
+  expect(after.transactions.find(t=>t.amount === 7000000 && t.planId && t.date.startsWith("2026-11-11"))).toBeTruthy();
+});

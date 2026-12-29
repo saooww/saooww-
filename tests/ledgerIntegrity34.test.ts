@@ -113,6 +113,21 @@ assert.equal(plan(may).date,"2028-05-31");
 assert.equal(plan(april).status,"skipped");
 assert.deepEqual(state().rollPlans("2028-04-11"),[]);
 
+// February was deferred to March's payday. May was brought forward to
+// February. Truncating at March must preserve February's linked receipt
+// and remove May, irrespective of how those two one-off dates now sort.
+editMonth(leap,{date:"2028-03-31"});
+editMonth(may,{date:"2028-02-25"});
+assert.ok(state().receivePlan(leap,20_000_00,{walletId,date:"2028-03-31T12:00"}));
+const posted = JSON.stringify(state().transactions);
+state().removePlan(march,true);
+assert.deepEqual(state().plans.map(p=>p.id).sort(),[single,leap].sort());
+assert.equal(plan(leap).repeat,undefined);
+assert.equal(plan(leap).date,"2028-03-31");
+assert.equal(state().transactions[0].planId,leap);
+assert.equal(JSON.stringify(state().transactions),posted);
+assert.deepEqual(state().rollPlans("2028-06-01"),[]);
+
 // The first month anchors the dates, even if its own one-off edit moved
 // a part. Repeated changes to the latest copy preserve posted instalments.
 state().replaceAll(createEmptyData());

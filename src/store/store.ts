@@ -612,7 +612,11 @@ const useDataStore = create<DataState>()(
         // with later dates, and stop earlier members from generating it again.
         const key = plan.seriesId ?? plan.id;
         const sameSeries = (p: Plan) => series && (p.seriesId ?? p.id) === key;
-        const removed = new Set(get().plans.filter(p => p.id === id || (sameSeries(p) && p.date >= plan.date)).map(p => p.id));
+        // A single occurrence may have been postponed beyond a later payday,
+        // or brought forward. Delete by series position, just as rollPlans does.
+        const firstRemoved = monthlySource(plan).date;
+        const removed = new Set(get().plans.filter(p => p.id === id ||
+          (sameSeries(p) && monthlySource(p).date >= firstRemoved)).map(p => p.id));
         set((s) => ({
           plans: s.plans.filter(p => !removed.has(p.id)).map(p => sameSeries(p) ? { ...p, repeat: undefined } : p),
           transactions: s.transactions.map(t => t.planId && removed.has(t.planId) ? { ...t, planId: undefined, planPartId: undefined } : t),
