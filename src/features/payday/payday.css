@@ -20,7 +20,10 @@
 .pd36-kicker {display:flex;align-items:center;gap:7px;font-size:.88em;font-weight:600;text-shadow:0 1px 6px #030713}
 .pd36-caption {margin-top:26px;font-size:.94em;color:#e5e9f2}
 .pd36-figure {display:block;font-size:clamp(29px,9vw,46px);line-height:1.14;margin-top:3px;text-shadow:0 2px 16px #080e19}
-.pd36-tally {margin-top:23px;border-top:1px solid #ffffff2e;padding-top:12px;display:grid;grid-template-columns:1fr 1fr;gap:14px;font-size:.83em;color:#d4dce8}
+.pd36-tally {display:grid;grid-template-columns:1fr 1fr;gap:14px;font-size:.83em;color:#d4dce8}
+.pd36-hero .pd36-reserve {text-align:right}
+.pd36-hero .pd36-tally>.pd36-reserve::before {display:none}
+.pd36-hero .pd36-caption::before {display:inline-block;content:"";width:7px;height:7px;background:#67e1bd;border-radius:50%;margin-right:6px;vertical-align:.07em}
 .pd36-tally strong {display:block;color:white;font-size:1.25em;margin-top:3px;font-weight:600}
 .pd36-row {display:flex;align-items:center;justify-content:space-between;gap:10px;padding-block:6px}
 .pd36-row:first-child {padding-top:0}
@@ -55,13 +58,6 @@
 .pd36-period {padding:8px 0;border-top:1px solid var(--line)}
 .pd36-toggle {min-height:44px;cursor:pointer;margin-bottom:8px}
 .pd36-toggle input {width:21px;height:21px;accent-color:var(--accent)}
-.pd36-week {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));margin:6px -6px 0;gap:2px}
-.pd36-week button {display:grid;justify-items:center;align-content:space-between;gap:3px;min-width:0;padding:7px 0;border-radius:15px}
-.pd36-week svg {width:22px;height:44px}
-.pd36-week small {font-size:.75em}
-.pd36-week [aria-pressed=true] {background:var(--surface-3);box-shadow:inset 0 0 0 1px var(--line-strong)}
-.pd36-day {border-top:1px solid var(--line);margin-top:15px}
-.pd36-day h3 {margin-block:12px 5px}
 .pd36 details {border-top:1px solid var(--line);margin-top:14px;padding-top:8px}
 .pd36 summary {padding-block:11px}
 @media (max-width:365px) {
@@ -73,3 +69,155 @@
 .pd36-series button {flex:1 1 92px;min-width:0;padding:7px 5px;border-radius:13px;font-size:.92em;box-shadow:inset 0 0 0 1px var(--line-strong)}
 .pd36-series button[aria-pressed=true] {background:var(--positive-soft);color:var(--positive);box-shadow:none}
 .pd36-series small {font-weight:500}
+
+.pd36-hero .pd36-figure {display:block}
+.pd36-options button[aria-pressed=true] {color:#12171f;background:linear-gradient(115deg,#f9e2bb,#e6b874)}
+@media(prefers-reduced-motion:no-preference) {
+  [data-motion=on] .pd36-day {animation:cash-appear .3s ease-out}
+  [data-motion=on] .pd36-options button {transition:color .25s,background-color .25s,transform .18s}
+  [data-motion=on] .pd36-options button:active {transform:scale(.955)}
+}
+
+/* The calendar and the plot occupy exactly the same columns. */
+.pd36-calendar {
+  --pd-a:#60efbb;
+  --pd-b:#58ddd6;
+  --pd-c:#83baff;
+  --pd-bill:#f4c37e;
+  --pd-surface:var(--surface);
+  background:radial-gradient(ellipse 75% 53% at 0% 40%,color-mix(in srgb,var(--pd-a) 6%,transparent),transparent),var(--pd-surface);
+}
+[data-theme=light] .pd36-calendar {
+  --pd-a:#00795d;
+  --pd-b:#008b8a;
+  --pd-c:#2765b5;
+  --pd-bill:#995300;
+}
+.pd36-calendar .pd36-pager button {border-radius:50%}
+.pd36-calendar .pd36-pager button:enabled:active {background:var(--line)}
+.pd36-day {font-variant-numeric:tabular-nums}
+.pd36-summary {display:grid;grid-template-columns:minmax(0,1.52fr) minmax(0,1fr);align-items:baseline;gap:8px;margin:6px 0 7px}
+.pd36-summary small,.pd36-next small {font-size:.8em;font-weight:450;letter-spacing:-.01em}
+.pd36-balance {display:block;margin-top:3px;font-size:clamp(23px,6.45vw,33px);line-height:1.2}
+.pd36-available {text-align:right}
+.pd36-available>.num {display:block;margin-top:7px;font-size:1.07em;font-weight:600;line-height:1.35;color:var(--pd-a)}
+.pd36-arrival {display:flex;justify-content:flex-end;align-items:center;gap:4px;text-align:right;font-size:.79em;color:var(--pd-a)}
+.pd36-arrival svg {flex:none}
+.pd36-track {
+  position:relative;
+  margin:2px -5px 0;
+  touch-action:pan-y;
+  user-select:none;
+  -webkit-user-select:none;
+  -webkit-touch-callout:none;
+  -webkit-tap-highlight-color:transparent;
+}
+.pd36-plot {
+  position:relative;
+  width:100%;
+  height:clamp(112px,30vw,150px);
+  border-radius:12px;
+  cursor:crosshair;
+  outline-offset:3px;
+  mask-image:linear-gradient(to right,transparent,#000 5%,#000 95%,transparent);
+}
+.pd36-plot:focus-visible {outline:2px solid var(--pd-b);mask-image:none}
+.pd36-plot>* {position:absolute;inset:0;pointer-events:none}
+.pd36-plot svg {width:100%;height:100%;display:block}
+.pd36-plot .pd36-guide {
+  width:1px;
+  transform:translateX(-50%);
+  background:linear-gradient(transparent,color-mix(in srgb,var(--ink) 46%,transparent) 16% 84%,transparent);
+}
+.pd36-guide::before {
+  content:"";
+  position:absolute;
+  inset:0 -16px;
+  background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--pd-b) 7%,transparent),transparent);
+}
+.pd36-plot i,.pd36-plot .pd36-cursor {
+  position:absolute;
+  right:auto;bottom:auto;
+  width:9px;height:9px;
+  border-radius:50%;
+  border:2px solid var(--pd-surface);
+  transform:translate(-50%,-50%);
+}
+.pd36-bill-dot {background:var(--pd-bill)}
+.pd36-plot .pd36-risk {
+  width:11px;height:11px;
+  background:var(--negative);
+  transform:translate(-50%,-50%) rotate(45deg);
+  border-radius:3px;
+}
+.pd36-plot .pd36-cursor {
+  --point:var(--pd-b);
+  width:13px;
+  height:13px;
+  background:var(--point);
+  border:3px solid var(--ink);
+  box-shadow:0 0 0 5px color-mix(in srgb,var(--point) 18%,transparent),0 0 14px color-mix(in srgb,var(--point) 32%,transparent);
+}
+.pd36-cursor[data-bill=true] {--point:var(--pd-bill)}
+.pd36-cursor[data-loss=true] {--point:var(--negative)}
+.pd36-track[data-dragging=true] .pd36-cursor {
+  box-shadow:0 0 0 7px color-mix(in srgb,var(--point) 22%,transparent),0 0 23px color-mix(in srgb,var(--point) 50%,transparent);
+}
+.pd36-week {display:grid;margin-top:2px}
+.pd36-week button {
+  position:relative;
+  display:grid;
+  min-width:0;
+  justify-items:center;
+  align-content:center;
+  padding:5px 1px;
+  letter-spacing:-.02em;
+  border-radius:14px;
+  line-height:1.25;
+}
+.pd36-week small {font-size:.76em;text-transform:lowercase;max-width:100%}
+.pd36-week b {font-weight:600}
+.pd36-week [data-risk=true] {color:var(--negative)}
+.pd36-week [aria-pressed=true] {
+  --selected:var(--pd-b);
+  color:var(--ink);
+  background:linear-gradient(165deg,color-mix(in srgb,var(--selected) 20%,transparent),color-mix(in srgb,var(--selected) 9%,transparent));
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--selected) 26%,transparent);
+}
+.pd36-week [aria-pressed=true][data-risk=true] {--selected:var(--negative)}
+.pd36-week [aria-pressed=true] small {color:color-mix(in srgb,var(--selected) 70%,var(--ink))}
+.pd36-gap {margin-top:6px}
+.pd36-day .pd36-gap>span:first-child:not(.num) {color:var(--negative)}
+.pd36-charges {border-top:1px solid var(--line);margin-top:14px;padding-top:11px}
+.pd36-charges>small {min-height:44px;display:flex;align-items:center}
+.pd36-charges .pd36-next {
+  display:flex;
+  align-items:center;
+  width:100%;
+  gap:8px;
+  text-align:left;
+  font-size:.96em;
+  font-weight:550;
+  letter-spacing:-.015em;
+  line-height:1.25;
+  min-height:46px;
+}
+.pd36-charges .pd36-next:disabled {opacity:1;cursor:default}
+.pd36-next small {margin-bottom:3px}
+.pd36-next>svg {flex:none;color:var(--ink-2);margin-left:-5px}
+.pd36-next>span:nth-child(2) {flex:1;min-width:0}
+.pd36-next>.num {max-width:40%;text-align:right;font-weight:600}
+.pd36-bill-icon {display:grid;place-items:center;flex:none;width:34px;height:34px;border-radius:12px;color:var(--pd-bill);background:color-mix(in srgb,var(--pd-bill) 13%,transparent)}
+@media(max-width:365px) {
+  .pd36-summary small {font-size:.76em}
+  .pd36-next .pd36-bill-icon {display:none}
+}
+@media (prefers-reduced-motion:no-preference) {
+  [data-motion=on] .pd36-track[data-dragging=false] :is(.pd36-cursor,.pd36-guide) {
+    transition:left .15s cubic-bezier(.22,1,.36,1),top .15s cubic-bezier(.22,1,.36,1),box-shadow .15s;
+  }
+  [data-motion=on] .pd36-track[data-dragging=true] :is(.pd36-cursor,.pd36-guide) {
+    transition:left .06s ease-out,top .06s ease-out,box-shadow .12s;
+  }
+  [data-motion=on] .pd36-week button {transition:box-shadow .15s ease-out,color .15s ease-out}
+}

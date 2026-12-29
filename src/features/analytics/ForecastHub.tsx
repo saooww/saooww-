@@ -60,7 +60,7 @@ export function ForecastHub({ data, balances, ledger, today }: {
         <div className="a35-axis"><span>{tr("Сегодня")}</span><span>{formatDate(o.until,{year:"always"})}</span></div>
         <div className="a35-summary">
           <div>{tr("На счетах")}<Money value={point.accounts} currency={currency}/></div>
-          <div>{tr("Для трат")}{o.cashEnabled ? <Money value={point.cash} currency={currency} className={point.cash<0?"a35-loss":""}/> : <strong>—</strong>}</div>
+          <div>{tr("Для трат")}{o.cashEnabled ? <Money value={point.cash} currency={currency} className={point.cash<0?"a35-loss":point.cash>0?"a35-profit":""}/> : <strong>—</strong>}</div>
         </div>
       </div>
       <div>

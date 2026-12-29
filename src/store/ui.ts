@@ -91,6 +91,8 @@ interface UIState {
   txFilter: TxFilter;
   /** Wallet card currently being shown by the carousel */
   homeCardIndex: number;
+  /** A temporary view choice shared by the income tile and detail sheet. */
+  incomeMonth: DayKey | null;
   /** Wallet whose card is flying into a detail screen — its source stays hidden */
   heroWalletId: ID | null;
   /** Saved data has been read and the first-launch decision made */
@@ -135,6 +137,7 @@ export const useUI = create<UIState>()((set, get) => ({
   today: todayKey(),
   txFilter: DEFAULT_FILTER,
   homeCardIndex: 0,
+  incomeMonth: null,
   heroWalletId: null,
   booted: false,
   onboarding: false,

@@ -1,3 +1,6 @@
+import { AllowanceRing } from "./DayBudget";
+import { useOpticalMotion } from "../../ui/useOpticalMotion";
+import { ProgressBar } from "../../ui/primitives";
 import { tr } from "../../i18n/i18n";
 import { formatDate } from "../../lib/dates";
 import { formatPercent } from "../../lib/money";
@@ -13,29 +16,28 @@ export function AllowanceSummary({ limit: s, conservative, accountsOpen, showAcc
   const data = useAppData();
   const balances = spendingBalances(data, useBalances(), useToday());
   const { baseCurrency: base, hideAmounts: hidden } = data.settings;
+  const animated = useOpticalMotion();
   const over = s.today < 0;
   const ratio = s.allowance ? Math.max(0, s.today / s.allowance) : 0;
-  const tone = hidden ? "var(--ink-2)" : over || s.shortfall ? "var(--negative)" : ratio <= .2 ? "var(--warning)" : "#9cf3f4";
+  const tone = hidden ? "var(--ink-2)" : over || s.shortfall ? "var(--negative)" : ratio <= .2 ? "var(--warning)" : "var(--ard-chart)";
   const accounts = spendingWallets(data);
   return (
     <>
-      <div className="allowance-hero on-dark">
-        <div className="flex items-center justify-between gap-2">
+      <div className="allowance-hero cash36-hero on-dark">
+        <div className="allowance-readout">
           <div className="min-w-0">
-            <p className="text-subhead font-medium text-ink-2">{hidden ? tr("Можно потратить сегодня") : over ? tr("Сегодня сверх нормы") : s.today ? tr("Ещё можно потратить сегодня") : tr("На сегодня лимит исчерпан")}</p>
+            <p className="allowance-caption text-subhead font-medium text-ink-2">{hidden ? tr("Можно потратить сегодня") : over ? tr("Сегодня сверх нормы") : s.today ? tr("Ещё можно потратить сегодня") : tr("На сегодня лимит исчерпан")}</p>
             <Money value={Math.abs(s.today)} currency={base} variant="hero" tone={over && !hidden ? "negative" : "default"} className="allowance-figure" />
           </div>
-          {!hidden && s.allowance > 0 && (
-            <div className="allowance-dial" style={{ color:tone }} aria-label={tr("Осталось {0} дневного лимита", formatPercent(ratio))} role="img">
-              <svg aria-hidden="true" viewBox="0 0 80 80" fill="none" strokeWidth="6">
-                <circle cx="40" cy="40" r="35" stroke="#ffffff33" />
-                {ratio > 0 && <circle cx="40" cy="40" r="35" pathLength="100" stroke="currentColor" strokeDasharray={String(100 * ratio) + " 100"} strokeLinecap="round" transform="rotate(-90 40 40)" />}
-              </svg>
-              <span className="num font-semibold">{formatPercent(ratio)}</span>
-            </div>
-          )}
+          {!hidden && s.allowance > 0 && <AllowanceRing fraction={ratio} animated={animated} />}
         </div>
-        <div className="mt-4 grid grid-cols-2 gap-3 border-t border-line pt-3">
+        {!hidden && s.allowance > 0 && (
+          <div className="allowance-progress" style={{ color:tone }}>
+            <span className="num text-footnote font-semibold">{tr("Осталось {0} дневного лимита", formatPercent(ratio))}</span>
+            <ProgressBar value={ratio} color="var(--cash-fill)" height={7} />
+          </div>
+        )}
+        <div className="allowance-tally grid grid-cols-2 gap-3">
           <div><p className="text-footnote text-ink-2">{tr("Обычные траты")}</p><Money value={s.spentToday} currency={base} className="text-body font-semibold" /></div>
           <div><p className="text-footnote text-ink-2">{tr("Лимит на день")}</p><Money value={s.allowance} currency={base} className="text-body font-semibold" /></div>
         </div>

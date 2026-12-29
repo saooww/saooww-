@@ -1,6 +1,7 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 import { tr } from "../../i18n/i18n";
 import { formatDate, WEEKDAYS_SHORT, type DayKey } from "../../lib/dates";
+import { haptic } from "../../lib/haptics";
 import { goalSaved } from "../../lib/finance";
 import { formatMoney, formatPercent } from "../../lib/money";
 import { nextWeeklyPayment, weeklyReview, weekWindow, type WeeklyReview } from "../../lib/weekly36";
@@ -9,6 +10,7 @@ import { useAppData, useBalances, useEnvelopes, useLedger, useSettings, useToday
 import { showcase } from "../../store/showcase";
 import { nav, useUI } from "../../store/ui";
 import { CalendarClock, CalendarRange, ChevronDown, ChevronLeft, ChevronRight, EyeOff, ReceiptText, Target } from "../../ui/glyphs";
+import { CashRail } from "../../ui/CashRail";
 import { Money } from "../../ui/Money";
 import { Segmented } from "../../ui/primitives";
 import { closestGoal } from "../more/personalActions";
@@ -80,7 +82,8 @@ function Review() {
           {data.wallets.some(w=>!w.archived) ? tr("Добавить расход") : tr("Добавить счёт")}</button>
       </> : <>
         <div className="wk36-caption">{tr("Доходы минус расходы")}</div>
-        <Money value={now.net} currency={currency} sign="always" variant="hero" className="wk36-net"/>
+        <Money key={current.start + now.net} value={now.net} currency={currency} sign="always" variant="hero" className="wk36-net cash-figure"/>
+        <CashRail values={[now.income, now.expense]} colors={["#67e1bd","#ff8984"]}/>
         <div className="wk36-split">
           <div>{tr("Доходы")}<Money value={now.income} currency={currency}/></div>
           <div>{tr("Расходы")}<Money value={now.expense} currency={currency}/></div>
@@ -97,11 +100,89 @@ function Review() {
   </>;
 }
 
+// Keep the preview separate from the pinned day. Native scrolling, a lost
+// capture or Escape can then restore the previous selection without a timer.
+function useDayFocus(last:number) {
+  const [pinned, pin] = useState<number>();
+  const [preview, show] = useState<number>();
+  const gesture = useRef<{
+    id:number; x:number; y:number; time:number; left:number; width:number;
+    index:number; dragged:boolean;
+  }>();
+  const clamp = (i:number) => Math.min(last, Math.max(0, i));
+  const cancel = () => {
+    gesture.current = undefined;
+    show(undefined);
+  };
+  const clear = () => { cancel(); pin(undefined); };
+  const down = (e:PointerEvent<HTMLButtonElement>, i:number) => {
+    if (i > last || !e.isPrimary || e.button !== 0 || gesture.current) return;
+    e.stopPropagation();
+    const {left,width} = e.currentTarget.parentElement!.getBoundingClientRect();
+    if (!width) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    gesture.current = {id:e.pointerId,x:e.clientX,y:e.clientY,time:e.timeStamp,left,width,index:i,dragged:false};
+    show(i);
+  };
+  const move = (e:PointerEvent<HTMLButtonElement>) => {
+    const g = gesture.current;
+    if (!g || g.id !== e.pointerId) return;
+    if (!g.dragged) {
+      const dx = Math.abs(e.clientX-g.x), dy = Math.abs(e.clientY-g.y);
+      if (dy > 8 && dy > dx) return cancel();
+      if (dx < 5) return;
+      g.dragged = true;
+    }
+    const next = clamp(Math.floor((e.clientX-g.left)*7/g.width));
+    if (g.index !== next) {
+      g.index = next;
+      show(next);
+      haptic();
+    }
+  };
+  const release = (e:PointerEvent<HTMLButtonElement>) => {
+    move(e);
+    const g = gesture.current;
+    if (!g || g.id !== e.pointerId) return;
+    const tap = !g.dragged && e.timeStamp-g.time < 400;
+    pin(tap && pinned === g.index ? undefined : g.index);
+    if (!g.dragged) haptic();
+    cancel();
+  };
+  const abort = (e:PointerEvent<HTMLButtonElement>) => {
+    if (gesture.current?.id === e.pointerId) cancel();
+  };
+  const navigate = (e:KeyboardEvent<HTMLButtonElement>, i:number) => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.key === "Escape") {
+      e.preventDefault();
+      if (gesture.current) cancel(); else clear();
+      return;
+    }
+    const steps:Record<string,number> = {ArrowLeft:i-1, ArrowRight:i+1, Home:0, End:last};
+    if (typeof steps[e.key] !== "number") return;
+    e.preventDefault();
+    cancel();
+    const next = clamp(steps[e.key]);
+    pin(next);
+    e.currentTarget.parentElement!.querySelectorAll("button")[next]?.focus({preventScroll:true});
+  };
+  const controls = (i:number) => ({
+    onPointerDown:(e:PointerEvent<HTMLButtonElement>)=>down(e,i),
+    onPointerMove:move, onPointerUp:release, onPointerCancel:abort, onLostPointerCapture:abort,
+    onKeyDown:(e:KeyboardEvent<HTMLButtonElement>)=>navigate(e,i),
+    // Native keyboard, screen reader and programmatic clicks have no pointer.
+    // The compatibility click after pointerup must never toggle a second time.
+    onClick:(e:{detail:number})=>{ if (e.detail === 0) pin(pinned === i ? undefined : i); }
+  });
+  return {day:preview ?? pinned, scrubbing:preview !== undefined, controls, clear};
+}
+
 function Comparison({review, currency}:{review:WeeklyReview; currency:string}) {
   const [kind, setKind] = useState<Kind>("expense");
-  const [day, select] = useState<number>();
   const {current, previous} = review;
   const now = current.totals!;
+  const {day, clear, scrubbing, controls} = useDayFocus(now.days.length - 1);
   const prior = previous.totals?.count ? previous.totals : undefined;
   const peak = Math.max(1,...now.days.map(d=>d[kind]),...(prior?.days.map(d=>d[kind]) ?? []));
   const options = [{value:"expense" as const,label:tr("Расходы")},{value:"income" as const,label:tr("Доходы")}];
@@ -121,7 +202,16 @@ function Comparison({review, currency}:{review:WeeklyReview; currency:string}) {
       <h2>{tr("Те же дни неделей ранее")}</h2>
       <Segmented<Kind> value={kind} options={options} onChange={setKind} size="sm"/>
     </div>
-    <div className="wk36-chart">
+    <div className="wk36-readings" aria-live="polite" aria-atomic="true">
+      {[a,b].map((s,i)=>s && <button className="wk36-series" type="button" key={i} disabled={!s.amount}
+        onClick={()=>showRecords(kind,s.start,s.end)}>
+        <span>{dates(s.start,s.end)}{!!s.amount && <ChevronRight size={14}/>}</span>
+        <Money value={s.amount} currency={currency}/>
+      </button>)}
+    </div>
+    <div className="wk36-chart" role="group" aria-label={tr("Те же дни неделей ранее")}
+      data-focused={day !== undefined} data-scrubbing={scrubbing}
+      style={{"--wk-position":(day ?? 0)*100+"%"} as CSSProperties}>
       {WEEKDAYS_SHORT.map((wd,i)=>{
         const d = now.days[i];
         const before = prior?.days[i];
@@ -130,27 +220,22 @@ function Comparison({review, currency}:{review:WeeklyReview; currency:string}) {
         const label = d ? formatDate(d.date) + " · " + formatMoney(amount,{currency}) +
           (before ? " / " + formatDate(before.date) + " · " + formatMoney(old,{currency}) : "") : wd;
         return <button type="button" key={i} aria-label={label} disabled={!d} aria-pressed={day===i}
-          onClick={()=>select(day===i ? undefined : i)}>
+          {...controls(i)}>
           <span aria-hidden>
-            <i style={{height:amount/peak*100+"%"}}/>
-            {prior && <i style={{height:old/peak*100+"%"}}/>}
-          </span>{wd}
+            <i data-empty={!amount} style={{height:amount/peak*100+"%"}}/>
+            {prior && <i data-empty={!old} style={{height:old/peak*100+"%"}}/>}
+          </span><b>{wd}</b>
         </button>;
       })}
     </div>
     <div aria-live="polite">
-      {[a,b].map(s=>s && <button className="wk36-series" type="button" key={s.start} disabled={!s.amount}
-        onClick={()=>showRecords(kind,s.start,s.end)}>
-        <span>{dates(s.start,s.end)}</span><Money value={s.amount} currency={currency}/>
-        {!!s.amount && <ChevronRight size={15}/>}
-      </button>)}
       {diff !== undefined && b ? <div className="wk36-delta">
         <span>{diff === 0 ? tr("Без изменений") : up ? tr("Больше на") : tr("Меньше на")}</span>
         {diff !== 0 && <strong><Money value={Math.abs(diff)} currency={currency}/>
           {b.amount > 0 && Math.abs(diff/b.amount)>=0.001 && " · " + formatPercent(Math.abs(diff/b.amount),1)}</strong>}
       </div> : previous.totals && <p>{tr("За те же дни прошлой недели записей нет.")}</p>}
     </div>
-    {day !== undefined && <button className="wk36-link" type="button" onClick={()=>select(undefined)}>{tr("Все дни")}</button>}
+    {day !== undefined && <button className="wk36-link" type="button" onClick={clear}>{tr("Все дни")}</button>}
   </section>;
 }
 

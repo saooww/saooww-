@@ -216,3 +216,89 @@ test("Обзор недели · текущая неделя, предыдуща
   await expect(hero).not.toHaveText(summary, { useInnerText: true });
   expect(await reload(page)).toEqual(before);
 });
+
+test("Доходы с главной · 70 тысяч при плане 52, отдельная сумма на следующий месяц", async ({ page }) => {
+  const before = await persisted(page);
+  const tile = page.locator(".ard-receipt");
+  const calendar = page.getByRole("dialog", { name: "Доходы месяца" });
+  const edit = page.getByRole("dialog", { name: "План", exact: true });
+  const plan = calendar.locator("section.income-plan").first();
+  const renameAmount = async (value: string) => {
+    await plan.getByRole("button", {name:/Изменить/}).click();
+    await edit.getByLabel("Сумма", {exact:true}).fill(value);
+    await edit.getByRole("button", {name:"Готово"}).click();
+  };
+  await tile.locator(".income-lead").click();
+  // Demo already includes 20 000 in November. Record another 50 000.
+  await renameAmount("52000");
+  await plan.getByRole("button", {name:"Получил часть"}).click();
+  const receive = page.getByRole("dialog", { name:"Получил часть" });
+  await receive.getByLabel("Сумма прихода 1").fill("50000");
+  await expect(receive).toContainText(/Сверх плана поступит 18\s*000/);
+  await receive.getByRole("button", {name:"Готово"}).click();
+  await expect(plan).toContainText(/Получено 70\s*000/);
+  const summary = calendar.locator(".income-summary");
+  await expect(summary.locator(".income-amount")).toContainText(/70\s*000/);
+  await expect(summary.locator(".income-extra")).toContainText(/18\s*000/);
+  await expect(summary.locator(".income-progress")).toContainText(/52\s*000/);
+  await calendar.getByRole("button",{name:"Готово"}).click();
+  await expect(tile).toContainText(/70\s*000/);
+  const after = await persisted(page,before.transactions.length + 1);
+  await tile.getByRole("button",{name:"Следующий месяц"}).click();
+  await expect(tile).toContainText("Декабрь");
+  await tile.locator(".income-lead").click();
+  await expect(calendar.locator(".income-month-nav")).toContainText("Декабрь");
+  await renameAmount("91000");
+  await expect(summary).toContainText(/91\s*000/);
+  await calendar.getByRole("button",{name:"Готово"}).click();
+  await expect(tile).toContainText(/91\s*000/);
+  await tile.getByRole("button",{name:"Предыдущий месяц"}).click();
+  await expect(tile).toContainText(/70\s*000/);
+  await expect.poll(async () => (await ledger(page))?.plans.some(p => p.kind === "income" && p.amount === 9100000)).toBe(true);
+  const data = await reload(page);
+  expect(data.transactions).toEqual(after.transactions);
+  expect(data.plans.some(p => p.kind === "income" && p.amount === 5200000 && p.status === "done")).toBe(true);
+  await expect(tile).toContainText(/70\s*000/);
+  await tile.getByRole("button",{name:"Следующий месяц"}).click();
+  await expect(tile).toContainText(/91\s*000/);
+});
+
+test("Потоки дохода · движение между долями только в черновике", async ({ page }) => {
+  const before = await persisted(page);
+  await profile(page, "Распределить доход");
+  const area = page.locator(".alloc36");
+  const reserve = area.getByRole("textbox", { name: "Резерв" });
+  const remaining = area.locator(".a36-live");
+  const initial = await remaining.textContent();
+  const input = await reserve.inputValue();
+  await area.locator(".a36-outputs button").nth(1).click();
+  const control = area.getByRole("slider", {name:"Резерв"});
+  await control.press("Home");
+  await expect(reserve).toHaveValue("0");
+  await expect(remaining).not.toHaveText(initial!);
+  await control.press("End");
+  await expect(remaining).toHaveText(/^0\s*₽/);
+  await control.press("ArrowLeft");
+  await expect(remaining).not.toHaveText(/^0\s*₽/);
+  await button(page,"Пересчитать").click();
+  await expect(reserve).toHaveValue(input);
+  await expect(remaining).toHaveText(initial!);
+  expect(await ledger(page)).toEqual(before);
+});
+
+test("Аналитика · сектор, знаки динамики и доля счёта", async ({ page }) => {
+  const tab = (name:string) => page.getByRole("tab", {name,exact:true}).click();
+  await tab("Деньги");
+  await tab("Аналитика");
+  await page.locator(".nf-legend").filter({hasText:"Такси"}).click();
+  await expect(page.locator(".a36-center")).toContainText(/Такси.*4\s*550/);
+  await tab("Итог");
+  const graph = page.locator(".a36-plot .bar36");
+  await graph.press("Home");
+  await expect(graph.locator(".bar36-value")).toContainText(/\+7\s*670/);
+  await graph.press("ArrowRight");
+  await expect(graph.locator(".bar36-value")).toContainText(/[−-]/);
+  await tab("Тренды");
+  await page.locator(".a36-map-keys button").filter({hasText:"Брокерский счёт"}).click();
+  await expect(page.locator(".a36-map-values")).toContainText(/Брокерский счёт.*635\s*250/);
+});

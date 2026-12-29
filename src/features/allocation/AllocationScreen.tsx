@@ -2,7 +2,9 @@ import { useMemo, useRef, useState, type CSSProperties } from "react";
 import { tr } from "../../i18n/i18n";
 import { allocationContext, allocationReceipt, alreadyAllocated, checkAllocation, postedIncomes, type AllocationContext, type AllocationDraft } from "../../lib/allocation36";
 import { dayOf, formatDate } from "../../lib/dates";
-import { amountToInput, currencySymbol, formatMoney, formatNumber, formatPercent, parseBalance } from "../../lib/money";
+import { amountToInput, currencySymbol, formatMoney, formatNumber, formatShare, parseBalance } from "../../lib/money";
+import { IncomeStreams } from "./IncomeStreams";
+import { haptic } from "../../lib/haptics";
 import { Screen } from "../../nav/Screen";
 import { useAppData, useToday } from "../../store/hooks";
 import { useData } from "../../store/store";
@@ -69,23 +71,62 @@ function Picker({ data, incomeId }: { data: AppData; incomeId?: string }) {
   </>;
 }
 
-function Hero({ draft, title, subtitle, choose }: { draft: AllocationDraft; title: string; subtitle: string; choose?: (index: number) => void }) {
+function Hero({ draft, title, subtitle, choose, limits, update }: {
+  draft: AllocationDraft; title: string; subtitle: string;
+  choose?: (index: number) => void; limits?: number[];
+  update?: (index: number, amount: number) => void;
+}) {
+  const [active, select] = useState(0);
   const parts = values(draft);
   const names = labels();
-  const available = parts[3];
-  const valid = parts.every(n => Number.isSafeInteger(n) && n >= 0);
+  const valid = draft.total > 0 && parts.every(n => Number.isSafeInteger(n) && n >= 0);
+  const shares = parts.map(n => valid ? n / draft.total : 0);
+  const portion = parts[active];
+  const pool = portion + parts[3];
+  const maximum = Math.min(pool, limits?.[active] ?? 0);
+  const adjust = (value: number) => update?.(active, Math.max(0, Math.min(maximum, value)));
+  const interactive = !!update;
   return <section className="a36-cover">
     <div>{title}</div>
-    <strong className="num">{format(draft.total, draft.currency)}</strong>
+    <strong><span key={draft.incomeId} className="num-display cash-figure">{format(draft.total,draft.currency)}</span></strong>
     <p>{subtitle}</p>
-    <div className="a36-bar" aria-hidden="true">
-      {valid && parts.map((n, i) => n > 0 && <span key={i} style={{ background: colors[i], flexGrow: n }} />)}
+    <div className="a36-flow">
+      <div className="a36-streambox"><IncomeStreams shares={shares} colors={colors} active={interactive ? active : undefined}/></div>
+      <div className="a36-outputs">
+        {names.map((name, i) => {
+          const content = <>
+            <span>{name} <em>{valid ? formatShare(shares[i], 1) : "—"}</em></span>
+            <b className="num">{valid ? format(parts[i], draft.currency) : "—"}</b>
+          </>;
+          const style = { "--a36-color": colors[i] } as CSSProperties;
+          return interactive && i < 3 ?
+            <button type="button" key={i} style={style} aria-pressed={i === active} onClick={() => {
+              if (i !== active) haptic();
+              select(i);
+              if (!valid || !limits?.[i]) choose?.(i);
+            }}>{content}</button>
+            : <div key={i} style={style}>{content}</div>;
+        })}
+      </div>
     </div>
-    {choose && <div className="a36-legend">
-      {names.map((name, i) => <button key={i} type="button" onClick={() => choose(i)}>
-        <span><i style={{ background: colors[i] }} />{name}</span>
-        <b>{valid ? formatPercent((i === 3 ? available : parts[i]) / draft.total, 1) : "—"}</b>
-      </button>)}
+    {interactive && valid && maximum > 0 && <div className="a36-mix" style={{ "--a36-color": colors[active] } as CSSProperties}>
+      <div><span>{names[active]}</span><span>{names[3]}</span></div>
+      <input className="a36-range" type="range" min={0} max={maximum} step={1}
+        aria-label={names[active]} aria-valuetext={format(Math.min(maximum, portion), draft.currency)}
+        style={{ "--filled": Math.min(100, portion / maximum * 100) + "%" } as CSSProperties}
+        value={Math.min(maximum, portion)}
+        onKeyDown={e => {
+          const sign = e.key === "ArrowRight" || e.key === "ArrowUp" ? 1 :
+            e.key === "ArrowLeft" || e.key === "ArrowDown" ? -1 : 0;
+          if (!sign) return;
+          e.preventDefault();
+          adjust(portion + sign * Math.max(1, Math.round(maximum / 100)));
+        }}
+        onChange={e => {
+          const exact = e.currentTarget.valueAsNumber;
+          const step = maximum < 10_000 ? 1 : maximum < 1_000_000 ? 100 : 10_000;
+          adjust(exact === maximum ? maximum : Math.round(exact / step) * step);
+        }} />
     </div>}
   </section>;
 }
@@ -127,7 +168,7 @@ function Editor({ ctx, keep }: { ctx: AllocationContext; keep: () => void }) {
   const choose = (index: number) => {
     const row = refs.current[index];
     row?.scrollIntoView({ block: "center" });
-    row?.querySelector<HTMLElement>("input:not(:disabled), select")?.focus({ preventScroll: true });
+    (row?.querySelector<HTMLElement>("select, button") ?? row?.querySelector("input"))?.focus({ preventScroll: true });
   };
   const submit = () => {
     if (error) return;
@@ -140,14 +181,19 @@ function Editor({ ctx, keep }: { ctx: AllocationContext; keep: () => void }) {
   };
   return <>
     <Hero draft={draft} title={review ? tr("К подтверждению") : tr("Можно распределить")}
-      subtitle={ctx.wallet.name + " · " + formatDate(dayOf(ctx.income.date))} choose={review ? undefined : choose} />
+      subtitle={ctx.wallet.name + " · " + formatDate(dayOf(ctx.income.date))} choose={review ? undefined : choose}
+      limits={[draft.total, base.reserveId ? draft.total : 0, selectedGoal?.remaining ?? 0]}
+      update={review ? undefined : (i, n) => setAmounts(prev => prev.map((v, j) => i === j ? input(n) : v))} />
     {ctx.total < ctx.income.amount && <p className="a36-info">{tr("Счёт содержит меньше суммы дохода. В расчёте только доступный остаток.")}</p>}
     {review ? <>
       <Summary draft={draft} data={data} />
       <p className="a36-info">{tr("Со счёта будет перенесено {0}. На платежи и жизнь останется {1} из поступления.", money(reserve + goal), money(payments + left))}</p>
       <p className="a36-info">{tr("Это запись в ARDESSA. Деньги в банке не перемещаются. Платежи останутся неоплаченными.")}</p>
     </> : <>
-      <div className="a36-heading"><h2>{tr("Распределение")}</h2><button type="button" onClick={reset}>{tr("Пересчитать")}</button></div>
+      <div className="a36-balance">
+        <h2>{tr("На жизнь")} <span className="a36-live num">{!error ? money(left) : "—"}</span></h2>
+        <button type="button" onClick={reset}>{tr("Пересчитать")}</button>
+      </div>
       <section className="a36-panel">
         {names.map((name, i) => {
           const Icon = icons[i];
@@ -156,6 +202,7 @@ function Editor({ ctx, keep }: { ctx: AllocationContext; keep: () => void }) {
               <span><span className="a36-icon"><Icon size={20} /></span>{name}</span>
               {i < 3 ? <label className="a36-input">
                 <input aria-label={name} inputMode="decimal" value={amounts[i]} onFocus={e => e.currentTarget.select()}
+                  maxLength={23}
                   onChange={e => setAmounts(amounts.map((v, j) => i === j ? e.target.value : v))} />
                 {currencySymbol(draft.currency)}
               </label> : <b aria-live="polite" className="num">{!error ? money(left) : "—"}</b>}

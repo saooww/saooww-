@@ -1,8 +1,10 @@
-import { useId, useMemo, useRef, type ReactNode } from "react";
-import { motion } from "framer-motion";
-import { useOpticalMotion } from "../ui/useOpticalMotion";
+import { useId, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
+import { tr } from "../i18n/i18n";
 import { haptic } from "../lib/haptics";
+import { formatMoney } from "../lib/money";
+import { useSettings } from "../store/hooks";
 import { niceMax, useWidth } from "./util";
+import "./bar36.css";
 
 export interface BarDatum {
   label: string;
@@ -16,190 +18,240 @@ export interface BarChartProps {
   height?: number;
   color?: string;
   color2?: string;
+  /** Net cash flow. Keep the sign even when every observation is positive. */
+  signed?: boolean;
   selected: number | null;
   onSelect: (i: number | null) => void;
-  /** Dashed reference line, e.g. the daily average */
   average?: number;
   averageLabel?: ReactNode;
   formatAxis?: (v: number) => string;
-  /** Re-run the entrance animation when this changes */
   animKey?: string;
-  /** Highlight a bar without a selection (e.g. today) */
   emphasis?: number;
   ariaLabel?: string;
-  /** Shows the value of the highlighted bar in a small white label above it */
   formatValue?: (v: number) => string;
 }
 
-const PAD_TOP = 14;
-const AXIS_H = 20;
+const clamp = (x:number, lo:number, hi:number) => Math.min(hi, Math.max(lo,x));
+const amount = (v?:number) => v !== undefined && Number.isFinite(v) ? v : 0;
+const textWidth = (text:string) => Array.from(text).reduce((w,c) => w + (/\s/.test(c) ? 4 : c.charCodeAt(0)>0x2fff ? 12 : 7),0);
 
-/** A bar with rounded top corners and a flat base. */
-function barPath(x: number, top: number, w: number, h: number): string {
-  const r = Math.min(6, w / 2, h);
-  const base = top + h;
-  return `M${x},${base}V${top + r}Q${x},${top} ${x + r},${top}H${x + w - r}Q${x + w},${top} ${x + w},${top + r}V${base}Z`;
+// Keep the highlighted tick visible, even at the edges of a crowded month.
+function labels(data:BarDatum[], slot:number, width:number, focus:number | null) {
+  const ticks:{index:number; x:number; half:number}[] = [];
+  function place(index:number) {
+    const label = data[index]?.label;
+    if (!label) return;
+    const half = textWidth(label) / 2;
+    const x = clamp(slot*(index+.5),half,width-half);
+    if (ticks.some(t=>Math.abs(t.x-x)<half+t.half+7)) return;
+    ticks.push({index,x,half});
+  }
+  if (focus !== null) place(focus);
+  const step = data.length > 16 ? Math.ceil(data.length / 8) : 1;
+  for (let i=0;i<data.length;i+=step) place(i);
+  place(data.length-1);
+  return ticks;
+}
+
+interface Drag {
+  id:number; x:number; y:number; time:number; start:number | null;
+  index:number; last:number | null; moved:boolean;
 }
 
 export function BarChart({
-  data,
-  height = 176,
-  color = "var(--ink)",
-  color2 = "var(--positive)",
-  selected,
-  onSelect,
-  average,
-  averageLabel,
-  formatAxis,
-  animKey,
-  emphasis,
-  ariaLabel,
-  formatValue
+  data, height = 176, color = "var(--b36-gold)", color2 = "var(--b36-mint)", signed = false,
+  selected, onSelect, average, averageLabel, formatAxis, animKey, emphasis, ariaLabel, formatValue
 }: BarChartProps) {
-  const [ref, width] = useWidth<HTMLDivElement>();
-  const animated = useOpticalMotion();
-  const gid = useId().replace(/:/g, "");
-  const lastIndex = useRef<number | null>(null);
+  const [ref,width] = useWidth<HTMLDivElement>();
+  const { hideAmounts, baseCurrency } = useSettings();
+  const gid = useId().replace(/:/g,"");
+  const drag = useRef<Drag>();
+  const [preview,setPreview] = useState<number | null>(null);
   const n = data.length;
-  const plotH = height - AXIS_H - PAD_TOP;
-  const max = useMemo(() => niceMax(Math.max(1, ...data.map((d) => Math.max(d.value, d.value2 ?? 0)), average ?? 0)), [data, average]);
-  const slot = n ? width / n : 0;
-  const dual = data.some((d) => d.value2 !== undefined);
-  const barW = Math.max(2, Math.min(dual ? 9 : 18, slot * (dual ? 0.32 : 0.56)));
-  const labelEvery = n > 20 ? Math.ceil(n / 7) : n > 12 ? 2 : 1;
-  const y = (v: number) => PAD_TOP + plotH - (v / max) * plotH;
+  if (hideAmounts || !n) return <div ref={ref} aria-hidden="true" style={{height}}/>;
 
-  const indexAt = (clientX: number) => {
-    const rect = ref.current?.getBoundingClientRect();
-    if (!rect || !n) return null;
-    const i = Math.floor(((clientX - rect.left) / rect.width) * n);
-    return Math.max(0, Math.min(n - 1, i));
+  const dual = data.some(d=>d.value2 !== undefined);
+  const mean = amount(average);
+  const values = data.flatMap(d=>[amount(d.value),amount(d.value2)]);
+  const high = Math.max(0,mean,...values);
+  const low = Math.min(0,mean,...values);
+  const net = signed || low < 0;
+  // A single linear scale on both sides of zero. No minimum bar height:
+  // a kopeck stays a kopeck even beside a salary.
+  const ceiling = high ? niceMax(high) : low ? 0 : 1;
+  const floor = low ? -niceMax(-low) : 0;
+  const top = 25;
+  const plotH = Math.max(1,height-top-23);
+  const y = (v:number) => top + (ceiling-v)/(ceiling-floor)*plotH;
+  const zero = y(0);
+  const ticks:{v:number; text:string}[] = [];
+  if (formatAxis) {
+    for (const v of [0,high ? ceiling : 0,floor,ceiling/2,floor/2]) {
+      if (!Number.isInteger(v) || (!high && v>0) || ticks.some(t=>Math.abs(y(v)-y(t.v))<17)) continue;
+      const text = formatAxis(v);
+      if (!ticks.some(t=>t.text===text) && !(v && /^[−-]?0$/.test(text))) ticks.push({v,text});
+    }
+  }
+  const gutter = ticks.length ? Math.min(width*.29,Math.max(...ticks.map(t=>textWidth(t.text)))+9) : 0;
+  const plotW = width-gutter;
+  const slot = plotW/n;
+  const gap = Math.min(3,slot*.09);
+  const barW = Math.min(dual ? 16 : 29,slot*(dual ? .345 : .63));
+  const valid = (i?:number | null):i is number => i != null && Number.isInteger(i) && i>=0 && i<n;
+  const active = valid(preview) ? preview : valid(selected) ? selected : null;
+  const focus = active ?? (valid(emphasis) ? emphasis : null);
+  const center = (i:number) => slot*(i+.5);
+  const point = (e:PointerEvent<HTMLDivElement>) => {
+    const bounds = e.currentTarget.getBoundingClientRect();
+    return clamp(Math.floor((e.clientX-bounds.left)/bounds.width*width/slot),0,n-1);
   };
-
-  const pick = (clientX: number) => {
-    const i = indexAt(clientX);
-    if (i !== lastIndex.current) {
-      lastIndex.current = i;
-      if (i !== null) haptic();
-      onSelect(i);
+  const cancel = () => {
+    const g = drag.current;
+    drag.current = undefined;
+    setPreview(null);
+    if (g && g.last !== g.start) onSelect(g.start);
+  };
+  const down = (e:PointerEvent<HTMLDivElement>) => {
+    if (!width || !e.isPrimary || e.button !== 0 || drag.current) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    if (e.clientX > rect.left + rect.width * plotW / width) return;
+    e.stopPropagation();
+    e.currentTarget.setPointerCapture(e.pointerId);
+    const index = point(e);
+    drag.current = {id:e.pointerId,x:e.clientX,y:e.clientY,time:e.timeStamp,index,start:active,last:active,moved:false};
+    setPreview(index);
+  };
+  const move = (e:PointerEvent<HTMLDivElement>) => {
+    const g = drag.current;
+    if (!g || g.id !== e.pointerId) return;
+    if (!g.moved) {
+      const dx = Math.abs(e.clientX-g.x), dy = Math.abs(e.clientY-g.y);
+      if (dy>8 && dy>dx) return cancel();
+      if (dx<5) return;
+      g.moved = true;
+    }
+    const index = point(e);
+    if (g.index !== index) haptic();
+    g.index = index;
+    setPreview(index);
+    // The journal toggles on repeated selections. Send only real changes.
+    if (g.last !== index) {
+      g.last = index;
+      onSelect(index);
+    }
+  };
+  const up = (e:PointerEvent<HTMLDivElement>) => {
+    move(e);
+    const g = drag.current;
+    if (!g || g.id !== e.pointerId) return;
+    drag.current = undefined;
+    setPreview(null);
+    if (!g.moved) {
+      const clear = g.index === g.start && e.timeStamp-g.time < 400;
+      if (clear || g.index !== g.last) onSelect(clear ? null : g.index);
+      haptic();
+    }
+  };
+  const abort = (e:PointerEvent<HTMLDivElement>) => {
+    if (drag.current?.id === e.pointerId) cancel();
+  };
+  const key = (e:KeyboardEvent<HTMLDivElement>) => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.key==="Escape") {
+      e.preventDefault();
+      if (drag.current) cancel(); else onSelect(null);
+      return;
+    }
+    if (drag.current) return;
+    const pos = focus ?? 0;
+    const keys:Record<string,number> = {ArrowLeft:pos-1, ArrowDown:pos-1, ArrowRight:pos+1, ArrowUp:pos+1,
+      Home:0,End:n-1,PageDown:pos-7,PageUp:pos+7};
+    if (e.key===" " || e.key==="Enter") {
+      e.preventDefault();
+      onSelect(active===null ? pos : null);
+    } else if (typeof keys[e.key] === "number") {
+      e.preventDefault();
+      const next = clamp(keys[e.key],0,n-1);
+      if (next !== active) onSelect(next);
     }
   };
 
-  return (
-    <div
-      ref={ref}
-      className="relative w-full touch-pan-y select-none"
-      style={{ height }}
-      role="img"
-      aria-label={ariaLabel}
-      onPointerDown={(e) => {
-        lastIndex.current = selected;
-        pick(e.clientX);
-      }}
-      onPointerMove={(e) => {
-        if (e.buttons || e.pointerType === "touch") pick(e.clientX);
-      }}
-    >
-      {width > 0 && (
-        <svg width={width} height={height} className="block overflow-visible">
-          <defs>
-            {[color, color2].map((c, k) => (
-              <linearGradient key={k} id={`bar${k}-${gid}`} x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor={c} stopOpacity={1} />
-                <stop offset="100%" stopColor={c} stopOpacity={0.5} />
-              </linearGradient>
-            ))}
-            <linearGradient id={`hibar-${gid}`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="var(--accent-hi)" />
-              <stop offset="100%" stopColor="var(--accent)" />
-            </linearGradient>
-          </defs>
-          {/* grid */}
-          {[0.5, 1].map((f) => (
-            <g key={f}>
-              <line x1={0} x2={width} y1={y(max * f)} y2={y(max * f)} stroke="var(--chart-grid)" strokeWidth={1} strokeDasharray="2 4" />
-              {formatAxis && (
-                <text x={width} y={y(max * f) - 4} textAnchor="end" className="fill-[var(--ink-3)] text-[10px] font-medium tnum">
-                  {formatAxis(max * f)}
-                </text>
-              )}
-            </g>
-          ))}
-          <line x1={0} x2={width} y1={y(0)} y2={y(0)} stroke="var(--line-strong)" strokeWidth={1} />
-
-          {/* bars */}
-          <g key={animKey}>
-            {data.map((d, i) => {
-              const cx = slot * i + slot / 2;
-              const dim = selected !== null && selected !== i;
-              const bars = dual
-                ? [
-                    { v: d.value2 ?? 0, x: cx - barW - 1, c: `url(#bar1-${gid})` },
-                    { v: d.value, x: cx + 1, c: `url(#bar0-${gid})` }
-                  ]
-                : [{ v: d.value, x: cx - barW / 2, c: i === (selected ?? emphasis) ? `url(#hibar-${gid})` : `url(#bar0-${gid})` }];
-              return (
-                <g key={i} style={{ opacity: dim ? 0.32 : emphasis !== undefined && selected === null && i !== emphasis && !dual ? 0.72 : 1, transition: animated ? "opacity 160ms" : undefined }}>
-                  {bars.map((b, j) => {
-                    const h = Math.max(b.v > 0 ? 2 : 0, (b.v / max) * plotH);
-                    return (
-                      <motion.path
-                        key={j}
-                        d={barPath(b.x, y(0) - h, barW, h)}
-                        fill={b.c}
-                        initial={animated ? { scaleY: 0 } : false}
-                        animate={{ scaleY: 1 }}
-                        transition={{ duration: animated ? 0.46 : 0, ease: [0.22, 1, 0.36, 1], delay: animated ? (i / n) * 0.16 : 0 }}
-                        style={{ transformOrigin: `${b.x + barW / 2}px ${y(0)}px` }}
-                      />
-                    );
-                  })}
+  const format = (v:number) => {
+    const s = formatValue ? formatValue(v) : formatMoney(v,{currency:baseCurrency});
+    return net && v>0 && !s.startsWith("+") ? "+"+s : s;
+  };
+  const current = data[focus ?? 0];
+  const a = amount(current.value);
+  const b = amount(current.value2);
+  const valueText = [current.label || String((focus ?? 0)+1), dual ? tr("Доходы")+" "+format(b) : "",
+    dual ? tr("Расходы")+" "+format(a) : format(a)].filter(Boolean).join(" · ");
+  const colors = [color,color2,"var(--b36-mint)","var(--b36-loss)"];
+  const tone = (v:number,series:number) => net ? (v<0 ? 3 : 2) : series;
+  const showValue = focus !== null && (active !== null || (!!formatValue && !dual && a !== 0));
+  const cursor = center(focus ?? 0);
+  const railW = Math.min(56,Math.max(slot*.96,Math.min(14,slot*1.6)));
+  return <div ref={ref} className="bar36" style={{height}} role="slider" tabIndex={0}
+    aria-label={ariaLabel} aria-valuemin={1} aria-valuemax={n} aria-valuenow={(focus ?? 0)+1}
+    aria-valuetext={valueText} aria-orientation="horizontal"
+    onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={abort}
+    onLostPointerCapture={abort} onKeyDown={key}>
+    {width>0 && <svg width={width} height={height} aria-hidden="true">
+      <defs>
+        {colors.map((c,i)=><linearGradient key={i} id={gid+"face"+i} x1="0" x2="0" y1="1" y2="0">
+          <stop stopColor={c}/><stop offset=".46" stopColor={c} stopOpacity=".93"/>
+          <stop offset="1" stopColor={c} stopOpacity=".54"/>
+        </linearGradient>)}
+        <linearGradient id={gid+"satin"}>
+          <stop stopColor="white" stopOpacity=".06"/><stop offset=".2" stopColor="white" stopOpacity=".34"/>
+          <stop offset=".5" stopColor="white" stopOpacity=".02"/><stop offset=".86" stopColor="black" stopOpacity=".19"/>
+          <stop offset="1" stopColor="white" stopOpacity=".09"/>
+        </linearGradient>
+      </defs>
+      {ticks.map(t=><g key={t.v}>
+        {t.v!==0 && <line className="bar36-grid" x1={0} x2={plotW} y1={y(t.v)} y2={y(t.v)}/>}
+        <text className="bar36-scale" x={width} y={y(t.v)+3} textAnchor="end">{t.text}</text>
+      </g>)}
+      <line className="bar36-zero" x1={0} x2={plotW} y1={zero} y2={zero}/>
+      {focus!==null && <rect className="bar36-rail" x={clamp(cursor-railW/2,0,plotW-railW)} y={top-4}
+        width={Math.min(railW,plotW)} height={plotH+8} rx={Math.min(11,railW/2)} fill={colors[tone(a,0)]}/>}
+      <g key={animKey}>
+        {data.map((d,i)=>{
+          const cx = center(i);
+          const bars = dual ? [amount(d.value2),amount(d.value)] : [amount(d.value)];
+          return <g key={i} className="bar36-group" data-dim={active!==null && active!==i}>
+            {bars.map((v,j)=>{
+              if (!v) return null;
+              const x = dual ? cx+(j ? gap/2 : -gap/2-barW) : cx-barW/2;
+              const h = Math.abs(v)/(ceiling-floor)*plotH;
+              const r = Math.min(barW/2,h/2,6);
+              const tint = tone(v,dual && !j ? 1 : 0);
+              // Draw outwards from the baseline on both sides. A separate
+              // transform for reveal keeps the actual SVG geometry exact.
+              return <g key={j} transform={`translate(${x} ${zero}) scale(1 ${v<0 ? 1 : -1})`}>
+                <g className="bar36-metal" style={{animationDelay:i/n*120+"ms"}}>
+                  <rect width={barW} height={h} rx={r} fill={`url(#${gid}face${tint})`}/>
+                  <rect width={barW} height={h} rx={r} fill={`url(#${gid}satin)`}/>
+                  {h>4 && barW>3 && <path d={`M${barW*.18} ${h-r*.42} Q${barW/2} ${h+r*.08} ${barW*.82} ${h-r*.42}`}
+                    stroke="white" strokeWidth={i===focus ? 1.4 : 1} opacity={i===focus ? .9 : .55} fill="none"/>}
                 </g>
-              );
+              </g>;
             })}
-          </g>
-
-          {/* average */}
-          {average !== undefined && average > 0 && (
-            <g>
-              <line x1={0} x2={width} y1={y(average)} y2={y(average)} stroke="var(--ink-2)" strokeWidth={1} strokeDasharray="3 4" opacity={0.7} />
-              {averageLabel && (
-                <text x={2} y={y(average) - 5} className="fill-[var(--ink-2)] text-[10px] font-medium">
-                  {averageLabel}
-                </text>
-              )}
-            </g>
-          )}
-
-          {/* axis labels */}
-          {data.map((d, i) =>
-            i === selected || (i % labelEvery === 0 && (selected === null || Math.abs(i - selected) * slot > 22)) ? (
-              <text
-                key={i}
-                x={slot * i + slot / 2}
-                y={height - 5}
-                textAnchor="middle"
-                className={i === selected ? "fill-[var(--ink)] text-[11px] font-semibold" : "fill-[var(--ink-3)] text-[11px] font-medium"}
-              >
-                {d.label}
-              </text>
-            ) : null
-          )}
-        </svg>
-      )}
-      {(() => {
-        const hi = selected ?? emphasis;
-        if (!formatValue || width <= 0 || hi === undefined || hi === null || dual || !data[hi] || data[hi].value <= 0) return null;
-        const cx = slot * hi + slot / 2;
-        return (
-          <span
-            className="num pointer-events-none absolute z-[1] -translate-x-1/2 whitespace-nowrap rounded-full bg-[var(--ink)] px-2 py-[3px] text-[11px] font-bold leading-none text-[var(--bg)] shadow-[0_6px_16px_-6px_rgba(0,0,0,0.45)]"
-            style={{ left: Math.max(34, Math.min(width - 34, cx)), top: Math.max(-8, y(data[hi].value) - 24) }}
-          >
-            {formatValue(data[hi].value)}
-          </span>
-        );
-      })()}
-    </div>
-  );
+          </g>;
+        })}
+      </g>
+      {mean!==0 && <g>
+        <line x1={0} x2={plotW} y1={y(mean)} y2={y(mean)} className="bar36-average"/>
+        {averageLabel && <text x={2} y={y(mean)-5} className="bar36-scale">{averageLabel}</text>}
+      </g>}
+      {labels(data,slot,plotW,focus).map(t=><text key={t.index} x={t.x} y={height-4} textAnchor="middle"
+        className="bar36-label" data-focus={t.index===focus}>{data[t.index].label}</text>)}
+      {focus!==null && <circle cx={cursor} cy={zero} r={2.6} className="bar36-pin"/>}
+    </svg>}
+    {showValue && width>0 && <span className="bar36-value num" aria-hidden="true" style={{
+      "--center":cursor+"px","--total":width+"px"
+    } as CSSProperties}>
+      {dual && <span><i style={{background:colors[tone(b,1)]}}/>{format(b)}</span>}
+      <span><i style={{background:colors[tone(a,0)]}}/>{format(a)}</span>
+    </span>}
+  </div>;
 }

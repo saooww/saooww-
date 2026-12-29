@@ -1,6 +1,7 @@
 import type { DayKey } from "./dates";
 import type { Plan, Transaction } from "../store/types";
 import type { Minor } from "./money";
+import { isIncomeDate } from "./incomeDraft";
 
 /** What has already come in (or gone out) against a plan, part by part. */
 export function planReceived(plan: Plan, transactions: Transaction[]): Minor {
@@ -75,6 +76,52 @@ export function planItems(plan: Plan, transactions: Transaction[]): Array<{ date
 /** The next piece to wait for: the first one not fully in. */
 export function nextSlot(plan: Plan, transactions: Transaction[]): PlanSlot | undefined {
   return plan.status === "planned" ? planSchedule(plan, transactions).find((x) => x.left > 0) : undefined;
+}
+
+/** Restore only the recurring fields. No transaction, status or receipt
+ * links are read from a template, including templates from older backups. */
+export function monthlySource(plan: Plan): Plan {
+  const t = plan.seriesTemplate;
+  if (!t || plan.kind !== "income" || plan.repeat !== "month") return plan;
+  const parts = t.parts === undefined ? plan.parts : t.parts ?? undefined;
+  const amount = t.amount ?? plan.amount;
+  const date = t.date ?? plan.date;
+  // An incomplete optional patch must never turn into a malformed payment.
+  if (!Number.isSafeInteger(amount) || amount <= 0 || typeof date !== "string" || !isIncomeDate(date) ||
+      (t.title !== undefined && typeof t.title !== "string") ||
+      [t.walletId,t.categoryId,t.note].some(v=>v != null && typeof v !== "string") ||
+      (parts !== undefined && (!Array.isArray(parts) || !parts.length ||
+        parts.some(p=>!p || typeof p.date !== "string" || !isIncomeDate(p.date) || !Number.isSafeInteger(p.amount) || p.amount<=0 ||
+          (p.label !== undefined && typeof p.label !== "string")) ||
+        parts.reduce((sum,p)=>sum+p.amount,0) !== amount ||
+        parts.map(p=>p.date).sort()[0] !== date))) return plan;
+  return {
+    ...plan, amount, date, parts, title:t.title ?? plan.title,
+    walletId:t.walletId === undefined ? plan.walletId : t.walletId ?? undefined,
+    categoryId:t.categoryId === undefined ? plan.categoryId : t.categoryId ?? undefined,
+    note:t.note === undefined ? plan.note : t.note ?? undefined,
+    seriesTemplate:undefined
+  };
+}
+
+/** Repeated edits to one month compare against the original series, never
+ * against an earlier exception. Store only differences, not another Plan. */
+export function monthOnlyTemplate(plan: Plan,
+  edited: Pick<Plan, "amount" | "date" | "title" | "parts" | "walletId" | "categoryId" | "note">
+): Plan["seriesTemplate"] {
+  const original = monthlySource(plan);
+  const patch: NonNullable<Plan["seriesTemplate"]> = {};
+  if (original.amount !== edited.amount) patch.amount = original.amount;
+  if (original.date !== edited.date) patch.date = original.date;
+  if (original.title !== edited.title) patch.title = original.title;
+  for (const key of ["walletId","categoryId","note"] as const) {
+    if (original[key] !== edited[key]) patch[key] = original[key] ?? null;
+  }
+  if (original.parts?.length !== edited.parts?.length || original.parts?.some((p,i)=>{
+    const other = edited.parts?.[i];
+    return !other || p.date !== other.date || p.amount !== other.amount || p.label !== other.label;
+  })) patch.parts = original.parts?.map(p=>({...p})) ?? null;
+  return Object.keys(patch).length ? patch : undefined;
 }
 
 /** The same schedule a month later (the 31st becomes the 28th in February), as an estimate until confirmed. */

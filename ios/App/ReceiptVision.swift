@@ -1,4 +1,5 @@
 import Foundation
+import CoreML
 import ImageIO
 import Vision
 
@@ -30,16 +31,40 @@ enum ReceiptVision {
               let height = properties[kCGImagePropertyPixelHeight] as? Int,
               (1...2048).contains(width), (1...2048).contains(height) else { return nil }
 
+        // Keep recognition local even where the hardware accelerator is
+        // unavailable. Retry on CPU when a device fails to run the request.
+        #if os(macOS) || targetEnvironment(simulator)
+        return recognizeJPEG(data, onCPU: true)
+        #else
+        return recognizeJPEG(data, onCPU: false) ?? recognizeJPEG(data, onCPU: true)
+        #endif
+    }
+
+    private static func recognizeJPEG(_ data: Data, onCPU: Bool) -> String? {
         let request = VNRecognizeTextRequest()
         request.recognitionLevel = .accurate
         request.usesLanguageCorrection = true
+        request.customWords = ["ИТОГО", "Пятёрочка", "Магнит", "Перекрёсток", "ВкусВилл", "Лента", "Дикси", "Ашан"]
         if let supported = try? request.supportedRecognitionLanguages() {
             let preferred = ["ru-RU", "en-US"].filter { supported.contains($0) }
             if !preferred.isEmpty { request.recognitionLanguages = preferred }
         }
+        if onCPU, let stages = try? request.supportedComputeStageDevices {
+            for (stage, devices) in stages {
+                if let cpu = devices.first(where: { if case .cpu = $0 { return true }; return false }) {
+                    request.setComputeDevice(cpu, for: stage)
+                }
+            }
+        }
         do {
             try VNImageRequestHandler(data: data, options: [:]).perform([request])
-            let lines = request.results?.compactMap { $0.topCandidates(1).first?.string } ?? []
+            // Prefer a whole known store name only when Vision produced it
+            // as an alternative. Never autocorrect an amount or date.
+            let lines = request.results?.compactMap { observation -> String? in
+                let choices = observation.topCandidates(3).map(\.string)
+                let known = request.customWords.dropFirst()
+                return choices.first(where: { known.contains($0) }) ?? choices.first
+            } ?? []
             return String(lines.joined(separator: "\n").prefix(12_000))
         } catch {
             return nil

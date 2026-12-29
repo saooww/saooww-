@@ -483,6 +483,13 @@ export function ComposerSheet(props: ComposerProps) {
                   ) : null}
                 </AnimatePresence>
               </div>
+              {!hint && from && !settings.hideAmounts && amount > 0 && before(from.id) >= 0 &&
+                <div className="entry-change" aria-hidden="true" data-flow={incoming ? "in" : balanceAfter < 0 ? "over" : "out"}>
+                  <i style={{width:100 * (incoming
+                    ? before(from.id) / balanceAfter
+                    : balanceAfter < 0 ? before(from.id) / amount
+                    : balanceAfter / before(from.id)) + "%"}}/>
+                </div>}
               {after !== null && !hint && (
                 <div className={cn("relative mt-1 text-center text-footnote", after < 0 ? "text-warning" : "text-ink-2")} aria-live="polite">
                   {after < 0 ? tr("Сегодня сверх нормы") : tr("На сегодня")} · <Money value={Math.abs(after)} currency={settings.baseCurrency} privacy className="font-semibold" />
@@ -559,7 +566,7 @@ export function ComposerSheet(props: ComposerProps) {
                         setPlanId(planId === p.id ? "" : p.id);
                       }}
                     >
-                      {display(p.title)}
+                      {display(p.title)} · {formatDate(p.date)}
                       {!settings.hideAmounts && <span className="num ml-1 text-ink-3">{formatMoney(planLeft(p, transactions) || p.amount, { currency: walletOf(p.walletId)?.currency ?? settings.baseCurrency })}</span>}
                     </QuickChip>
                   ))}

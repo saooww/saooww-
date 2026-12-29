@@ -4,7 +4,10 @@ import { personKey } from "../../lib/debts";
 import { useEnvelopes } from "../../store/hooks";
 import { neededGoalDeposit, toBase } from "../../lib/finance";
 import { useMemo } from "react";
-import { Copy, WalletCards, Pencil, Star, Trash2 } from "../../ui/glyphs";
+import { motion } from "framer-motion";
+import { dur, ease } from "../../ui/motion";
+import { useOpticalMotion } from "../../ui/useOpticalMotion";
+import { ChevronRight, Copy, WalletCards, Pencil, Star, Trash2 } from "../../ui/glyphs";
 import { formatDayHeading, dayOf, pluralN, timeOf } from "../../lib/dates";
 import { haptic } from "../../lib/haptics";
 import { KIND_LABEL, presentTx } from "../../lib/present";
@@ -24,6 +27,7 @@ import { tr } from "../../i18n/i18n";
 export function TxDetailSheet({ id }: { id: ID }) {
   const { close } = useSheet();
   const display = usePrivateText();
+  const animated = useOpticalMotion();
   const tx = useData((s) => s.transactions.find((t) => t.id === id));
   const ctx = usePresentCtx();
   const recurring = useData((s) => (tx?.recurringId ? s.recurring.find((r) => r.id === tx.recurringId) : undefined));
@@ -47,6 +51,7 @@ export function TxDetailSheet({ id }: { id: ID }) {
   const to = tx.toWalletId ? ctx.wallets.get(tx.toWalletId) : undefined;
   const receiptCurrency = (id?:string) => ctx.wallets.get(id ?? "")?.currency ?? ctx.baseCurrency;
   const singleCurrency = parts.every(p => receiptCurrency(p.walletId)===receiptCurrency(tx.walletId));
+  const receiptTotal = singleCurrency && parts.length > 1 ? parts.reduce((s, p) => s + p.amount, 0) : 0;
   const cat = tx.categoryId ? ctx.categories.get(tx.categoryId) : undefined;
   const debt = ctx.debts?.get(tx.debtId ?? "");
   const goal = ctx.goals?.get(tx.goalId ?? "");
@@ -88,21 +93,28 @@ export function TxDetailSheet({ id }: { id: ID }) {
 
   return (
     <Sheet ariaLabel={tr("Операция")}>
-      <div data-fin-kind={tx.kind} className="journal-ticket on-dark mx-4 mb-4 flex flex-col items-center px-5 pb-5 pt-4 text-center">
-        <IconChip name={v.icon} color={v.color} size={60} />
-        <div className="mt-3 text-callout text-ink-2">{KIND_LABEL[tx.kind]}</div>
-        <div className="mt-1 max-w-full text-headline font-semibold">{display(v.title)}</div>
-        <Money
-          value={v.amount}
-          currency={currency}
-          sign={v.sign}
-          variant="hero"
-          tone={v.tone === "positive" ? "positive" : "default"}
-          className="max-w-full mt-2 text-[clamp(28px,9vw,38px)] font-semibold tracking-[-0.035em]"
-        />
-        {equivalent !== null && !settings.hideAmounts && <div className="mt-1 text-footnote text-ink-2">
-          {tr("По текущему курсу")} ≈ <Money value={equivalent} currency={settings.baseCurrency} sign={v.sign}/>
-        </div>}
+      <div data-fin-kind={tx.kind} className="journal-ticket on-dark mx-4 mb-4">
+        <div className="journal-identity">
+          <IconChip name={v.icon} color={v.color} size={46} />
+          <div className="min-w-0">
+            <div className="text-footnote text-ink-2">{KIND_LABEL[tx.kind]}</div>
+            <div className="text-headline font-semibold">{display(v.title)}</div>
+          </div>
+        </div>
+        <motion.div initial={animated ? { opacity: .8, y: 5 } : false} animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: animated ? dur.base : 0, ease: ease.out }}>
+          <Money value={v.amount} currency={currency} sign={v.sign} variant="hero"
+            tone={v.tone === "positive" ? "positive" : "default"} className="journal-amount"/>
+          {equivalent !== null && !settings.hideAmounts && <div className="mt-1 text-footnote text-ink-2">
+            {tr("По текущему курсу")} ≈ <Money value={equivalent} currency={settings.baseCurrency} sign={v.sign}/>
+          </div>}
+        </motion.div>
+        {tx.kind === "income" && !settings.hideAmounts && dayOf(tx.date) <= useUI.getState().today &&
+          <button type="button" className="journal-allocation" onClick={() => nav.allocation(tx.id)}>
+            <WalletCards size={20} aria-hidden />
+            {tx.allocation36 ? tr("Как распределён доход") : tr("Распределить доход")}
+            <ChevronRight size={17} aria-hidden />
+          </button>}
       </div>
 
       <div className="journal-info flex flex-col gap-4">
@@ -144,6 +156,11 @@ export function TxDetailSheet({ id }: { id: ID }) {
 
         {parts.length > 1 && (
           <Group header={tr("Весь чек")} footer={tr("Чек разделён на {0} — каждая учитывается в своей категории и бюджете.", pluralN(parts.length, ["часть", "части", "частей"]))}>
+            {!settings.hideAmounts && receiptTotal > 0 && <motion.div aria-hidden="true" className="journal-receipt"
+              initial={animated ? { scaleX: 0 } : false} animate={{ scaleX: 1 }}
+              transition={{ duration: animated ? dur.slow : 0, ease: ease.out }}>
+              {parts.map(p => <i key={p.id} style={{ flexGrow: p.amount, background: ctx.categories.get(p.categoryId ?? "")?.color ?? "var(--ink-2)" }} />)}
+            </motion.div>}
             {parts.map((p) => {
               const c = p.categoryId ? ctx.categories.get(p.categoryId) : undefined;
               return (
@@ -156,14 +173,11 @@ export function TxDetailSheet({ id }: { id: ID }) {
                 />
               );
             })}
-            {singleCurrency && <Row title={tr("Итого")} value={<Money value={parts.reduce((s, p) => s + p.amount, 0)} currency={currency} className="font-semibold text-ink" />} />}
+            {singleCurrency && <Row title={tr("Итого")} value={<Money value={receiptTotal} currency={currency} className="font-semibold text-ink" />} />}
           </Group>
         )}
 
         <Group>
-          {tx.kind === "income" && !settings.hideAmounts && dayOf(tx.date) <= useUI.getState().today &&
-            <Row icon={WalletCards} title={tx.allocation36 ? tr("Как распределён доход") : tr("Распределить доход")}
-              onClick={() => nav.allocation(tx.id)} />}
           {(isFlow || tx.kind === "transfer" || tx.kind === "adjustment") && <Row icon={Pencil} title={tr("Изменить")} onClick={edit} />}
           {debt && <Row icon={Pencil} title={tr("Изменить")} onClick={()=>{
             close();

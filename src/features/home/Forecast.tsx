@@ -61,7 +61,8 @@ export function ForecastStrip() {
             </linearGradient>
           </defs>
           <path d={curve + " L112,23 L0,23 Z"} fill={"url(#" + fillId + ")"} />
-          <circle cx="112" cy={span ? 16 - ((values[values.length - 1] - low) * 14) / span : 9} r="2.5" fill="currentColor" />
+          <circle cx="112" cy={y[y.length-1]} r="4" fill="currentColor" opacity=".23"/>
+          <circle cx="112" cy={y[y.length-1]} r="1.8" fill="currentColor" stroke="var(--ink)" strokeWidth=".6" />
           <path vectorEffect="non-scaling-stroke" d={curve} fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinejoin="round" />
         </svg>
       )}
@@ -207,7 +208,24 @@ export function ForecastSheet() {
         </div>
         <div
           className="relative touch-pan-y select-none"
-          onPointerDown={(e) => pickAt(e.clientX, e.currentTarget)}
+          role="slider" tabIndex={0} aria-label={tr("Календарь трат")}
+          aria-valuemin={0} aria-valuemax={span} aria-valuenow={pick ?? span}
+          aria-valuetext={formatDate(selectedDay ?? until) + " · " + formatMoney(at?.value ?? end,{currency: data.settings.baseCurrency})}
+          onKeyDown={e => {
+            const delta = e.key === "ArrowRight" || e.key === "ArrowUp" ? 1 :
+              e.key === "ArrowLeft" || e.key === "ArrowDown" ? -1 : 0;
+            if (delta) setPick(Math.min(span,Math.max(0,(pick ?? span) + delta)));
+            else if (e.key === "Home") setPick(0);
+            else if (e.key === "End") setPick(span);
+            else if (e.key === "Escape") setPick(null);
+            else return;
+            e.preventDefault();
+            e.stopPropagation();
+          }}
+          onPointerDown={e => {
+            e.currentTarget.setPointerCapture(e.pointerId);
+            pickAt(e.clientX, e.currentTarget);
+          }}
           onPointerMove={(e) => (e.buttons || e.pointerType === "touch") && pickAt(e.clientX, e.currentTarget)}
         >
           <svg viewBox={`0 0 ${W} ${H}`} className="block h-[150px] w-full overflow-visible" aria-label={tr("Капитал до конца периода")} role="img" preserveAspectRatio="none">
@@ -220,7 +238,8 @@ export function ForecastSheet() {
             {[15, 70, 125].map(h => <line key={h} x1={0} x2={W} y1={h} y2={h} stroke="var(--line)" strokeDasharray="3 4" />)}
             <path d={`${line([...actual,...path])} L${x(until)} ${H} L0 ${H} Z`} fill={`url(#${areaId})`} />
             <path d={line(actual)} fill="none" stroke="var(--ink-2)" strokeWidth="1.8" />
-            <path d={line(path)} fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
+            <path d={line(path)} fill="none" stroke="currentColor" strokeOpacity=".14" strokeWidth="7" strokeLinejoin="round" />
+            <path d={line(path)} fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round" />
             {compare && <>
               <path d={line(without)} strokeDasharray="4 4" fill="none" stroke="var(--ink-2)" strokeWidth="1.8" />
               <circle cx={x(until)} cy={y(without[without.length - 1].value)} r="3.5" fill="var(--ink-2)" />
@@ -233,7 +252,8 @@ export function ForecastSheet() {
             {selectedDay && at && (
               <>
                 <line x1={x(selectedDay)} x2={x(selectedDay)} y1="0" y2={H} stroke="var(--ink)" strokeOpacity="0.35" strokeDasharray="2 3" vectorEffect="non-scaling-stroke" />
-                <circle cx={x(selectedDay)} cy={y(at.value)} r="5" fill="var(--ink)" />
+                <circle cx={x(selectedDay)} cy={y(at.value)} r="11" fill="currentColor" fillOpacity=".24" />
+                <circle cx={x(selectedDay)} cy={y(at.value)} r="5" fill="var(--surface)" stroke="currentColor" strokeWidth="3" />
               </>
             )}
           </svg>

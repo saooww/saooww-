@@ -64,7 +64,9 @@ export function parseReceipt(raw: string): Receipt {
   return {
     amount: !isReturn && totals.size === 1 && currencies.size <= 1 ? [...totals][0] : null,
     currency: currencies.size === 1 ? [...currencies][0] : "",
-    day: readDay(text), merchant: merchant || "", isReturn
+    // Vision may read the first Cyrillic П as Л in this specific word.
+    // Only fix an exact brand match in the editable draft, never the source.
+    day: readDay(text), merchant: merchant?.replace(/^лят[её]рочка$/i, "Пятёрочка") || "", isReturn
   };
 }
 

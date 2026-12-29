@@ -132,6 +132,14 @@ function trimDec(s: string, dec: string): string {
   return s.replace(/\.0$/, "").replace(".", dec);
 }
 
+/** Never present a small nonzero slice as zero, or a partial one as full. */
+export function formatShare(share: number, digits = 0): string {
+  const quantum = 10 ** (-2 - digits);
+  if (share > 0 && share < quantum / 2) return "<" + formatPercent(quantum, digits);
+  if (share < 1 && share >= 1 - quantum / 2) return ">" + formatPercent(1 - quantum, digits);
+  return formatPercent(share, digits);
+}
+
 export function formatPercent(value: number, digits = 0): string {
   const dec = fmtConfig.numberFormat === "ru" ? "," : ".";
   const s = (Math.abs(value) * 100).toFixed(digits).replace(".", dec);

@@ -25,7 +25,8 @@ import { Sheet, SheetAction, useSheet } from "../../ui/Sheet";
 import "../../styles/nightfall-money.css";
 import "../home/income.css";
 import { incomeDraft, incomeExamples, isIncomeDate, shareIncome } from "../../lib/incomeDraft";
-import { planLeft, planReceived, planSchedule } from "../../lib/plans";
+import { monthOnlyTemplate, planLeft, planReceived, planSchedule } from "../../lib/plans";
+import { postedPlanIncomes } from "../../lib/monthIncomes";
 import { tr } from "../../i18n/i18n";
 
 type EventKind = "plan" | "recurring" | "debt" | "task" | "goal";
@@ -50,12 +51,16 @@ export function useEvents(from: DayKey, to: DayKey): CalEvent[] {
   const today = useToday();
   return useMemo(() => {
     const out: CalEvent[] = [];
+    const posted = postedPlanIncomes(data.transactions, today);
     const cur = (walletId?: ID) => data.wallets.find((w) => w.id === walletId)?.currency ?? data.settings.baseCurrency;
     for (const p of data.plans) {
       if (p.status === "skipped") continue;
       const curr = cur(p.walletId);
-      // an income in pieces shows each piece still to come on its own date
-      const pieces = p.status === "planned" && p.parts?.length ? planSchedule(p, data.transactions).filter((x) => x.left > 0).map((x) => ({ key: x.id, date: x.date, amount: x.left })) : [{ key: "", date: p.date, amount: p.status === "planned" ? planLeft(p, data.transactions) || p.amount : p.amount }];
+      // Open instalments keep their own due dates. Closed plans have one
+      // calendar entry, whose receipt can exceed the original target.
+      const pieces = p.status === "planned" && p.parts?.length
+        ? planSchedule(p, data.transactions).filter(x => x.left > 0).map(x => ({ key: x.id, date: x.date, amount: x.left }))
+        : [{ key: "", date: p.date, amount: p.status === "planned" ? planLeft(p, data.transactions) || p.amount : p.amount }];
       for (const piece of pieces) {
         if (piece.date < from || piece.date > to) continue;
         out.push({
@@ -63,7 +68,7 @@ export function useEvents(from: DayKey, to: DayKey): CalEvent[] {
           kind: "plan",
           date: piece.date,
           title: p.estimate && p.status === "planned" ? `${p.title} ≈` : p.title,
-          amount: piece.amount,
+          amount: p.status === "done" && p.kind === "income" ? planReceived(p, posted) : piece.amount,
           currency: curr,
           direction: p.kind === "income" ? "in" : "out",
           done: p.status === "done",
@@ -380,12 +385,16 @@ export function PlanSheet({ editId, date: d0, kind: k0, fromNote, draft }: {
   const [parts, setParts] = useState<Array<{ id: string; date: DayKey; buf: string; label: string }>>(existing?.parts?.map((p) => ({ id: p.id, date: p.date, buf: amountToInput(p.amount).replace(",", "."), label: p.label ?? "" })) ?? []);
   const [estimate, setEstimate] = useState(existing?.estimate ?? false);
   const [monthly, setMonthly] = useState(existing?.repeat === "month");
+  const [onlyThisMonth, setOnlyThisMonth] = useState(true);
+  const editingSeries = existing?.kind === "income" && existing.repeat === "month" && monthly;
   // Only income has instalments. Keep a draft intact while changing type, but
   // never use its hidden dates, sum or validation rules for an expense.
   const split = kind === "income" && parts.length > 0;
   const currency = wallets.find(w => w.id === walletId)?.currency ?? base;
   const linked = !!existing && transactions.some(tx => tx.planId === existing.id);
-  const received = existing ? planReceived(existing, transactions) : 0;
+  const today = useToday();
+  const received = useMemo(() => existing?.kind === "income"
+    ? planReceived(existing, postedPlanIncomes(transactions, today)) : 0, [existing, transactions, today]);
   const originalCurrency = wallets.find(w => w.id === existing?.walletId)?.currency ?? base;
   const parseAmount = (buf: string) => parseBalance(buf) ?? 0;
   const partsTotal = parts.reduce((s, p) => s + parseAmount(p.buf), 0);
@@ -436,7 +445,8 @@ export function PlanSheet({ editId, date: d0, kind: k0, fromNote, draft }: {
     const fields = { kind, title: title.trim(), amount: value, date: list ? list[0].date : date, parts: list, estimate: kind === "income" && estimate ? true : undefined, repeat, walletId, categoryId: categoryId || undefined, note: note.trim() || undefined };
     const st = useData.getState();
     if (existing) {
-      st.updatePlan(existing.id, { ...fields, seriesId: repeat ? existing.seriesId ?? existing.id : existing.seriesId });
+      const seriesTemplate = repeat && editingSeries && onlyThisMonth ? monthOnlyTemplate(existing, fields) : undefined;
+      st.updatePlan(existing.id, { ...fields, seriesTemplate, seriesId: repeat ? existing.seriesId ?? existing.id : existing.seriesId });
       st.syncPlan(existing.id);
       if (existing.repeat === "month" && !repeat) {
         const series = existing.seriesId ?? existing.id;
@@ -567,7 +577,7 @@ export function PlanSheet({ editId, date: d0, kind: k0, fromNote, draft }: {
                 {tr("Разбить на выплаты по датам")}
               </button>
             )}
-            <Group footer={estimate ? tr("Прогноз пока считает по этой сумме. Когда итог станет известен, снимите отметку и поправьте суммы — придёт больше или меньше, всё учтётся.") : monthly ? tr("Каждый месяц будет создаваться такой же доход с теми же числами — как приблизительный, его можно поправить.") : undefined}>
+            <Group footer={editingSeries && onlyThisMonth ? tr("Следующие месяцы останутся") : estimate ? tr("Прогноз пока считает по этой сумме. Когда итог станет известен, снимите отметку и поправьте суммы — придёт больше или меньше, всё учтётся.") : monthly ? tr("Каждый месяц будет создаваться такой же доход с теми же числами — как приблизительный, его можно поправить.") : undefined}>
               <FormRow label={tr("Приблизительная сумма")}>
                 <Toggle checked={estimate} onChange={setEstimate} label={tr("Приблизительная сумма")} />
               </FormRow>
@@ -575,6 +585,9 @@ export function PlanSheet({ editId, date: d0, kind: k0, fromNote, draft }: {
               <FormRow label={tr("Каждый месяц")}>
                 <Toggle checked={monthly} onChange={setMonthly} label={tr("Каждый месяц")} />
               </FormRow>
+              {editingSeries && <FormRow label={tr("Только этот месяц")}>
+                <Toggle checked={onlyThisMonth} onChange={setOnlyThisMonth} label={tr("Только этот месяц")} />
+              </FormRow>}
             </Group>
           </>
         )}
@@ -620,6 +633,9 @@ export function PlanActionsSheet({ id, slotId }: { id: ID; slotId?: ID }) {
   const base = useData(s => s.settings.baseCurrency);
   if (!plan) return null;
   const piece = plan.status === "planned" ? planSchedule(plan, txs).find(x => x.left && (!slotId || x.id === slotId)) : undefined;
+  const amount = plan.kind === "income" && plan.status === "done"
+    ? planReceived(plan, postedPlanIncomes(txs, today))
+    : piece?.left ?? plan.amount;
   const due = piece?.date ?? plan.date;
   const late = plan.status === "planned" && due < today;
 
@@ -628,7 +644,7 @@ export function PlanActionsSheet({ id, slotId }: { id: ID; slotId?: ID }) {
       <div className="flex flex-col items-center px-6 pb-5 pt-1 text-center">
         <IconChip icon={CalendarDays} size={52} tone={late ? "warning" : plan.status === "done" ? "positive" : undefined} />
         <div className="mt-3 text-headline font-semibold">{display(plan.title)}</div>
-        <Money value={plan.kind === "income" ? (piece?.left ?? plan.amount) : -(piece?.left ?? plan.amount)} sign="always" currency={wallet?.currency ?? base} tone={plan.kind === "income" ? "positive" : "default"} variant="hero" className="mt-1 text-[30px] font-semibold" />
+        <Money value={plan.kind === "income" ? amount : -amount} sign="always" currency={wallet?.currency ?? base} tone={plan.kind === "income" ? "positive" : "default"} variant="hero" className="mt-1 text-[30px] font-semibold" />
         <div className="mt-1 text-footnote text-ink-2">
           {formatDayHeading(due)} · {plan.status === "done" ? tr("проведено") : plan.status === "skipped" ? tr("пропущено") : late ? tr("просрочено на {0} дн.", diffDays(today, due)) : tr("запланировано")}
           {wallet ? ` · ${display(wallet.name)}` : ""}

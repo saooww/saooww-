@@ -7,7 +7,7 @@ import { KIND_LABEL as TYPE } from "../../lib/present";
 import "./journal.css";
 import { journalSummary } from "../../lib/analytics";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowUpDown, CalendarRange, Plus, Search, SearchX, Shapes, Wallet as WalletIcon, X, ReceiptText, ListFilter } from "../../ui/glyphs";
+import { ArrowDownLeft, ArrowUpRight, ArrowUpDown, CalendarRange, Plus, Search, SearchX, Shapes, Wallet as WalletIcon, X, ReceiptText, ListFilter } from "../../ui/glyphs";
 import { WEEKDAYS_LONG, addDays, addMonths, capitalize, dayOf, diffDays, endOfMonth, formatDate, parseDay, startOfMonth, startOfWeek, weekdayIndex } from "../../lib/dates";
 import { haptic } from "../../lib/haptics";
 import { pluralN } from "../../lib/dates";
@@ -21,7 +21,9 @@ import { Button, Chip, EmptyState, IconButton } from "../../ui/primitives";
 import { TxRow, usePresentCtx } from "./TxRow";
 import { MoneyHeader } from "../../nav/MoneySwitch";
 import { BarChart } from "../../charts/BarChart";
-import { AnimatedMoney } from "../../ui/Money";
+import { motion } from "framer-motion";
+import { dur, ease } from "../../ui/motion";
+import { useOpticalMotion } from "../../ui/useOpticalMotion";
 import { cn } from "../../lib/cn";
 import { formatMoney } from "../../lib/money";
 import { useEnvelopes, useLedger, useToday } from "../../store/hooks";
@@ -56,6 +58,7 @@ const SORT_LABEL: Record<TxFilter["sort"], string> = { "date-desc": tr("Снач
 
 export function TransactionsScreen() {
   const display = usePrivateText();
+  const animated = useOpticalMotion();
   const filter = useUI((s) => s.txFilter);
   const setFilter = useUI((s) => s.setTxFilter);
   const transactions = useData((s) => s.transactions);
@@ -117,6 +120,13 @@ export function TransactionsScreen() {
   const shown = picked === null || compact || settings.hideAmounts ? null : totals.bars[picked];
   const base = settings.baseCurrency;
   const incomeOnly = filter.kind === "income" || (totals.income > 0 && !totals.expense);
+
+  const period = shown ?? totals;
+  const compare = filter.kind === "all" && !filter.categoryId && !incomeOnly && !settings.hideAmounts;
+  const movement = period.income + period.expense;
+  // Animate proportions, never count through intermediate money values when filtering.
+  const transition = { duration: animated && !searching ? dur.slow : 0, ease: ease.out };
+  const seriesKey = [filter.period, bounds.from, bounds.to, filter.kind, filter.walletId, filter.source].join("|");
 
   useEffect(() => {
     setLimit(PAGE);
@@ -290,42 +300,61 @@ export function TransactionsScreen() {
         </Chip>
       </div>
 
-      {filtered.length > 0 && <section className="fin33-panel fin33-ledger journal-hero on-dark mx-4 mt-2">
+      {filtered.length > 0 && <section className="fin33-panel fin33-ledger journal-hero on-dark mx-4 mt-2" data-side={incomeOnly ? "income" : "expense"}>
         {missing > 0 && <button type="button" className="mb-1 min-h-11 text-left text-footnote text-warning" onClick={()=>nav.push("currencies")}>
           {pluralN(missing, ["операция не учтена", "операции не учтены", "операций не учтено"])} {tr("— нет курса валюты →")}
         </button>}
         {!totals.count && !missing && <p className="flow-caption">{filter.kind === "transfer" ? tr("Переводы между счетами не меняют итог доходов и расходов.") : tr("В итог входят только доходы и расходы.")}</p>}
         {totals.count > 0 && !missing && <>
-          <div className="flex flex-wrap items-end justify-between gap-2">
-            <div className="min-w-0">
-              <div className="flow-caption">{shown ? shown.tip : cat ? display(cat.name) : (incomeOnly ? tr("Доходы за период") : tr("Расходы за период"))}</div>
-              {cat ? <Money value={incomeOnly ? totals.income : totals.expense} currency={base} className="flow-value" /> : <AnimatedMoney value={incomeOnly ? (shown ?? totals).income : (shown ?? totals).expense} currency={base} variant="hero" privacy className="flow-value" />}
+          <div className="journal-head">
+            <div className="flow-caption">
+              {compare ? tr("Доходы минус расходы") : cat ? display(cat.name) : incomeOnly ? tr("Доходы за период") : tr("Расходы за период")}
+              {shown && <span> · {shown.tip}</span>}
             </div>
-            {!incomeOnly && filter.kind === "all" && <div className="mb-3 text-right text-footnote text-ink-2">
-              {tr("Доходы")}<br/><Money value={(shown ?? totals).income} currency={base} sign="always" tone="positive" className="text-headline" />
-            </div>}
+            <Money value={compare ? period.income - period.expense : incomeOnly ? period.income : period.expense}
+              currency={base} sign={compare ? "always" : "auto"} variant={cat ? "plain" : "hero"} className="flow-value" />
           </div>
+          {compare && <>
+            <div className="journal-compare">
+              <div>
+                <span><ArrowUpRight size={15} aria-hidden />{tr("Расходы за период")}</span>
+                <Money value={period.expense} currency={base} />
+              </div>
+              <div>
+                <span><ArrowDownLeft size={15} aria-hidden />{tr("Доходы")}</span>
+                <Money value={period.income} currency={base} sign="always" tone="positive" />
+              </div>
+            </div>
+            <div className="journal-ratio" aria-hidden="true">
+              <motion.i initial={animated && !searching ? { scaleX: 0 } : false}
+                animate={{ scaleX: movement ? period.expense / movement : 0 }} transition={transition}/>
+              <motion.i initial={animated && !searching ? { scaleX: 0 } : false}
+                animate={{ scaleX: movement ? period.income / movement : 0 }} transition={transition}/>
+            </div>
+          </>}
           {cap ? <button type="button" className="flow-main" onClick={() => nav.push("budgets",{focusId:budget?.id})}>
-            {!settings.hideAmounts && <div className="flow-meter"><span style={{ width: Math.min(1,totals.expense/cap)*100 + "%",background:totals.expense > cap ? "var(--negative)" : totals.expense >= .85 * cap ? "var(--warning)" : "var(--ard-chart)" }} /></div>}
+            {!settings.hideAmounts && <div className="flow-meter"><motion.span initial={animated && !searching ? { scaleX: 0 } : false}
+              animate={{ scaleX: Math.min(1,totals.expense/cap) }} transition={transition}
+              style={{ transformOrigin: "left", background:totals.expense > cap ? "var(--negative)" : totals.expense >= .85 * cap ? "var(--warning)" : "var(--ard-chart)" }} /></div>}
             <div className="flow-pair"><span>{settings.hideAmounts ? tr("Лимит") : tr("{0}% бюджета", Math.round(totals.expense/cap*100))}</span><Money value={cap} currency={base}/></div>
             <div className="flow-pair"><span>{!settings.hideAmounts && totals.expense > cap ? tr("Сверх лимита") : tr("Осталось в бюджете")} ›</span><Money value={Math.abs(cap-totals.expense)} currency={base} tone={!settings.hideAmounts && totals.expense > cap ? "negative" : "inherit"} /></div>
           </button> : !settings.hideAmounts && !compact && !cat && totals.bars.length > 1 && <BarChart
             data={totals.bars.map((bar,i) => ({label: totals.step === 1 || i%4 === 0 ? bar.label : "",value: incomeOnly ? bar.income : bar.expense,value2: !incomeOnly && filter.kind==="all" && totals.income>0 ? bar.income : undefined}))}
-            height={95} selected={picked} onSelect={i => setPicked(i === picked ? null : i)}
+            animKey={seriesKey} height={105} selected={picked} onSelect={i => setPicked(i === picked ? null : i)}
             emphasis={totals.bars.length-1} color={incomeOnly ? "var(--positive)" : "var(--ard-chart)"}
             formatValue={v => formatMoney(v,{currency:base})} ariaLabel={incomeOnly ? tr("Доходы за период") : tr("Расходы за период")}
           />}
           {shown && !settings.hideAmounts && <button className="fin33-link" type="button" onClick={()=>setFilter({period:"custom",from:shown.day,to:shown.last})}>
             {tr("Операции за {0}",shown.tip)} ›
           </button>}
-          {filter.kind === "all" && !cat && !settings.hideAmounts && !missing && <div className="flow-pair">
+          {filter.kind === "all" && !cat && !settings.hideAmounts && !compare && <div className="flow-pair">
             <span>{tr("Доходы минус расходы")}</span>
-            <Money value={(shown ?? totals).income - (shown ?? totals).expense} currency={base} sign="always" />
+            <Money value={period.income - period.expense} currency={base} sign="always" />
           </div>}
         </>}
         <div className="flow-pair flow-total">
           <span aria-live="polite">{pluralN(filtered.length, ["операция", "операции", "операций"])}</span>
-          {!settings.hideAmounts && !missing && !cap && !cat && totals.bars.length>1 && totals.count>0 && <button type="button" className="min-h-11" onClick={()=>{setPicked(null); setCompact(!compact);}}>{compact ? tr("Показать график") : tr("Скрыть график")}</button>}
+          {!settings.hideAmounts && !missing && !cap && !cat && totals.bars.length>1 && totals.count>0 && <button type="button" className="min-h-11" aria-expanded={!compact} onClick={()=>{setPicked(null); setCompact(!compact);}}>{compact ? tr("Показать график") : tr("Скрыть график")}</button>}
           {(active || filter.query) && <button className="min-h-11 text-accent-ink" type="button" onClick={reset}>{tr("Сбросить фильтры")}</button>}
         </div>
       </section>}
@@ -349,9 +378,9 @@ export function TransactionsScreen() {
           }
         />
       ) : (
-        <div className="pt-1">
+        <div className="journal-days pt-1">
           {groups.map((g) => (
-            <section key={g.day || "all"} className="mt-6">
+            <section key={g.day || "all"} className="mt-4">
               {g.day && <DayHeader day={g.day} net={missing ? undefined : totals.net.get(g.day)} today={today} currency={settings.baseCurrency} />}
               <div className="fin-group mx-4 overflow-hidden [&>*+*]:hairline-t">
                 {g.items.map((t) => (

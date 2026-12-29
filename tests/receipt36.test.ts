@@ -41,3 +41,5 @@ assert.equal(suggestReceiptCategory(receipt.merchant, [category, custom], [purch
 assert.equal(suggestReceiptCategory(receipt.merchant, [category, { ...custom, archived: true }], [purchase]), "c-groceries");
 assert.equal(suggestReceiptCategory("Кофейня", [category], []), "");
 console.log("Receipt 3.6 · totals, dates, duplicates, category hints ✓");
+assert.equal(parseReceipt("Лятёрочка\n10.11.2025 18:02\nКасса 02\nПродукты\nИТОГО: 123,20").merchant, "Пятёрочка");
+assert.equal(parseReceipt("Лятёрочка Люкс\nИТОГО: 123,20").merchant, "Лятёрочка Люкс");

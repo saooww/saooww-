@@ -68,7 +68,7 @@ export function AmountDisplay({
             <motion.span
               key={i}
               className={empty ? "text-ink-3" : "text-ink"}
-              initial={empty || !animated ? false : { y: size * 0.19, opacity: 0 }}
+              initial={empty || !animated ? false : { y: size * 0.14, opacity: .84 }}
               animate={{ y: 0, opacity: 1 }}
               transition={animated ? spring.snappy : { duration: 0 }}
             >

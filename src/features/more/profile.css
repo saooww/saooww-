@@ -1,59 +1,125 @@
-/* Keep account identity on a separate photographic layer from the finance sections. */
+/* Profile identity and toolbar share one surface on phones. */
 body [data-root-tab=more] .nf-banner.personal-profile.profile-identity::before {
-  background:linear-gradient(0deg,#060910d6,transparent 58%,#070915ba),linear-gradient(90deg,#090b10bb,transparent 84%),var(--scene-profile) 63% 55% / cover,#070915;
-  mask-image:none;
+  padding:0; mask-image:none;
+  background:radial-gradient(ellipse at 12% 72%,#53333b52,transparent 58%),linear-gradient(125deg,#090f1a,#131c29);
 }
 body [data-root-tab=more] .nf-banner.personal-profile.profile-identity,
-body .af-life .af-life-pass.profile-identity {
-  display:flex;
-  flex-direction:column;
-  align-items:flex-start;
-  justify-content:flex-end;
-  gap:5px;
-  min-height:170px;
-  text-align:left;
-  padding:18px 5% 22px;
-  overflow-wrap:anywhere;
-  color:#fff;
-  text-shadow:0 1px 9px #000b;
+.af-life .profile-identity {
+  position:relative; isolation:isolate; display:grid; width:100%;
+  grid-template-columns:auto minmax(0,1fr) 44px; align-items:center;
+  gap:14px; min-height:94px; text-align:left; padding:14px 5% 19px;
+  color:#fff; text-shadow:none; overflow-wrap:anywhere;
 }
-body .af-life .af-life-pass.profile-identity {
-  background:linear-gradient(90deg,#070911d6,transparent 93%),var(--scene-profile) center 55% / cover,#070915;
+.af-life .profile-identity:not(.nf-banner) {
+  width:calc(100% - 32px); margin-inline:16px; border-radius:24px;
+  background:radial-gradient(ellipse at 12% 72%,#53333b52,transparent 58%),linear-gradient(125deg,#090f1a,#131c29);
 }
+.profile-identity.nf-banner > * {max-width:none}
+.profile-identity .p36-person {min-width:0;display:grid;gap:4px;line-height:1.26;color:#cbd2de}
 .profile-identity .profile-identity-name {
-  font-size:clamp(26px,7vw,34px);
-  letter-spacing:-.03em;
-  line-height:1.15;
-  max-width:85%;
+  font-size:clamp(23px,calc(23px * var(--text-scale)),29px);line-height:1.14;letter-spacing:-.03em;color:white
 }
 .profile-identity .profile-portrait {
-  margin-bottom:5px; border-radius:50%; padding:2px; border:1px solid #ffffff75;
+  position:relative; border-radius:50%; padding:2px; display:grid;
+  background:linear-gradient(136deg,#8a6447,#fff5d5 24%,#997352 44%,#3e2e27 68%,#ffedc5);
 }
 .profile-identity .profile-portrait .tile {
-  color:white; background:linear-gradient(130deg,#ffffff33,#ffffff15); box-shadow:none;
+  color:white; background:linear-gradient(145deg,#424b5c,#181f2c 60%,#0d131e);
+  box-shadow:inset 0 0 0 2px #0e1420,inset 0 4px 5px #fff3;
+}
+.profile-portrait > span:last-child {
+  position:absolute; bottom:-3px; right:-3px; width:22px; height:22px; display:grid; place-items:center;
+  background:#080d16; border:1px solid #525668; border-radius:50%;
 }
 .profile-identity .profile-change {
-  position:absolute; right:5%; top:20px; width:40px; height:40px;
-  display:grid; place-items:center;
-  border:1px solid #ffffff35; border-radius:50%; background:#090810ab;
+  width:44px; height:44px;display:grid; place-items:center; border-radius:50%;
+  background:#ffffff08; box-shadow:inset 0 0 0 1px #ffffff18;
+}
+.profile-space {--p36-pad:16px; --p36-gold:#e5c091}
+.profile-space .profile-quick,.p36-tools {
+  display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);
 }
 .profile-space .profile-quick {
-  display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr);
-  margin:16px 5% 0; gap:8px;
+  margin:12px var(--p36-pad);padding:4px 0;
+  background:var(--surface);border-radius:19px;box-shadow:inset 0 0 0 1px var(--line);
 }
-.profile-quick button {
-  display:flex; flex-direction:column; align-items:center; justify-content:flex-start;
-  padding:13px 3px; gap:9px; border:1px solid var(--line); border-radius:18px;
-  background:var(--hz-surface); color:var(--ink); font-size:calc(12px * var(--text-scale));
-  line-height:1.2; font-weight:550; overflow-wrap:anywhere; hyphens:auto;
+.profile-quick button,.p36-tools button {
+  position:relative; display:flex; flex-direction:column; align-items:center; justify-content:flex-start;
+  min-height:44px; padding:9px 5px; gap:7px; color:inherit; font-size:calc(12.5px * var(--text-scale));
+  line-height:1.23; text-align:center; text-wrap:balance; letter-spacing:-.012em;
+  font-weight:550; overflow-wrap:anywhere; hyphens:auto;
+}
+.profile-quick button + button::before,.p36-tools button + button::before {
+  content:""; position:absolute; left:0; top:19%; bottom:19%; width:1px; background:var(--line);
 }
 .profile-quick button svg {color:var(--accent-ink)}
 .profile-quick button:nth-child(2) svg {color:var(--transfer)}
 .profile-quick button:last-child svg {color:var(--positive)}
-.profile-quick button:active {background:var(--surface-press)}
-.profile-space .af-life-module[data-module=target][style] {--ink:#fff; --ink-2:#edefef}
-.profile-space .af-life-deck .num {white-space:normal;overflow-wrap:anywhere}
-.profile-space .optics-row-material .truncate {white-space:normal;overflow-wrap:anywhere}
+.profile-quick button:active,.p36-tools button:active,.p36-module:active,.p36-goal:active {opacity:.72}
+.profile-space .af-life-deck.p36-deck {
+  display:flex; flex-direction:column; gap:0; min-width:0; padding-inline:var(--p36-pad);
+}
+.profile-space :is(.num,.num-display,.optics-row-material .truncate) {white-space:normal;overflow-wrap:anywhere}
+.profile-space .p36-summary {
+  border-radius:24px; color:#fff; min-width:0;
+  background:radial-gradient(ellipse at 88% 21%,#27615e40,transparent 48%),linear-gradient(143deg,#202a3a,#0d1624 57%,#0a111c);
+  box-shadow:inset 0 1px 1px #fff2,inset 0 0 0 1px #ecf5ff1c,0 6px 16px #03091611;
+}
+.p36-goal {
+  display:flex;align-items:center;gap:8px;justify-content:space-between;
+  padding:15px 4.5% 12px;width:100%;text-align:left;min-height:92px;
+}
+.p36-goal-copy {display:grid;gap:5px;min-width:0;overflow-wrap:anywhere}
+.p36-kicker {display:flex;align-items:center;gap:5px;color:#ffdea6;font-size:calc(13px * var(--text-scale));font-weight:550}
+.p36-goal-name {font-size:calc(18px * var(--text-scale));font-weight:600;letter-spacing:-.025em;line-height:1.22}
+.p36-amounts {display:flex;flex-wrap:wrap;gap:1px 7px;align-items:baseline;color:#c5d3e2;font-size:calc(13px * var(--text-scale))}
+.p36-amounts .num-display {font-size:clamp(22px,6.6vw,29px);line-height:1.2;color:#96f0d7}
+.p36-dial {flex:none;display:block;width:clamp(84px,29%,106px);aspect-ratio:100/94;overflow:visible;font-family:-apple-system,BlinkMacSystemFont,Arial,sans-serif}
+.p36-tools {grid-auto-columns:auto;grid-template-columns:1fr 1.24fr 1fr;margin:0 8px;padding-block:4px 6px;border-top:1px solid #dfeeff22}
+.p36-tools button span {hyphens:manual}
+.p36-tools button svg {color:#ebc892}
+.p36-tools button:nth-child(2) svg {color:#93e5d0}
+.p36-tools button:nth-child(3) svg {color:#b4cdf3}
+.p36-deck .personal-suggest {margin:10px 0 0}
+.p36-deck .personal-list button {background:var(--surface);border-radius:16px;min-height:68px}
+.p36-deck .personal-list button > span {min-width:0;max-width:100%}
+.p36-deck .personal-list button strong {white-space:normal;display:block;overflow-wrap:anywhere}
+.p36-deck .personal-list button:active {background:var(--surface-press)}
+.p36-finance-title {margin:21px 0 7px}
+.p36-module {
+  --p36-icon:var(--transfer);display:grid;align-items:center;grid-template-columns:34px minmax(0,1fr) 16px;
+  gap:10px;padding:12px 0;width:100%;min-height:58px;text-align:left;overflow-wrap:anywhere;
+}
+.p36-module + .p36-module {border-top:1px solid var(--line)}
+.p36-module[data-module=debt] {--p36-icon:var(--warning)}
+.p36-module[data-module=recurring] {--p36-icon:var(--accent-ink)}
+.p36-module[data-module=forecast] {--p36-icon:var(--positive)}
+.p36-module[data-module=categories] {--p36-icon:var(--ink-2)}
+.p36-glyph {
+  width:34px;height:34px;display:grid;place-items:center;border-radius:12px;
+  color:var(--p36-icon);background:color-mix(in srgb,currentColor 10%,transparent);
+}
+.p36-label {display:flex;align-items:center;justify-content:space-between;gap:5px 10px;flex-wrap:wrap}
+.p36-label > span:first-child {flex:1 1 124px;min-width:0}
+.p36-label > span:first-child > span + span {margin-top:2px;line-height:1.3}
+.p36-label b {font-weight:600}
+.af-life-still .profile-space .af-life-achievements button {opacity:1!important;transform:none!important}
+@media(min-width:640px) {
+  .p36-tools button {flex-direction:row;justify-content:center;align-items:center;gap:9px;font-size:calc(14px * var(--text-scale))}
+  .p36-goal {padding-block:20px}
+  .p36-goal-name {font-size:calc(22px * var(--text-scale))}
+  .p36-dial {width:112px}
+}
+@media(max-width:370px) {
+  .profile-space {--p36-pad:12px}
+  .profile-space .profile-quick button,.p36-tools button {font-size:calc(11.5px * var(--text-scale));padding-inline:3px}
+  .profile-space .p36-dial {width:77px}
+}
+@media(max-width:380px) {
+  [data-text=xl] .p36-deck .personal-list {flex-direction:column}
+  [data-text=xl] .p36-deck .personal-list button {flex-direction:row;align-items:center;min-height:56px}
+}
+
 .profile-settings .signature-settings.af-life-account-row {
   border-radius:20px;
   background:linear-gradient(105deg,#090914e8,#06080f96),var(--scene-profile) 70% 59% / cover,#070910;

@@ -123,12 +123,12 @@ export function Sheet({ title, left, right, children, footer, ariaLabel, tone, t
         >
           <div className="optics-grabber mx-auto mt-2 h-[5px] w-10 rounded-full bg-ink-4" />
           {(title || left || right) && (
-            <div className="relative flex h-12 items-center justify-between px-4">
-              <div className="z-[1] flex min-w-[64px] items-center">{left}</div>
+            <div className="menu36-title">
+              <div className="flex items-center">{left}</div>
               {title && (
-                <div className="pointer-events-none absolute inset-x-20 truncate text-center text-headline font-semibold">{title}</div>
+                <div className="pointer-events-none text-center text-headline font-semibold">{title}</div>
               )}
-              <div className="z-[1] flex min-w-[64px] items-center justify-end">{right}</div>
+              <div className="flex items-center justify-end">{right}</div>
             </div>
           )}
           {!title && !left && !right && <div className="h-3" />}

@@ -10,7 +10,7 @@ import { computeBalances, crossAmount, debtInfo, goalEnvelopes, neededGoalDeposi
 import { uid } from "../lib/id";
 import { portableSettings, validateBackupData, validateV1 } from "../lib/backupArchive";
 import type { Minor } from "../lib/money";
-import { nextMonthPlan, planReceived } from "../lib/plans";
+import { monthlySource, nextMonthPlan, planReceived } from "../lib/plans";
 import { nextAfter } from "../lib/recurrence";
 import { nextOccurrence } from "../lib/tasks";
 import { CHART_COLORS } from "./catalog";
@@ -572,11 +572,14 @@ const useDataStore = create<DataState>()(
         // a skipped month still counts as «there»: skipping must not bring it back
         const all = (key: ID) => s.plans.filter((p) => (p.seriesId ?? p.id) === key);
         for (const [key, list] of series) {
-          const members = all(key).sort((a, b) => (a.date < b.date ? -1 : 1));
+          // Use the original occurrence date even when a single payday was
+          // moved across a month boundary. Never backfill gaps in the series.
+          const members = all(key).map(monthlySource).sort((a, b) => (a.date < b.date ? -1 : 1));
           // dates follow the first month of the series (a payment on the 31st stays on the last day, not the 28th after February);
-          // sums and names follow the latest month, since that is the one the owner last corrected
+          // amounts follow the latest template, excluding one-month edits.
           const base = members[0] ?? list[0];
           let latest = members[members.length - 1] ?? list[0];
+          if (latest.walletId && !s.wallets.some(w=>w.id === latest.walletId)) continue;
           let guard = 0;
           while (startOfMonth(latest.date) < ahead && guard++ < 24) {
             const k = monthsApart(base.date, latest.date) + 1;

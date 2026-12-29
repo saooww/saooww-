@@ -25,6 +25,7 @@ import { tr } from "../../i18n/i18n";
 
 export function TodayView() {
   const display = usePrivateText();
+  const animate = useOpticalMotion();
   const tasks = useData((s) => s.tasks);
   const keep = useLingering();
   const today = useToday();
@@ -48,32 +49,37 @@ export function TodayView() {
   const empty = !plan.focus.length && !plan.rest.length;
 
   return (
-    <div className="flex flex-col gap-6 lg:block lg:columns-2 lg:gap-x-2 [&>*]:lg:mb-6 [&>*]:lg:break-inside-avoid">
-      {mobile ? <section className="personal-day mx-5">
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="text-headline font-semibold">{capitalize(WEEKDAYS_LONG[weekdayIndex(today)])}, {formatDate(today, {long:true, year:"never"})}</h2>
-          <span className="shrink-0 text-footnote text-ink-2">{tr("{0} из {1}",plan.completed, plan.total)}</span>
-        </div>
-        {!!plan.total && <div className="mt-3 h-1 overflow-hidden rounded-full bg-[var(--line)]"><div className="h-full bg-accent" style={{width: 100 * plan.completed / plan.total + "%"}} /></div>}
-        <div className="mt-3 flex flex-wrap items-center gap-2">
-          <DayActions total={plan.total} />
-          {!!inbox && <button type="button" className="tile min-h-11 rounded-[14px] px-3 text-footnote font-medium text-ink-2" onClick={()=>nav.sheet("planDay", {start:"inbox"})} aria-label={tr("Во входящих {0}", pluralN(inbox, ["дело", "дела", "дел"]))}>{tr("Входящие")} · {inbox}</button>}
-        </div>
-        {next && <button className="personal-next agenda-next" type="button" onClick={()=>nav.sheet("task",{editId:next.id})}>
-          <span className="personal-kicker">{tr("Следующее дело")}</span>
-          <span className="flex items-center gap-4">
-            <b className="num text-title-1">{next.time}</b>
-            <span className="min-w-0 border-l border-line-strong pl-4">
-              <span className="line-clamp-2 text-callout font-semibold [overflow-wrap:anywhere]">{display(next.title)}</span>
-              {project && <span className="mt-0.5 block truncate text-footnote text-ink-2">{display(project.name)}</span>}
+    <div className="planner36-today flex flex-col gap-6 lg:block lg:columns-2 lg:gap-x-2 [&>*]:lg:mb-6 [&>*]:lg:break-inside-avoid">
+      {mobile ? <section className="personal-day mx-4">
+        <div className="planner36-summary">
+          <div className="planner36-date flex items-center justify-between gap-2">
+            <h2 className="text-headline font-semibold">{capitalize(WEEKDAYS_LONG[weekdayIndex(today)])}, {formatDate(today, {long:true, year:"never"})}</h2>
+            <span className="shrink-0 text-footnote text-ink-2">{tr("{0} из {1}",plan.completed, plan.total)}</span>
+          </div>
+          {!!plan.total && <div className="planner36-progress" aria-hidden="true">
+            <div style={{width: 100 * plan.completed / plan.total + "%"}}/>
+            {plan.total > 1 && plan.total <= 20 && <i style={{backgroundSize:100 / plan.total + "% 100%"}}/>}
+          </div>}
+          <div className="planner36-tools mt-3 flex flex-wrap items-center gap-2">
+            <DayActions total={plan.total} />
+            {!!inbox && <button type="button" className="tile min-h-11 rounded-[14px] px-3 text-footnote font-medium text-ink-2" onClick={()=>nav.sheet("planDay", {start:"inbox"})} aria-label={tr("Во входящих {0}", pluralN(inbox, ["дело", "дела", "дел"]))}>{tr("Входящие")} · {inbox}</button>}
+          </div>
+          {next && <button className="personal-next agenda-next" type="button" onClick={()=>nav.sheet("task",{editId:next.id})}>
+            <span className="personal-kicker">{tr("Следующее дело")}</span>
+            <span className="flex items-center gap-4">
+              <b className="num text-title-1">{next.time}</b>
+              <span className="min-w-0 border-l border-line-strong pl-4">
+                <span className="line-clamp-2 text-callout font-semibold [overflow-wrap:anywhere]">{display(next.title)}</span>
+                {project && <span className="mt-0.5 block truncate text-footnote text-ink-2">{display(project.name)}</span>}
+              </span>
             </span>
-          </span>
-        </button>}
-        {payment && <div className="-mx-3 mt-2 border-b border-line"><EventRow e={payment} /></div>}
+          </button>}
+        </div>
+        {payment && <div className="planner36-event mt-2 border-b border-line"><EventRow e={payment} /></div>}
       </section> : <>
       <DayCard total={plan.total} completed={plan.completed} focus={plan.focus.length} inbox={inbox} /></>}
 
-      <section>
+      <section className="planner36-focus">
         <Heading
           title={tr("Главное")}
           aside={plan.focus.length ? tr("{0} из {1}", plan.focus.filter((t) => t.done).length, plan.focus.length) : undefined}
@@ -103,7 +109,7 @@ export function TodayView() {
       <SleepPrompt />
 
       {plan.overdue.length > 0 && (
-        <section>
+        <section className="planner36-late">
           <Heading title={tr("С прошлых дней")} aside={plan.overdue.length} action={{ label: tr("Всё на сегодня"), onClick: () => moveTasks(plan.overdue.filter((t) => !t.done).map((t) => t.id), today, tr("Перенесено на сегодня")) }} />
           <TaskList tasks={plan.overdue} />
         </section>
@@ -122,12 +128,12 @@ export function TodayView() {
 
       {plan.done.length > 0 && (
         <section>
-          <button type="button" onClick={() => setShowDone((v) => !v)} className="flex items-center gap-1.5 px-5 pb-2.5 text-subhead font-medium text-ink-2" aria-expanded={showDone}>{tr("Сделано сегодня")}<span className="num text-ink-3">{plan.done.length}</span>
+          <button type="button" onClick={() => setShowDone((v) => !v)} className="planner36-done flex items-center gap-1.5 px-5 pb-2.5 text-subhead font-medium text-ink-2" aria-expanded={showDone}>{tr("Сделано сегодня")}<span className="num text-ink-3">{plan.done.length}</span>
             <ChevronDown size={15} className={cn("transition-transform duration-200", showDone && "rotate-180")} />
           </button>
           <AnimatePresence initial={false}>
             {showDone && (
-              <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} transition={spring.smooth} className="overflow-hidden">
+              <motion.div initial={animate ? { opacity: 0, height: 0 } : false} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} transition={animate ? spring.smooth : { duration: 0 }} className="overflow-hidden">
                 <TaskList tasks={plan.done} showDate={false} />
               </motion.div>
             )}

@@ -10,19 +10,21 @@ import { SmartLine } from "./SmartLine";
 import { motion } from "framer-motion";
 import { X, CalendarDays, ChevronDown, WalletCards, Repeat, ChartColumn, ListPlus, PiggyBank, Star, ArrowDownLeft, CircleCheckBig, HandCoins, NotebookPen, Target, type LucideIcon } from "../../ui/glyphs";
 import { haptic } from "../../lib/haptics";
+import { Money } from "../../ui/Money";
+import { useBalances } from "../../store/hooks";
 import { useData } from "../../store/store";
 import { nav, useUI } from "../../store/ui";
 import { useCardModels } from "../home/WalletCarousel";
 import { ease } from "../../ui/motion";
 import { useOpticalMotion } from "../../ui/useOpticalMotion";
-import { OpticalGlyph, type OpticalGlyphName } from "../../ui/OpticalGlyph";
+import { MoneyMark } from "../../ui/MoneyMark";
 import { Segmented, IconChip } from "../../ui/primitives";
 import { Sheet, useSheet } from "../../ui/Sheet";
 import { tr } from "../../i18n/i18n";
 
 interface Big {
   label: string;
-  icon: OpticalGlyphName;
+  icon: "expense" | "income" | "transfer";
   tone: "ruby" | "mint" | "indigo" | "amber";
   /** the kind's own colour (a token, so the light theme gets its darker twin): expense, income, transfer, saving */
   color: string;
@@ -37,7 +39,7 @@ const BIG: Big[] = [
 
 
 const MORE: Array<{ label: string; icon: LucideIcon; run: () => void }> = [
-  { label: tr("Ожидаемый доход"), icon: ArrowDownLeft, run: () => nav.sheet("plan", { kind: "income" }) },
+  { label: tr("Ожидаемый доход"), icon: ArrowDownLeft, run: () => nav.sheet("plan", { kind: "income", date: useUI.getState().incomeMonth ?? undefined }) },
   { label: tr("Запланировать расход"), icon: CalendarDays, run: () => nav.sheet("plan", { kind: "expense" }) },
   { label: tr("Цель"), icon: Target, run: () => nav.sheet("goal", {}) },
   {
@@ -75,6 +77,7 @@ const MORE: Array<{ label: string; icon: LucideIcon; run: () => void }> = [
 export function CreateSheet() {
   const { close } = useSheet();
   const cards = useCardModels();
+  const balances = useBalances();
   const index = useUI(s => s.homeCardIndex);
   const onHome = useUI(s => s.tab === "home" && s.stacks.home.length === 1);
   const [tab, setTab] = useState<"all"|"recent"|"line"|"voice">("all");
@@ -104,10 +107,15 @@ export function CreateSheet() {
   return (
     <Sheet title={tr("Создать")} ariaLabel={tr("Создать")} tone="ruby" className="nf-create" right={<button type="button" className="grid h-11 w-11 place-items-center text-ink-2" aria-label={tr("Закрыть")} onClick={close}><X size={21} /></button>}>
       {wallet && <button type="button" className="create-wallet" onClick={choose}>
-        <WalletCards size={21}/><span className="min-w-0 flex-1 text-left">
+        <span className="create-wallet-mark"><WalletCards size={20}/></span><span className="min-w-0 flex-1 text-left">
           <span className="block text-caption text-white/80">{tr("Счёт для операций")}</span>
-          <strong className="block truncate text-body">{display(wallet.name)} · {wallet.currency}</strong>
-        </span><ChevronDown size={18}/>
+          <strong className="block truncate text-body">{display(wallet.name)}</strong>
+        </span>
+        <span className="create-balance">
+          <span className="block text-caption text-white/80">{tr("Остаток")}</span>
+          <Money key={wallet.id} className="cash-figure" value={balances[wallet.id] ?? 0} currency={wallet.currency}/>
+        </span>
+        <ChevronDown size={16}/>
       </button>}
       <div className="horizon-choices grid grid-cols-3 gap-2 px-4">
         {BIG.map((a, i) => (
@@ -125,7 +133,7 @@ export function CreateSheet() {
             style={{ "--k": a.color, "--glyph-fill": "currentColor", "--glyph-fill-o": 0.25 } as CSSProperties}
           >
             <span className="optics-badge relative grid h-10 w-10 shrink-0 place-items-center rounded-[12px]" style={{ color: "var(--k)" }}>
-              <OpticalGlyph name={a.icon} size={22} />
+              <MoneyMark kind={a.icon} />
             </span>
             <span className="relative min-w-0 text-subhead font-semibold leading-tight text-ink [overflow-wrap:anywhere]">{a.label}</span>
           </motion.button>
@@ -139,14 +147,17 @@ export function CreateSheet() {
       {tab==="all" && <div className="mb-3 px-4">
         <FinanceLink to="receipt" onClick={go(() => nav.sheet("receipt", {walletId}))} />
       </div>}
-      {tab==="all" && <div className="create-actions">
-        {MORE.map(a => {
-          return <button type="button" key={a.label} onClick={go(a.run)} className="create-action" aria-label={a.label}>
-            <span><a.icon size={19}/></span>{a.label}
-          </button>;
-        })}
-      </div>}
-      {tab==="recent" && <div className="min-h-48 px-4">
+      {tab==="all" && [tr("Финансы"), tr("Дела")].map((title,i) =>
+        <section key={title} className="create-section">
+          <h3>{title}</h3>
+          <div className="create-actions">
+            {(i ? MORE.slice(8) : MORE.slice(0,8)).map(a =>
+              <button type="button" key={a.label} onClick={go(a.run)} className="create-action" aria-label={a.label}>
+                <span><a.icon size={18}/></span>{a.label}
+              </button>)}
+          </div>
+        </section>)}
+      {tab==="recent" && <div className="entry36-recent min-h-48 px-4">
         <p className="mb-3 text-footnote text-ink-2">{hideAmounts ? tr("Суммы скрыты") : recent.length || quick.length
           ? tr("Выберите запись, проверьте сумму и подтвердите.") : tr("На этом счёте пока нет записей для повтора.")}</p>
         {wallet && !hideAmounts && <>
@@ -166,7 +177,7 @@ export function CreateSheet() {
         </>}
       </div>}
       {tab==="voice" && <VoiceLine walletId={walletId}/>}
-      {tab==="line" && <div className="min-h-48 px-4">
+      {tab==="line" && <div className="entry36-line min-h-48 px-4">
         <SmartLine walletId={walletId} onDone={close}/>
       </div>}
     </Sheet>
