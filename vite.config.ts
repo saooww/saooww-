@@ -1,6 +1,7 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { VitePWA } from "vite-plugin-pwa";
+import { receiptAssets } from "./scripts/receipt-assets";
 import pkg from "./package.json";
 
 // KAPITAL_TARGET=artifact builds one self-contained bundle (no service worker,
@@ -9,10 +10,11 @@ const artifact = process.env.KAPITAL_TARGET === "artifact";
 
 export default defineConfig({
   // one version number for the app, taken from package.json
-  define: { __APP_VERSION__: JSON.stringify(pkg.version) },
+  define: { __WEB_OCR__: !artifact, __APP_VERSION__: JSON.stringify(pkg.version) },
   base: artifact ? "./" : "/",
   plugins: [
     react(),
+    !artifact && receiptAssets(),
     VitePWA({
       disable: artifact,
       registerType: "autoUpdate",
@@ -41,6 +43,12 @@ export default defineConfig({
         ]
       },
       workbox: {
+        globIgnores: ["**/ocr/**"],
+        runtimeCaching: [{
+          urlPattern: ({ url, sameOrigin }) => sameOrigin && url.pathname.startsWith("/ocr/v7/"),
+          handler: "CacheFirst",
+          options: { cacheName: "ardessa-ocr-v7", cacheableResponse: { statuses: [200] } }
+        }],
         globPatterns: ["**/*.{js,css,html,png,webp,svg,ico,webmanifest,woff2}"]
       }
     })

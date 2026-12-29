@@ -1,7 +1,7 @@
 {
   "name": "kapital-finance-app",
   "private": true,
-  "version": "3.5.0",
+  "version": "3.6.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -12,14 +12,19 @@
     "test": "esbuild tests/logic.test.ts --bundle --platform=node --format=esm --outfile=node_modules/.cache/logic.test.mjs --log-level=warning && node node_modules/.cache/logic.test.mjs && npm run test:finance --silent && node tests/modules.mjs && node tests/nightfall.test.mjs",
     "e2e": "playwright test",
     "glyphs": "node scripts/gen-glyphs.mjs",
+    "test:ocr": "node tests/receipt-ocr.mjs",
     "test:finance": "esbuild tests/finance.test.ts --bundle --platform=node --format=esm --outfile=node_modules/.cache/finance.test.mjs --log-level=warning && node node_modules/.cache/finance.test.mjs",
     "visual": "playwright test -c playwright.visual.config.ts",
     "visual:update": "playwright test -c playwright.visual.config.ts --update-snapshots"
   },
   "dependencies": {
+    "@tesseract.js-data/eng": "1.0.0",
+    "@tesseract.js-data/rus": "1.0.0",
     "framer-motion": "^11.18.2",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
+    "tesseract.js": "7.0.0",
+    "tesseract.js-core": "7.0.0",
     "zustand": "^4.5.7"
   },
   "devDependencies": {

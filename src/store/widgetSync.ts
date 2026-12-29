@@ -25,7 +25,9 @@ export const useWidgetSync = create<{
   native: boolean; mode: Mode; error: boolean; saved: number; pending: boolean;
 }>(() => ({ native: !!channel, mode: savedMode(), error: false, saved: 0, pending: false }));
 
-let last = "", sequence = 0, timer = 0, started = false, expense = false;
+let last = "", sequence = 0, timer = 0, started = false;
+type QuickRoute = "expense" | "receipt" | "weekly";
+let pending: QuickRoute | undefined;
 async function send(op: "sync" | "clear", payload?: string, amounts = false) {
   if (!channel) return;
   const version = ++sequence;
@@ -94,11 +96,23 @@ export function manualWidgets() {
   }
 }
 
-function openExpense() {
+function openQuickRoute() {
   const ui = useUI.getState();
-  if (!expense || !ui.booted || ui.locked || ui.onboarding || ui.sheets.length) return;
-  expense = false;
-  nav.sheet("composer", { kind:"expense" });
+  if (!pending || !ui.booted || ui.locked || ui.onboarding || document.hidden) return;
+  const route = pending;
+  const target = route === "expense" ? "composer" : route;
+  const top = ui.sheets[ui.sheets.length - 1];
+  if (top) {
+    // Don't overwrite work in progress or queue a second copy of this draft.
+    if (top.type === target && (route !== "expense" || top.props.kind === "expense")) pending = undefined;
+    return;
+  }
+  pending = undefined;
+  if (route === "weekly") {
+    const stack = ui.stacks[ui.tab];
+    if (stack[stack.length - 1].name !== "weekly") nav.push("weekly");
+  } else if (route === "receipt") nav.sheet("receipt");
+  else nav.sheet("composer", { kind:"expense" });
 }
 
 export function startWidgetSync() {
@@ -110,14 +124,16 @@ export function startWidgetSync() {
     if (status.mode === "off" && status.error) { void send("clear"); return; }
     if (status.mode !== "off") timer = window.setTimeout(() => refreshWidgets(false), 250);
   };
-  window.addEventListener("ardessa-expense", () => { expense = true; openExpense(); });
+  for (const route of ["expense", "receipt", "weekly"] as const) {
+    window.addEventListener("ardessa-" + route, () => { pending = route; openQuickRoute(); });
+  }
   void channel.postMessage({ op:"ready" }).catch(() => useWidgetSync.setState({error:true}));
   useUI.subscribe((next, prev) => {
     if (next.locked !== prev.locked || next.booted !== prev.booted || next.onboarding !== prev.onboarding || next.today !== prev.today) {
       if (next.locked || next.onboarding) void refreshWidgets(false);
       else schedule();
     }
-    if (expense) openExpense();
+    if (pending) openQuickRoute();
   });
   useData.subscribe((next, prev) => {
     if (next.settings.hideAmounts && !prev.settings.hideAmounts) {
@@ -128,10 +144,10 @@ export function startWidgetSync() {
   const flush = () => { void refreshWidgets(false); };
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) flush();
-    else schedule();
+    else { schedule(); openQuickRoute(); }
   });
   window.addEventListener("pagehide", flush);
-  window.addEventListener("ardessa-resume", schedule);
+  window.addEventListener("ardessa-resume", () => { schedule(); openQuickRoute(); });
   window.setInterval(() => {
     if (!document.hidden && useWidgetSync.getState().mode !== "off" && Date.now() - useWidgetSync.getState().saved >= 3600000) void refreshWidgets();
   }, 60000);

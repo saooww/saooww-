@@ -39,12 +39,5 @@
 .flow-summary .fin-donut{display:flex;justify-content:center}
 .flow-summary>button.nf-studio{padding:0;background:none;color:var(--ink);box-shadow:none}
 @media (max-width:375px){.flow-filters .fin-control{font-size:13px;padding:4px 6px}}
-.nf-root .nf-card-pager .fin-mini-actions .fin-control{
-  display:flex;flex-direction:column;justify-content:center;gap:6px;min-height:64px;
-  background:none;border:0;box-shadow:none
-}
-.nf-root .nf-card-pager .fin-mini-actions .fin-control::before,
-.nf-root .nf-card-pager .fin-mini-actions .fin-control::after{display:none}
-.nf-root .nf-card-pager .fin-mini-actions .fin-control>span{font-size:13px}
-.nf-root .nf-card-pager .fin-mini-actions .fin-control svg{width:22px;height:22px}
-.nf-root .nf-card-pager .fin-mini-actions .fin-control.fin-ruby svg{color:var(--ink)}
+.nf-root .nf-card-pager .fin-mini-actions .fin-control::before {display:none}
+.nf-root .nf-card-pager .fin-mini-actions .fin-control>span {font-size:calc(13px * var(--text-scale));overflow-wrap:anywhere;white-space:normal}

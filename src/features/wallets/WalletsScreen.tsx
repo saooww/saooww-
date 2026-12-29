@@ -1,3 +1,4 @@
+import { MoneyMark } from "../../ui/MoneyMark";
 import { MoneyTitle } from "../../nav/NightTitle";
 import { usePhone } from "../home/nightfall/City";
 import { CardThumb, EditFace } from "../../ui/cardFace";
@@ -55,7 +56,7 @@ export function WalletsScreen() {
         <CardPager wallets={live} base={base} hidden={hidden} />
       )}
 
-      <nav aria-label={tr("Финансы")} className="mx-4 mt-3 flex flex-wrap gap-1 rounded-[16px] border border-line p-1">
+      <nav aria-label={tr("Финансы")} className="account36-tools mx-4 mt-3 flex flex-wrap gap-1 rounded-[16px] border border-line p-1">
         {SHORTCUTS.map(({ route, icon, label }) => (
           <button key={route} type="button" onClick={() => { haptic(); nav.push(route); }}
             className="flex min-h-11 min-w-11 grow items-center justify-center gap-1.5 rounded-xl px-1 text-footnote font-medium hover:bg-surface-press active:bg-surface-press max-[359px]:basis-[29%]">
@@ -243,7 +244,7 @@ function CardPager({ wallets, base, hidden }: { wallets: Wallet[]; base: string;
             }}
             className={cn("fin-control flex flex-col items-center justify-center rounded-[17px]", a.tone)}
           >
-            <OpticalGlyph name={a.icon} size={22} />
+            <MoneyMark kind={a.icon} />
             <span className="text-caption font-medium">{a.label}</span>
           </motion.button>
         ))}

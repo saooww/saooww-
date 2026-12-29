@@ -1,5 +1,5 @@
 import { addDays, diffDays, endOfMonth, startOfMonth, type DayKey } from "./dates";
-import { forecastMovements, movementDays, reservedExpense, spendableBalance, spendingWallets } from "./analytics";
+import { forecastMovements, movementDays, reservedExpense, spendableBalance, spendingBalances, spendingWallets } from "./analytics";
 import { debtInfo, rateOf, type LedgerEntry } from "./finance";
 import { planItems } from "./plans";
 import { occurrencesInRange } from "./recurrence";
@@ -96,7 +96,7 @@ export function safeToSpend(data: AppData, balances: Record<ID, Minor>, entries:
   const everyday = spendingWallets(data);
   if (!everyday.length || missingDailyRates(data, today).length) return null;
   const everydayIds = new Set(everyday.map(w => w.id));
-  const available = spendableBalance(data, balances).total;
+  const available = spendableBalance(data, spendingBalances(data, balances, today)).total;
   const mFrom = startOfMonth(today);
   const mTo = endOfMonth(today);
   const daysLeft = diffDays(mTo, today) + 1;

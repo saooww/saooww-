@@ -15,7 +15,7 @@ import { presentTx } from "../../lib/present";
 import { usePresentCtx } from "../transactions/TxRow";
 import { usePhone } from "../home/nightfall/City";
 import { analyticsTips, budgetProjection, budgetStates } from "../../lib/insights";
-import { formatCompact, formatMoney, formatPercent } from "../../lib/money";
+import { formatCompact, formatMoney, formatPercent, formatShare } from "../../lib/money";
 import { useAppData, useBalances, useCategoryMap, useLedger, useToday } from "../../store/hooks";
 import { useData } from "../../store/store";
 import { nav, useUI } from "../../store/ui";
@@ -25,9 +25,9 @@ import { Donut } from "../../charts/Donut";
 import { LineChart } from "../../charts/LineChart";
 import { EquityChart } from "../../charts/EquityChart";
 import { NamedIcon } from "../../ui/icons";
-import { AnimatedMoney, Money } from "../../ui/Money";
+import { Money } from "../../ui/Money";
 import { useOpticalMotion } from "../../ui/useOpticalMotion";
-import { ease } from "../../ui/motion";
+import { dur, ease } from "../../ui/motion";
 import { EmptyState, IconButton, IconChip, ProgressBar, Segmented } from "../../ui/primitives";
 import { MoneyHeader } from "../../nav/MoneySwitch";
 import { SpendingCalendar } from "./SpendingCalendar";
@@ -82,7 +82,6 @@ export function AnalyticsScreen() {
   const prevEnd = prevRange.to;
   const compLabel = prevRange.from === prevEnd ? formatDate(prevEnd) : formatDate(prevRange.from) + " – " + formatDate(prevEnd);
   const visibleEnd = range.to < today ? range.to : today;
-  const delta = stats.expense - prev.expense;
   const missing = useMemo(() => {
     if (wallet) return [];
     const scope = forecastMovements(data,today,periodRange("month",0,today).to);
@@ -92,7 +91,7 @@ export function AnalyticsScreen() {
   const limits = useMemo(() => (wallet || incomplete || period !== "month" || offset) ? [] :
     budgetStates(data,ledger,today), [wallet,incomplete,period,offset,data,ledger,today]);
 
-  const buckets = useMemo(() => bucketsFor(range), [range]);
+  const buckets = useMemo(() => bucketsFor(range).filter(b => b.from <= visibleEnd), [range, visibleEnd]);
   const series = useMemo(() => bucketSeries(entries, buckets, metric), [entries, buckets, metric]);
   const rows = useMemo(() => categoryRows(stats.expenseByCategory, prev.expenseByCategory, cats), [stats, prev, cats]);
   const slices = useMemo(() => donutSlices(rows, 4), [rows]);
@@ -102,7 +101,6 @@ export function AnalyticsScreen() {
   }, [wallet,incomplete,data, balances, range, today, capMode]);
   const curve = useMemo(() => capitalCurve(capital), [capital]);
   const allocation = useMemo(() => topShares(walletAllocation(data, balances), (id) => data.wallets.find((w) => w.id === id)?.name ?? "", 6, tr("Прочее")), [data, balances]);
-  const cells = useMemo(() => treemap(allocation.map((a) => ({ id: a.id, value: a.value })), 100, 100), [allocation]);
   const incomeShares = useMemo(() => topShares(stats.incomeByCategory, (id) => cats.get(id)?.name ?? tr("Без категории"), 4, tr("Прочее")), [stats, cats]);
   const expenseShares = useMemo(() => topShares(stats.expenseByCategory, (id) => cats.get(id)?.name ?? tr("Без категории"), 5, tr("Прочее")), [stats, cats]);
   const hab = useMemo(() => habits(entries, range.from, range.to < today ? range.to : today), [entries, range, today]);
@@ -141,6 +139,7 @@ export function AnalyticsScreen() {
   const avgLine = metric === "expense" && (period === "week" || period === "month") ? avgDaily : undefined;
 
   const selectedSlice = slice ? slices.find((s) => s.id === slice) : null;
+  const delta = selectedSlice ? selectedSlice.amount - selectedSlice.prev : stats.expense - prev.expense;
   const selectedLimit = limits.find(b=>b.categoryId === selectedSlice?.id);
   const risk = limits.filter(b => b.categoryId && b.id !== selectedLimit?.id && (b.level === "over" || b.risk))
     .sort((a,b) => b.progress - a.progress)[0];
@@ -165,7 +164,7 @@ export function AnalyticsScreen() {
     <Screen
       title={tr("Деньги")}
       header={<MoneyHeader current="analytics" />}
-      className="optics-view fin-view fin-chart-grid"
+      className="optics-view fin-view fin-chart-grid a36"
     >
       <div className="a35-nav" role="tablist" aria-label={tr("Режим аналитики")}>
         <button type="button" role="tab" aria-selected={!future} onClick={()=>setFuture(false)}>{tr("Обзор")}</button>
@@ -221,33 +220,40 @@ export function AnalyticsScreen() {
         <>
           <div className="mx-4 mb-5 grid gap-4 lg:grid-cols-2">
           <section className="nf-analysis fin33-analysis min-w-0" aria-label={tr("Куда ушло")}>
-            <div className="a34-hero on-dark">
-            <div className="flow-caption flex flex-wrap items-center justify-between gap-x-2"><span>{tr("Расходы за период")}</span>
-              {!!rows.length && <button type="button" className="min-h-11 text-footnote text-ink-2" onClick={showCategories}>{tr("Все категории")} ›</button>}</div>
-            <Money value={stats.expense} currency={base} variant="hero" className="flow-value" />
-            {!skipped && (prev.expense > 0 || stats.expense > 0) && <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-footnote text-ink-2">
-              <strong className={delta > 0 ? "text-warning" : "text-positive"}>{delta ? tr("На {0} {1}",formatMoney(Math.abs(delta),{currency:base}),delta > 0 ? tr("больше") : tr("меньше")) : tr("Без изменений")}</strong>
-              <span>{delta ? tr("чем за {0}", compLabel) : compLabel}</span>
-            </div>}
+            <div className="a36-hero on-dark">
+              <div className="a36-heading">
+                <h2>{tr("Расходы за период")}</h2>
+                {!!rows.length && <button type="button" onClick={showCategories}><span>{tr("Все категории")} <ChevronRight size={14}/></span></button>}
+              </div>
+              {slices.length ? <div className="fin-donut">
+                <Donut slices={slices.map(s => ({ id: s.id, label: s.name, value: s.amount, color: s.color }))}
+                  selected={selectedSlice?.id ?? null} onSelect={setSlice} animKey={range.from + period + wallet?.id}
+                  size={210} thickness={23} glow>
+                  <div className="a36-center" aria-live="polite">
+                    <div className="truncate">{selectedSlice?.name ?? tr("Потрачено")}</div>
+                    <Money key={selectedSlice?.id} value={selectedSlice?.amount ?? stats.expense} currency={base} variant="hero"
+                      className="cash-figure nf-breakdown-total" />
+                    {selectedSlice && <b>{formatShare(selectedSlice.share,1)}</b>}
+                  </div>
+                </Donut>
+              </div> : <Money value={stats.expense} currency={base} variant="hero" className="flow-value" />}
+              {!skipped && selectedSlice?.id !== "__rest" && (prev.expense > 0 || stats.expense > 0) && <div className="a36-delta">
+                <strong className={delta > 0 ? "text-warning" : "text-positive"}>{delta ? tr("На {0} {1}",formatMoney(Math.abs(delta),{currency:base}),delta > 0 ? tr("больше") : tr("меньше")) : tr("Без изменений")}</strong>
+                <span>{delta ? tr("чем за {0}", compLabel) : compLabel}</span>
+              </div>}
             </div>
             {!skipped && <ComparePeriods stats={stats} prev={prev} range={range} previous={prevRange} visibleEnd={visibleEnd}
               mode={mode} setMode={setMode} walletId={wallet?.id} base={base} />}
-            {slices.length ? <div className="mb-2 mt-1">
-              <div className="flex h-[12px] w-full gap-[2px] overflow-hidden rounded-[6px]" aria-hidden="true">
-                {slices.map(s => <span className="rounded-[4px]" key={s.id} style={{flex:s.share, background:s.color,opacity:!selectedSlice || selectedSlice.id === s.id ? 1 : .35}} />)}
-              </div>
-              <div className="mt-3 min-w-0">
-
+            {slices.length ? <div className="mb-2 mt-1 min-w-0">
                 {slices.map(s => (
                   <button type="button" key={s.id} aria-pressed={selectedSlice?.id === s.id} className="nf-legend"
                     onClick={() => setSlice(selectedSlice?.id === s.id ? null : s.id)}>
                     <span className="h-2.5 w-2.5 rounded-full" style={{ background: s.color }} />
                     <span className="min-w-0 break-words text-subhead">{s.name}</span>
-                    <span className="tabular-nums text-caption text-ink-2">{formatPercent(s.share)}</span>
+                    <span className="tabular-nums text-caption text-ink-2">{formatShare(s.share)}</span>
                     <Money value={s.amount} currency={base} privacy className="min-w-0 !whitespace-normal break-words text-right text-subhead font-semibold" />
                   </button>
                 ))}
-              </div>
             </div> : <div className="py-5 text-ink-2">{tr("Нет расходов")}</div>}
             {selectedLimit && <button type="button" className="fin33-remainder mb-2 w-full" onClick={()=>nav.push("budgets",{focusId:selectedLimit.id})}>
               <span>{selectedLimit.remaining < 0 ? tr("Сверх лимита") : tr("Осталось в бюджете")} ›</span>
@@ -279,7 +285,7 @@ export function AnalyticsScreen() {
                 <span className="block text-caption text-ink-2">{tr("Обычный темп")}</span>
               </span>
               <Money value={cash.free} currency={base} privacy
-                tone={!data.settings.hideAmounts && cash.free < 0 ? "negative" : "inherit"}
+                tone={data.settings.hideAmounts || !cash.free ? "inherit" : cash.free < 0 ? "negative" : "positive"}
                 className="!whitespace-normal text-right text-title-3 font-semibold" />
               <ChevronRight className="text-ink-2" size={16} />
             </button>
@@ -290,16 +296,6 @@ export function AnalyticsScreen() {
             <SummaryTile label={tr("Расходы")} value={stats.expense} change={skipped ? null : expChange} currency={base} />
             <SummaryTile label={tr("Итог")} value={stats.net} currency={base} signed className="col-span-2 flex flex-wrap items-baseline justify-between gap-x-3 min-[600px]:col-span-1 min-[600px]:block" />
           </div>
-          {slices.length > 0 && <div className="flow-summary">
-              <div className="fin-donut">
-                <Donut slices={slices.map(s => ({ id: s.id, value: s.amount, color: s.color }))} selected={selectedSlice?.id ?? null} onSelect={setSlice} animKey={animKey} size={180} thickness={13}>
-                  <div className="max-w-[132px] text-center">
-                    <div className="text-caption text-ink-2">{selectedSlice ? formatPercent(selectedSlice.share) : tr("Потрачено")}</div>
-                    <Money value={selectedSlice ? selectedSlice.amount : stats.expense} currency={base} privacy className="nf-breakdown-total block !whitespace-normal break-words font-semibold" />
-                  </div>
-                </Donut>
-              </div>
-          </div>}
           {!skipped && (prev.income > 0 || prev.expense > 0) && <div className="mt-2 px-5 text-caption text-ink-3">{tr("Сравнение с периодом {0}",compLabel)}</div>}
 
           {!wallet && period === "month" && hab.expenseCount >= 5 && (
@@ -333,11 +329,11 @@ export function AnalyticsScreen() {
               <div className="flex flex-wrap items-start gap-3">
                 <div className="min-w-0 grow-[999] basis-[156px]">
                   <div className="text-footnote font-medium text-ink-2">{selectedBucket ? capitalize(selectedBucket.tip) : metric === "expense" ? tr("Расходы за период") : metric === "income" ? tr("Доходы за период") : tr("Итог: доходы минус расходы")}</div>
-                  <AnimatedMoney value={headline} currency={base} sign={metric === "net" ? "always" : "auto"} tone={metric === "income" || (metric === "net" && headline > 0) ? "positive" : "default"} variant="hero" className="fin-money-display mt-0.5 block text-[28px] font-semibold tracking-[-0.03em]" duration={0.45} />
+                  <Money value={headline} currency={base} sign={metric === "net" ? "always" : "auto"} tone={metric === "income" || (metric === "net" && headline > 0) ? "positive" : "default"} variant="hero" className="fin-money-display a36-figure" />
                   {avgLine ? (
                     <div className="mt-0.5 flex items-center gap-1.5 text-caption text-ink-3">
                       <span className="inline-block w-3.5 border-t border-dashed border-ink-2" />
-                      <span className="whitespace-nowrap">
+                      <span className="min-w-0 [overflow-wrap:anywhere]">
                         {tr("в среднем")} {formatMoney(avgLine, { currency: base })} {tr("в день")}
                       </span>
                     </div>
@@ -358,16 +354,17 @@ export function AnalyticsScreen() {
                   ]}
                 />
               </div>
-              <div className="mt-4">
+              <div className="a36-plot mt-4">
                 <BarChart
-                  data={buckets.map((b, i) => ({ label: b.label, value: Math.abs(barValues[i]) }))}
+                  data={buckets.map((b, i) => ({ label: b.label, value: barValues[i] }))}
+                  signed={metric === "net"}
                   selected={bar}
                   onSelect={setBar}
                   emphasis={(() => {
                     const k = buckets.findIndex((b) => b.from <= today && today <= b.to);
                     return k >= 0 ? k : undefined;
                   })()}
-                  color={metric === "income" ? "var(--positive)" : metric === "net" ? "var(--ink-2)" : "var(--accent-ink)"}
+                  color={metric === "income" ? "var(--positive)" : metric === "net" ? "var(--ink-2)" : "var(--a36-gold)"}
                   average={avgLine}
                   formatAxis={(v) => formatCompact(v)}
                   formatValue={(v) => formatMoney(v, { currency: base })}
@@ -383,7 +380,7 @@ export function AnalyticsScreen() {
                   ui.popToRoot("transactions");
                   ui.setTab("transactions");
                 }}>{tr("Операции")} · {selectedBucket.tip} ›</button>}
-              {metric === "net" && <div className="mt-2 text-caption text-ink-3">{tr("Высота столбца — модуль разницы доходов и расходов за интервал")}</div>}
+              {metric === "net" && <div className="a36-net mt-2 text-caption"><span>{tr("Доходы")} &gt; {tr("Расходы")}</span><span>{tr("Расходы")} &gt; {tr("Доходы")}</span></div>}
             </div>
           </section>
 
@@ -395,17 +392,17 @@ export function AnalyticsScreen() {
                   <div className="text-headline font-semibold">{tr("Расходы")} · {tr("Прогноз до конца месяца")}</div>
                   <div className="shrink-0 text-footnote text-ink-3">{pluralN(forecast.daysLeft, ["день", "дня", "дней"])}</div>
                 </div>
-                <div className="mt-3 flex items-baseline gap-2">
-                  <Money value={forecast.projected} currency={base} privacy variant="hero" className="text-title-2 font-semibold" />
+                <div className="mt-3 flex flex-wrap items-baseline gap-2">
+                  <Money value={forecast.projected} currency={base} privacy variant="hero" className="fin-money-display a36-figure a36-projected" />
                   {forecast.lastMonth > 0 && (
                     <span className={cn("text-footnote font-medium", forecast.projected > forecast.lastMonth ? "text-warning" : "text-positive")}>
                       {forecast.projected > forecast.lastMonth ? tr("больше") : tr("меньше")}{tr(", чем в прошлом месяце")}</span>
                   )}
                 </div>
                 <div className="mt-3">
-                  <ProgressBar tone="ink" value={forecast.projected ? forecast.spent / forecast.projected : 0} marker={forecast.lastMonth && forecast.projected ? Math.min(0.999, forecast.lastMonth / Math.max(forecast.projected, forecast.lastMonth)) : undefined} />
+                  <ProgressBar color="var(--a36-gold)" height={8} value={forecast.projected ? forecast.spent / forecast.projected : 0} marker={forecast.lastMonth && forecast.projected ? Math.min(0.999, forecast.lastMonth / Math.max(forecast.projected, forecast.lastMonth)) : undefined} />
                 </div>
-                <div className="mt-3 grid grid-cols-3 gap-2 text-caption">
+                <div className="a36-facts mt-3 grid gap-2 text-caption">
                   <Fact label={tr("Уже потрачено")} value={forecast.spent} currency={base} />
                   <Fact label={tr("Обычные траты")} value={forecast.dailyRate} currency={base} suffix={tr("в день")} />
                   <Fact label={tr("Запланировано")} value={forecast.scheduled} currency={base} />
@@ -519,8 +516,8 @@ export function AnalyticsScreen() {
                     ]}
                   />
                 </div>
-                <div className="flex items-baseline gap-2">
-                  <Money value={capShown ? capShown.value : capital[capital.length - 1].value} currency={base} privacy variant="hero" className="text-title-2 font-semibold" />
+                <div className="flex flex-wrap items-baseline gap-2">
+                  <Money value={capShown ? capShown.value : capital[capital.length - 1].value} currency={base} privacy variant="hero" className="fin-money-display a36-figure" />
                   {!capShown && (
                     <span className={cn("text-footnote font-medium tnum", capDelta >= 0 ? "text-positive" : "text-negative")}>
                       {capDelta >= 0 ? "+" : "−"}
@@ -567,16 +564,12 @@ export function AnalyticsScreen() {
                         <span>{row.title}</span>
                         <span className="num">{row.sign}{formatCompact(row.items.reduce((a, x) => a + x.value, 0))}</span>
                       </div>
-                      <div className="mt-1.5 flex h-[10px] gap-[2px] overflow-hidden rounded-full" role="img" aria-label={row.title}>
-                        {row.items.map((x, i) => (
-                          <span key={x.id} className="h-full first:rounded-l-full last:rounded-r-full" style={{ flex: x.value, background: row.hues[i % row.hues.length] }} />
-                        ))}
-                      </div>
+                      <ShareStrip label={row.title} items={row.items.map((item,i) => ({...item,color:row.hues[i % row.hues.length]}))} />
                       <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-caption">
                         {row.items.map((x, i) => (
                           <span key={x.id} className="flex items-center gap-1.5 text-ink-2">
                             <span className="h-2 w-2 rounded-full" style={{ background: row.hues[i % row.hues.length] }} />
-                            {x.name} <span className="num text-ink-3">{formatPercent(x.share)}</span>
+                            {x.name} <span className="num text-ink-3">{formatShare(x.share)}</span>
                           </span>
                         ))}
                       </div>
@@ -594,18 +587,7 @@ export function AnalyticsScreen() {
                   <span>{tr("Доли по счетам")}</span>
                   <span className="text-ink-3">{pluralN(allocation.length, ["счёт", "счёта", "счетов"])}</span>
                 </div>
-                <div className="relative mt-3 h-[168px] w-full overflow-hidden rounded-[14px]" role="img" aria-label={tr("Доли по счетам")}>
-                  {cells.map((c) => {
-                    const a = allocation.find((x) => x.id === c.id)!;
-                    const tone = ["var(--pastel-mint)", "var(--pastel-sky)", "var(--pastel-lilac)", "var(--pastel-butter)", "var(--pastel-pink)", "var(--pastel-peach)"][allocation.indexOf(a) % 6];
-                    return (
-                      <div key={c.id} className="tile-pastel absolute overflow-hidden p-2" style={{ left: `${c.x}%`, top: `${c.y}%`, width: `${c.w}%`, height: `${c.h}%`, ["--tp" as string]: tone, outline: "1.5px solid var(--surface)", outlineOffset: -1, borderRadius: 10 }}>
-                        <div className="truncate text-caption font-semibold">{a.name}</div>
-                        <div className="num truncate text-caption text-ink-2">{formatPercent(a.share)}</div>
-                      </div>
-                    );
-                  })}
-                </div>
+                <WalletMap allocation={allocation} base={base}/>
               </div>
             </section>
           )}
@@ -617,7 +599,7 @@ export function AnalyticsScreen() {
                 <div className="text-headline font-semibold">{tr("Полгода")}</div>
                 <div className="flex items-center gap-3 text-caption text-ink-2">
                   <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-positive" />{" "}{tr("Доходы")}</span>
-                  <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-ink" />{" "}{tr("Расходы")}</span>
+                  <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-[var(--a36-gold)]" />{" "}{tr("Расходы")}</span>
                 </div>
               </div>
               <SixMonths months={months} base={base} />
@@ -641,7 +623,7 @@ export function AnalyticsScreen() {
                     <div className="text-callout font-semibold tnum">{hab.expenseCount}</div>
                   </div>
                 </div>
-                <WeekdayProfile values={hab.weekday} peak={hab.peakWeekday} />
+                <WeekdayProfile base={base} values={hab.weekday} peak={hab.peakWeekday} />
                 <div className="mt-3 flex flex-col gap-1.5 text-subhead text-ink-2">
                   {hab.peakWeekday !== null && <p>{tr("Больше всего тратите по")}{" "}{WEEKDAYS_ACC[hab.peakWeekday]}.</p>}
                   {hab.topNote && (
@@ -710,6 +692,23 @@ function RecentExpenses({ entries, from, to, slices, selected }: {
   );
 }
 
+/** The segments always show the actual split, even while the highlight passes over them. */
+function ShareStrip({ items, selected, label }: {
+  items: Array<{ id: string; share: number; color: string }>;
+  selected?: string;
+  label?: string;
+}) {
+  const animated = useOpticalMotion();
+  return (
+    <div className="a36-strip" role={label ? "img" : undefined} aria-label={label} aria-hidden={!label}>
+      {items.map(item => (
+        <span key={item.id} style={{ flex: item.share, backgroundColor: item.color, opacity: !selected || selected === item.id ? 1 : .32 }} />
+      ))}
+      {animated && <motion.i initial={{ x: "-100%" }} animate={{ x: "100%" }} transition={{ duration: dur.nav, ease: ease.inOut }} />}
+    </div>
+  );
+}
+
 function SummaryTile({ label, value, change, currency, goodWhenUp, signed, tone, className }: { label: string; value: number; change?: number | null; currency: string; goodWhenUp?: boolean; signed?: boolean; tone?: "positive"; className?: string }) {
   const good = change == null ? null : goodWhenUp ? change >= 0 : change <= 0;
   return (
@@ -739,27 +738,47 @@ function Fact({ label, value, currency, suffix }: { label: string; value: number
   );
 }
 
-function WeekdayProfile({ values, peak }: { values: number[]; peak: number | null }) {
-  const animated = useOpticalMotion();
-  const max = Math.max(1, ...values);
-  return (
-    <div className="mt-4 flex h-[84px] items-end gap-2">
-      {values.map((v, i) => (
-        <div key={i} className="flex flex-1 flex-col items-center gap-1.5">
-          <div className="flex h-[60px] w-full items-end justify-center">
-            <motion.div
-              className="w-full max-w-[26px] origin-bottom rounded-t-[6px]"
-              style={{ height: Math.max(3, (v / max) * 60), background: i === peak ? "var(--accent)" : "var(--chart-muted)" }}
-              initial={animated ? { scaleY: 0 } : false}
-              animate={{ scaleY: 1 }}
-              transition={{ duration: animated ? 0.43 : 0, ease: [0.22, 1, 0.36, 1], delay: animated ? i * 0.024 : 0 }}
-            />
-          </div>
-          <span className={cn("text-[11px] font-medium", i === peak ? "text-ink" : "text-ink-3")}>{WEEKDAYS_SHORT[i]}</span>
-        </div>
-      ))}
+function WalletMap({ allocation, base }: { allocation: ReturnType<typeof topShares>; base: string }) {
+  const [picked, setPicked] = useState<string>();
+  const current = allocation.find(x => x.id === picked) ?? allocation[0];
+  const cells = useMemo(() => treemap(allocation.map(a => ({ id:a.id, value:a.value })), 100, 100), [allocation]);
+  const palette = ["#6adfc8","#eab975","#7fbfff","#b8a1fe","#f49091","#aabbd4","#94a4b7"];
+  const labels = (a: typeof current) => a.name + " · " + formatShare(a.share,1) + " · " + formatMoney(a.value,{ currency:base });
+  return <>
+    <div className="a36-map" role="group" aria-label={tr("Доли по счетам")}>
+      {cells.map(c => {
+        const a = allocation.find(x => x.id === c.id)!;
+        return <button key={c.id} type="button" aria-pressed={c.id === current.id} aria-label={labels(a)}
+          onClick={() => setPicked(a.id)} tabIndex={-1}
+          style={{ left: c.x + "%", top: c.y + "%", width: c.w + "%", height:c.h + "%", ["--tile" as string]: palette[allocation.indexOf(a)] }}>
+          {c.w > 26 && c.h > 30 && <span>{a.name}</span>}
+          {c.w > 17 && c.h > 16 && <b>{formatShare(a.share)}</b>}
+        </button>;
+      })}
     </div>
-  );
+    <div className="a36-map-values" aria-live="polite">
+      <span>{current.name} · {formatShare(current.share,1)}</span>
+      <Money value={current.value} currency={base} className="font-semibold"/>
+    </div>
+    <div className="a36-map-keys">
+      {allocation.map((a,i) => <button key={a.id} onClick={() => setPicked(a.id)} aria-label={labels(a)} aria-pressed={a.id === current.id}>
+        <i style={{background:palette[i]}}/>{a.name}
+      </button>)}
+    </div>
+  </>;
+}
+
+function WeekdayProfile({ values, peak, base }: { values: number[]; peak: number | null; base: string }) {
+  const [selected, setSelected] = useState<number | null>(null);
+  return <div className="mt-4">
+    <div className="flex items-center justify-between gap-2 text-subhead">
+      <span>{tr("В среднем в день")}{selected !== null && " · " + WEEKDAYS_SHORT[selected]}</span>
+      {selected !== null && <Money value={values[selected]} currency={base} className="font-semibold" />}
+    </div>
+    <BarChart data={values.map((value,i) => ({label:WEEKDAYS_SHORT[i],value}))} height={118}
+      selected={selected} onSelect={setSelected} color="var(--a36-gold)" emphasis={peak ?? undefined}
+      ariaLabel={tr("В среднем в день")} formatValue={v => formatMoney(v,{currency:base})}/>
+  </div>;
 }
 
 function SixMonths({ months, base }: { months: Array<{ label: string; income: number; expense: number }>; base: string }) {
@@ -768,20 +787,18 @@ function SixMonths({ months, base }: { months: Array<{ label: string; income: nu
   return (
     <>
       <div className="mt-2 min-h-10">
-        <AnimatePresence mode="wait" initial={false}>
-          {m ? (
-            <motion.div key={sel} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.12, ease: ease.out }} className="flex flex-wrap gap-x-3 gap-y-1 text-subhead tnum">
-              <span className="text-ink-2">{capitalize(m.label)}</span>
-              <span className="text-positive">+{formatCompact(m.income, base)}</span>
-              <span>−{formatCompact(m.expense, base)}</span>
-              <span className={m.income - m.expense >= 0 ? "text-positive" : "text-negative"}>= {formatCompact(m.income - m.expense, base)}</span>
-            </motion.div>
-          ) : (
-            <motion.div key="hint" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="text-subhead text-ink-3">{tr("Коснитесь месяца, чтобы увидеть детали")}</motion.div>
-          )}
-        </AnimatePresence>
+        {m ? (
+          <div className="flex flex-wrap gap-x-3 gap-y-1 text-subhead tnum">
+            <span className="text-ink-2">{capitalize(m.label)}</span>
+            <span className="text-positive">+{formatCompact(m.income, base)}</span>
+            <span>−{formatCompact(m.expense, base)}</span>
+            <span className={m.income - m.expense >= 0 ? "text-positive" : "text-negative"}>= {formatCompact(m.income - m.expense, base)}</span>
+          </div>
+        ) : (
+          <div className="text-subhead text-ink-3">{tr("Коснитесь месяца, чтобы увидеть детали")}</div>
+        )}
       </div>
-      <BarChart data={months.map((x) => ({ label: x.label, value: x.expense, value2: x.income }))} selected={sel} onSelect={setSel} height={150} formatAxis={(v) => formatCompact(v)} ariaLabel={tr("Доходы и расходы по месяцам")} />
+      <BarChart data={months.map((x) => ({ label: x.label, value: x.expense, value2: x.income }))} selected={sel} onSelect={setSel} height={150} color="var(--a36-gold)" color2="var(--positive)" formatAxis={(v) => formatCompact(v)} ariaLabel={tr("Доходы и расходы по месяцам")} />
     </>
   );
 }

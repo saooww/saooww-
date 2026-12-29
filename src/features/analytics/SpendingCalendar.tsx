@@ -1,5 +1,7 @@
 import { useMemo, useState } from "react";
 import { motion } from "framer-motion";
+import { useOpticalMotion } from "../../ui/useOpticalMotion";
+import { dur, ease } from "../../ui/motion";
 import { cn } from "../../lib/cn";
 import { eachDay, formatDayHeading, parseDay, weekdayIndex, WEEKDAYS_SHORT, type DayKey } from "../../lib/dates";
 import type { LedgerEntry } from "../../lib/finance";
@@ -13,6 +15,7 @@ import { tr } from "../../i18n/i18n";
  * bigger days. Tap a day for its total and main categories.
  */
 export function SpendingCalendar({ entries, from, to, today, categories, currency }: { entries: LedgerEntry[]; from: DayKey; to: DayKey; today: DayKey; categories: Map<ID, Category>; currency: string }) {
+  const animated = useOpticalMotion();
   const [selected, setSelected] = useState<DayKey | null>(null);
   const { days, max, byDay } = useMemo(() => {
     const sums = new Map<DayKey, number>();
@@ -65,9 +68,9 @@ export function SpendingCalendar({ entries, from, to, today, categories, currenc
                 haptic();
                 setSelected(d);
               }}
-              initial={{ opacity: 0, scale: 0.8 }}
+              initial={animated ? { opacity: 0, scale: 0.9 } : false}
               animate={{ opacity: 1, scale: 1 }}
-              transition={{ delay: Math.min(0.5, i * 0.012), duration: 0.3 }}
+              transition={{ delay: animated ? Math.min(.14, i * .005) : 0, duration: animated ? dur.base : 0, ease: ease.out }}
               className={cn("num relative grid aspect-square place-items-center rounded-[8px] text-[12px] font-medium", future ? "text-ink-4" : strong ? "text-ink-inverse" : "text-ink-2")}
               style={{
                 background: future ? "transparent" : v ? `color-mix(in srgb, var(--ink) ${Math.round(10 + 80 * k)}%, transparent)` : "color-mix(in srgb, var(--ink) 4.5%, transparent)",

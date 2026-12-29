@@ -1,0 +1,46 @@
+.bar36 {
+  --b36-gold:var(--a36-gold,var(--saving));
+  --b36-mint:color-mix(in srgb,var(--positive) 73%,var(--positive-hi));
+  --b36-loss:var(--negative);
+  --b36-tip:var(--ink);
+  --b36-tip-ink:var(--ink-inverse);
+  width:100%; min-width:0; position:relative; isolation:isolate; border-radius:12px;
+  touch-action:pan-y; cursor:crosshair; -webkit-tap-highlight-color:transparent;
+  -webkit-touch-callout:none; -webkit-user-select:none; user-select:none;
+  font-variant-numeric:tabular-nums; text-shadow:none;
+}
+[data-theme=dark] .bar36 {
+  --b36-mint:color-mix(in srgb,var(--positive-hi) 82%,white);
+  --b36-gold:var(--a36-gold,color-mix(in srgb,var(--saving) 68%,white));
+}
+.on-dark .bar36 {--b36-tip:#f3f6f9;--b36-tip-ink:#080e19;--b36-mint:var(--positive)}
+.bar36:focus-visible {outline:2px solid var(--ink-2);outline-offset:3px}
+.bar36>svg {display:block;pointer-events:none}
+.bar36 .bar36-grid {stroke:var(--chart-grid);stroke-dasharray:2 4}
+.bar36 .bar36-zero {stroke:color-mix(in srgb,var(--ink-2) 53%,transparent);stroke-width:1}
+.bar36 .bar36-scale,.bar36 .bar36-label {fill:var(--ink-2);font-weight:500;font-size:10px}
+.bar36 .bar36-label {font-size:11px}
+.bar36 .bar36-label[data-focus=true] {fill:var(--ink);font-weight:700}
+.bar36-rail {opacity:.13}
+.bar36-pin {fill:var(--ink);stroke:var(--surface);stroke-width:1}
+.bar36-average {stroke:var(--ink-2);stroke-width:1.15;opacity:.81;stroke-dasharray:4 4}
+.bar36-group[data-dim=true] {opacity:.5}
+.bar36 .bar36-value {
+  display:flex;flex-wrap:wrap;justify-content:center;align-items:center;
+  gap:1px 9px;width:max-content;max-width:100%;
+  position:absolute;z-index:1;top:0;left:0;pointer-events:none;
+  transform:translateX(clamp(0px,calc(var(--center) - 50%),calc(var(--total) - 100%)));
+  color:var(--b36-tip-ink);background:var(--b36-tip);border-radius:11px;
+  padding:4px 8px;box-shadow:0 6px 12px -7px rgba(0,0,0,.4);
+  font-size:11px;line-height:1.1;font-weight:650;letter-spacing:-.01em;
+}
+.bar36-value>span {display:flex;align-items:center;gap:4px;min-width:0;overflow-wrap:anywhere}
+.bar36-value i {width:6px;height:6px;border-radius:50%;flex:none;box-shadow:0 0 0 1px color-mix(in srgb,var(--b36-tip-ink) 22%,transparent)}
+@keyframes bar36-rise {from{transform:scaleY(.04);opacity:.5}to{transform:scaleY(1);opacity:1}}
+@media (prefers-reduced-motion:no-preference) {
+  [data-motion=on] .bar36-metal {
+    transform-box:fill-box;transform-origin:center top;
+    animation:bar36-rise .38s cubic-bezier(.22,1,.36,1) backwards;
+  }
+  [data-motion=on] .bar36-group {transition:opacity .15s ease-out}
+}

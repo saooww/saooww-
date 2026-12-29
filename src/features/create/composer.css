@@ -35,3 +35,29 @@ body .optics-composer input[aria-invalid=true]{box-shadow:0 1px var(--negative)}
 @media(max-width:390px) {
   body .nf-entry .nf-flow > button:not(.entry-swap) {padding:7px;gap:6px}
 }
+
+/* Fraction of the source balance remaining after this draft. */
+.entry-change {
+  height:6px; width:min(236px,96%); margin-top:9px; overflow:hidden; flex:none;
+  background:var(--negative); box-shadow:inset 0 1px #ffffff38; border-radius:6px;
+}
+.entry-change i {display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#368477,#75e0bd)}
+.entry-change[data-flow=in] {background:linear-gradient(90deg,#328673,#62d9bc)}
+.entry-change:is([data-flow=in],[data-flow=over]) i {background:color-mix(in srgb,var(--ink-2) 85%,var(--surface))}
+body .optics-composer .nf-entry .optics-composer-well {
+  background:radial-gradient(ellipse at 34% -28%,color-mix(in srgb,var(--optic) 14%,transparent),transparent 80%),var(--surface);
+  box-shadow:inset 0 0 0 1px var(--line),inset 0 1px color-mix(in srgb,var(--optic) 28%,transparent);
+}
+body .optics-composer .nf-entry .nf-flow>button:not(.entry-swap) {
+  background:linear-gradient(145deg,color-mix(in srgb,var(--ink) 4%,var(--surface)),var(--surface));
+  box-shadow:inset 0 0 0 1px var(--line);border-radius:17px;
+}
+body .nf-entry .horizon-pad button.text-ink {
+  background:linear-gradient(170deg,color-mix(in srgb,var(--ink) 4%,var(--surface)),var(--surface));
+  box-shadow:inset 0 1px 0 var(--line),0 2px 6px #0000000a;
+  border-radius:16px;font-weight:500;
+}
+body .nf-entry .horizon-pad button.text-ink:active {background:var(--key-press)}
+@media(prefers-reduced-motion:no-preference) {
+  [data-motion=on] .entry-change i {transition:width .24s cubic-bezier(.22,1,.36,1)}
+}

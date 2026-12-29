@@ -9,6 +9,8 @@ import { useData } from "../../store/store";
 import type { Task } from "../../store/types";
 import { nav } from "../../store/ui";
 import { spring } from "../../ui/motion";
+import { useOpticalMotion } from "../../ui/useOpticalMotion";
+import "./planner36.css";
 import { deleteTask, moveToTomorrow, toggleDone } from "./actions";
 import { tr } from "../../i18n/i18n";
 
@@ -18,6 +20,7 @@ import { tr } from "../../i18n/i18n";
 
 export function TaskCheck({ task, seal, size = 24, onToggle }: { task: Task; seal?: boolean; size?: number; onToggle?: () => void }) {
   const done = task.done;
+  const animated = useOpticalMotion();
   const display = usePrivateText();
   return (
     <motion.button
@@ -25,13 +28,13 @@ export function TaskCheck({ task, seal, size = 24, onToggle }: { task: Task; sea
       role="checkbox"
       aria-checked={done}
       aria-label={done ? tr("Вернуть: {0}", display(task.title)) : tr("Сделано: {0}", display(task.title))}
-      whileTap={{ scale: 0.82 }}
+      whileTap={animated ? { scale: 0.9 } : undefined}
       transition={spring.press}
       onClick={(e) => {
         e.stopPropagation();
         (onToggle ?? (() => toggleDone(task)))();
       }}
-      className="relative -m-2 grid h-11 w-11 shrink-0 place-items-center"
+      className="planner36-check relative -m-2 grid h-11 w-11 shrink-0 place-items-center"
     >
       <span
         className={cn(
@@ -43,8 +46,8 @@ export function TaskCheck({ task, seal, size = 24, onToggle }: { task: Task; sea
       >
         <AnimatePresence initial={false}>
           {done && (
-            <motion.svg key="tick" viewBox="0 0 24 24" width={size * 0.62} height={size * 0.62} fill="none" stroke="white" strokeWidth={3.2} strokeLinecap="round" strokeLinejoin="round" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-              <motion.path d="M5 12.5l4.5 4.5L19 7.5" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }} />
+            <motion.svg key="tick" viewBox="0 0 24 24" width={size * 0.62} height={size * 0.62} fill="none" stroke="white" strokeWidth={3.2} strokeLinecap="round" strokeLinejoin="round" initial={animated ? { opacity: 0 } : false} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{duration:animated ? .15 : 0}}>
+              <motion.path d="M5 12.5l4.5 4.5L19 7.5" initial={animated ? { pathLength: 0 } : false} animate={{ pathLength: 1 }} transition={{ duration: animated ? 0.23 : 0, ease: [0.22, 1, 0.36, 1] }} />
             </motion.svg>
           )}
         </AnimatePresence>
@@ -74,6 +77,7 @@ export interface TaskRowProps {
 export const TaskRow = memo(function TaskRow({ task, showDate = true, showList = true, seal, swipe = true, onOpen }: TaskRowProps) {
   const today = useToday();
   const project = useData((s) => (task.projectId ? s.projects.find((p) => p.id === task.projectId) : undefined));
+  const animated = useOpticalMotion();
   const x = useMotionValue(0);
   const [open, setOpen] = useState(false);
   const dragged = useRef(false);
@@ -84,7 +88,8 @@ export const TaskRow = memo(function TaskRow({ task, showDate = true, showList =
 
   const settle = (to: number) => {
     setOpen(to !== 0);
-    animate(x, to, spring.snappy);
+    if (animated) animate(x, to, spring.snappy);
+    else x.set(to);
   };
 
   const overdue = !task.done && !!task.due && task.due < today;
@@ -95,7 +100,8 @@ export const TaskRow = memo(function TaskRow({ task, showDate = true, showList =
   const meta = showDue || (showList && project) || subs.length > 0 || task.repeat !== "none" || !!task.note || photos > 0;
 
   const body = (
-    <div className={cn("flex min-h-[58px] w-full items-center gap-3 px-4", meta ? "py-2.5" : "py-2")}>
+    <div data-task-state={task.done ? "done" : overdue ? "overdue" : seal ? "focus" : "active"}
+      className={cn("planner36-row flex min-h-[58px] w-full items-center gap-3 px-4", meta ? "py-2.5" : "py-2")}>
       <TaskCheck task={task} seal={seal} />
       <button
         type="button"
@@ -107,12 +113,12 @@ export const TaskRow = memo(function TaskRow({ task, showDate = true, showList =
         className="flex min-h-11 min-w-0 flex-1 items-center gap-3 text-left [overflow-wrap:anywhere]"
       >
         <span className="min-w-0 flex-1">
-          <span className={cn("block text-body transition-colors duration-300", task.done ? "text-ink-3 line-through decoration-ink-3" : "text-ink")}>
+          <span className={cn("planner36-title block text-body transition-colors duration-300", task.done ? "text-ink-3 line-through decoration-ink-3" : "text-ink")}>
             {task.priority > 0 && !task.done && <Flag size={14} aria-label={task.priority === 2 ? tr("Высокий приоритет") : tr("Приоритет")} className={cn("mr-1.5 inline align-baseline", task.priority === 2 ? "fill-current text-accent-ink" : "text-warning")} />}
             {display(task.title)}
           </span>
           {meta && !task.done && (
-            <span className="mt-1 flex min-w-0 items-center gap-2.5 overflow-hidden text-footnote text-ink-2">
+            <span className="planner36-meta mt-1 flex min-w-0 items-center gap-2.5 text-footnote text-ink-2">
               {showDue && (
                 <span className={cn("flex shrink-0 items-center gap-1", overdue && "text-negative")}>
                   <CalendarDays size={12} strokeWidth={2.1} />
@@ -142,7 +148,7 @@ export const TaskRow = memo(function TaskRow({ task, showDate = true, showList =
             </span>
           )}
         </span>
-        {task.time && !task.done && <span className={cn("num shrink-0 text-subhead", overdue ? "text-negative" : "text-ink-2")}>{task.time}</span>}
+        {task.time && !task.done && <span className={cn("planner36-time num shrink-0 text-subhead", overdue ? "text-negative" : "text-ink-2")}>{task.time}</span>}
       </button>
     </div>
   );
@@ -201,7 +207,9 @@ export const TaskRow = memo(function TaskRow({ task, showDate = true, showList =
   );
 
   return (
-    <motion.div layout="position" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, height: 0, transition: { duration: 0.24, ease: [0.22, 1, 0.36, 1] } }} transition={spring.smooth} className="overflow-hidden">
+    <motion.div layout={animated ? "position" : false} initial={animated ? { opacity: 0 } : false}
+      animate={{ opacity: 1 }} exit={{ opacity: 0, height: 0, transition: { duration: animated ? 0.24 : 0, ease: [0.22, 1, 0.36, 1] } }}
+      transition={animated ? spring.smooth : {duration:0}} className="overflow-hidden">
       {row}
     </motion.div>
   );
@@ -211,7 +219,7 @@ export const TaskRow = memo(function TaskRow({ task, showDate = true, showList =
 export function TaskList({ tasks, empty, ...rowProps }: { tasks: Task[]; empty?: React.ReactNode } & Omit<TaskRowProps, "task">) {
   if (!tasks.length) return empty ? <>{empty}</> : null;
   return (
-    <div className="mx-4 overflow-hidden panel rounded-lg [&>*+*]:hairline-t">
+    <div className="planner36-list mx-4 overflow-hidden panel rounded-lg [&>*+*]:hairline-t">
       <AnimatePresence initial={false}>
         {tasks.map((t) => (
           <TaskRow key={t.id} task={t} {...rowProps} />

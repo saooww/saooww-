@@ -1,3 +1,4 @@
+import { FinanceLink } from "../../ui/FinanceLink";
 import "../../styles/optics-aux.css";
 import { OpticalGlyph } from "../../ui/OpticalGlyph";
 import { useOpticalMotion } from "../../ui/useOpticalMotion";
@@ -121,6 +122,7 @@ export function AssistantScreen({ ask }: { ask?: number }) {
           <h2 className="mb-1 mt-3 px-1 text-headline font-semibold">{tr("Ближайшие платежи")}</h2>
           {upcoming.map(event => <EventRow key={event.key} e={{ ...event, title: privateText(event.title) }} />)}
         </section>}
+        <div className="mx-4 mb-4"><FinanceLink to="weekly" onClick={() => nav.push("weekly")} /></div>
         <div className="mx-5 mb-4 text-footnote text-ink-2">{tr("Ответы — только из ваших записей на этом устройстве, с расчётом. Без догадок.")}</div>
       </>}
 

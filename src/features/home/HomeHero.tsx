@@ -1,13 +1,13 @@
 import { useMemo } from "react";
-import { useMonthIncomes } from "./Incomes";
-import { ArrowDownLeft, CalendarDays, ChevronRight } from "../../ui/glyphs";
+import { IncomeMonthNav, useMonthIncomes } from "./Incomes";
+import { CalendarDays, ChevronRight } from "../../ui/glyphs";
 import { forecastMovements } from "../../lib/analytics";
-import { addDays, formatDate } from "../../lib/dates";
+import { addDays, formatDate, startOfMonth } from "../../lib/dates";
 import { useAppData, useToday } from "../../store/hooks";
 import { Money } from "../../ui/Money";
 import { motion, useReducedMotion } from "framer-motion";
 import { useData } from "../../store/store";
-import { OpticalGlyph } from "../../ui/OpticalGlyph";
+import { MoneyMark } from "../../ui/MoneyMark";
 import { haptic } from "../../lib/haptics";
 import { nav } from "../../store/ui";
 import { BalanceHero } from "./BalanceHero";
@@ -35,18 +35,32 @@ function NextPayment() {
   const next = useMemo(() => forecastMovements(data, today, addDays(today, 90))
     .cash.events.find(e => e.kind === "expense" && e.amount > 0), [data, today]);
   const month = useMonthIncomes();
-  const due = !data.settings.homeHidden?.includes("income") ? month.next : undefined;
-  if (!next && !due) return null;
-  const upcoming = due && (
-    <button type="button" className="ard-receipt" onClick={()=>{haptic();nav.sheet("incomes");}}>
-      <span className="flex items-center justify-between gap-1">
-        <ArrowDownLeft size={18} className="shrink-0 text-positive"/>
-        <span className="min-w-0 flex-1">{tr("Ожидаемый доход")}</span>
-        <ChevronRight className="shrink-0 opacity-60" size={14}/>
-      </span>
-      <span className="mt-1.5 block text-positive">{due.plan.estimate && !data.settings.hideAmounts ? "≈ " : ""}<Money value={due.slot.left} currency={due.currency}/></span>
-      <span className="mt-1 block text-ink-2">{due.slot.date < today ? tr("ещё не пришло") : due.slot.date === today ? tr("Сегодня") : formatDate(due.slot.date,{long:true})}</span>
-    </button>
+  const showIncome = !data.settings.homeHidden?.includes("income");
+  const due = month.next;
+  const full = month.expected > 0 && !month.overflow && !month.left;
+  const date = month.month === startOfMonth(today) ? today : month.month;
+  if (!next && !showIncome) return null;
+  const upcoming = showIncome && (
+    <div className="ard-receipt">
+      <button type="button" className="income-lead" onClick={()=>{
+        haptic();
+        if (month.list.length) nav.sheet("incomes");
+        else nav.sheet("plan", { kind:"income", date });
+      }}>
+        <span className="flex items-center justify-between gap-1">
+          <span>{tr("Ожидаемый доход")}</span>
+          <ChevronRight className="shrink-0 opacity-60" size={14}/>
+        </span>
+        {due ? <>
+          <span className="income-lead-value">{due.plan.estimate && !data.settings.hideAmounts ? "≈ " : ""}<Money value={due.slot.left} currency={due.currency}/></span>
+          <span className="block text-ink-2">{due.slot.date < today ? tr("ещё не пришло") : due.slot.date === today ? tr("Сегодня") : formatDate(due.slot.date,{long:true})}</span>
+        </> : full ? <>
+          <span className="income-lead-value"><Money value={month.received} currency={data.settings.baseCurrency}/></span>
+          <span className="block text-ink-2">{tr("Получено")}</span>
+        </> : <span className="block mt-1 text-positive">{month.list.length ? tr("Все доходы") : <><span aria-hidden>+ </span>{tr("Запланировать")}</>}</span>}
+      </button>
+      <IncomeMonthNav compact />
+    </div>
   );
   if (!next) return <div className="ard-dates">{upcoming}</div>;
   const open = () => {
@@ -58,7 +72,7 @@ function NextPayment() {
   return (
     <div className="ard-dates">
     <button type="button" className="ard-upcoming" onClick={open}>
-      {due ? <>
+      {showIncome ? <>
         <span className="flex items-center justify-between gap-1">
           <CalendarDays size={17} className="shrink-0 text-[#fb5153]"/>
           <span className="min-w-0 flex-1">{tr("Ближайший платёж")}</span>
@@ -106,7 +120,7 @@ function QuickActions({ walletId }: { walletId?: string }) {
           className="horizon-action flex min-w-0 justify-center items-center gap-1.5 px-1 py-2 text-center"
         >
           <span className="nf-arrow grid place-items-center rounded-full">
-            <OpticalGlyph name={kind} size={23} />
+            <MoneyMark kind={kind} />
           </span>
           <span className="text-footnote font-semibold leading-tight text-white [overflow-wrap:anywhere]">{label}</span>
         </motion.button>

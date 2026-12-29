@@ -1,0 +1,146 @@
++14 Tage
++3 Tage
++7 Tage
+Geplanter Vorschuss
+Ohne Kurs für {0} kann das Limit zu hoch sein.
+Die nächste Zahlung ist am {0} fällig. Prüfe den Betrag von {1}.
+Anstieg
+Kurzbefehle und Aktionstaste
+Öffne ARDESSA in der App „Kurzbefehle“ und wähle Ausgabe, Belegscanner oder Wochenübersicht. Dafür brauchst du ARDESSA für das iPhone.
+Pünktlich
+Prüfe in diesem Browser die Angaben anhand des Fotos oder füge den Belegtext ein.
+Belegwährung
+Gib den Betrag mit höchstens zwei Nachkommastellen ein.
+Der Beitrag übersteigt den Restbetrag zum Ziel.
+Blende Beträge auf der Startseite ein, um die Berechnung und die Auszahlungstermine zu sehen.
+Blende Beträge auf der Startseite ein, um den Vergleich und die Tipps zu sehen.
+Alle Tage
+Zahlungen bis zum Geldeingang
+Belegtext einfügen
+Füge den Belegtext ein oder fülle die Felder anhand des Fotos aus.
+Auswählen
+Wähle einen Geldeingang in den nächsten 365 Tagen.
+Anderen Eingang wählen
+Wähle eine andere Woche oder füge eine Buchung hinzu.
+Wähle ein separates Konto für die Reserve.
+Reservekonto wählen
+Ziel wählen
+Woche wählen
+Tiefsee
+Auch ohne weitere Ausgaben musst du mindestens {0} auf das Konto einzahlen.
+Kaufdatum
+Am {0} reicht das Geld nicht
+Zahltag
+Zum Vergleich fehlt der Kurs für {0}.
+Bis {0}
+Keine Zahlung bis zum Geldeingang.
+Bis zu welchem Geldeingang?
+Vor Geldeingang
+Zum Ziel fehlen noch {0}
+Zahlung hinzufügen
+Konto hinzufügen
+Konto in {0} hinzufügen
+Ziel in {0} hinzufügen
+Einnahme aufgeteilt
+Wenn das Gehalt später kommt
+An denselben Wochentagen hast du {0} mehr ausgegeben. Prüfe deine Einkäufe.
+Keine Einträge an den gleichen Tagen der Vorwoche.
+Du hast in diesem Zeitraum {0} ausgegeben. Sieh dir die Ausgaben im Detail an.
+Diese Woche gab es keine Ausgaben in den aktiven Kategorien.
+Aus Text übernehmen
+Gehalt in Teilbeträgen
+Hier erscheinen Geldeingänge auf aktiven Konten. Erwartete Beträge zählen nicht mit.
+Datum ändern
+Zu bestätigen
+So ist die Einnahme aufgeteilt
+Kamera
+Wann geht die nächste Zahlung ein?
+Tageslimit und verschobener Zahltag
+Geschäft
+Geschäft, Datum, Gesamtbetrag
+Rückgang
+Tiefster Kontostand · {0}
+Zum Ausgeben
+Zum Aufteilen
+Mustang
+Für dieses Konto sind in den nächsten 30 Tagen keine Zahlungen geplant.
+Alltag
+Zahlungen
+Kein Guthaben verfügbar.
+Sparziel
+Auf diesem Konto ist kein Guthaben verfügbar.
+Auf diesem Konto gibt es am selben Tag schon eine Ausgabe in dieser Höhe.
+Ersparnisse und Anlagen zählen nicht zu diesem Budget.
+Kurse festlegen
+Gesamtbetrag nicht erkannt. Gib ihn von Hand ein.
+Foto konnte nicht geöffnet werden. Wähle eine JPEG- oder PNG-Datei bis 24 MB.
+Beleg nicht lesbar. Fülle die Felder anhand des Fotos aus.
+Keine Einnahmen oder Ausgaben
+Wechselkurs fehlt
+Ausgabenkonto erforderlich
+Wochenübersicht
+Kontostand am Abend
+Der Rest der Einnahme bleibt nach der Aufteilung auf diesem Konto.
+Wir rechnen damit, dass du das Tageslimit ausschöpfst. Das Gehalt zählt noch nicht zum Saldo. Beträge für Zahlungen am Zahltag legen wir vorab zurück.
+Neu berechnen
+Zahlungen vom Konto für 30 Tage · {0}
+Zahlungen, Ziele und Reserve
+Tipps erscheinen, sobald es Ausgaben mit Kategorie, anstehende Zahlungen oder Ziele gibt.
+Bestätigen
+Tipps anzeigen
+Nach Eingang von {0}
+Der Geldeingang oder der Kontostand hat sich geändert. Berechne die Beträge neu.
+Das sieht nach einer Erstattung aus. Erfasse sie als Einnahme.
+Zahlungen prüfen
+Ausgabe prüfen
+Aufteilung
+Aufteilung nicht gespeichert. Prüfe die Konten und berechne die Beträge neu.
+Einnahme aufteilen
+Nach dem Hinzufügen aufteilen
+Ausgabe per Beleg
+Limitberechnung
+Reserve
+Für Reserve und Sparziel brauchst du unterschiedliche Konten.
+Reserve aus der Einnahme
+Wanderfalke
+Gleiche Betrag, Datum und Kategorie mit dem Beleg ab.
+Wegen des Monatsbudgets ist dein Tageslimit heute niedriger.
+Beleg scannen
+Tipps ausblenden
+Wechsle das Konto oder gib den abgebuchten Betrag in der Kontowährung ein.
+Erfasse zuerst eine Einnahme
+Zuerst berücksichtigen wir geplante und regelmäßige Ausgaben für 30 Tage. Vom Rest schlagen wir je 10 % für Sparkonto und Sparziel vor, sofern vorhanden. Du kannst die Beträge ändern.
+Fotografiere den ganzen Beleg mit Gesamtbetrag und Datum.
+Wähle das Ziel erneut.
+Vom Konto werden {0} umgebucht. Von der Einnahme bleiben {1} für Zahlungen und Alltag.
+Der Termin ist verstrichen. Bestätige den Eingang oder ändere das Datum.
+Die Balken zeigen den Kontostand, die Punkte die Zahlungen.
+Der Betrag übersteigt das verfügbare Guthaben.
+Die Beträge sind ausgeblendet. Blende sie ein, um die Einnahme aufzuteilen.
+Reservekonto
+Der Kontostand ist niedriger als die Einnahme. Nur das verfügbare Guthaben zählt.
+Gleiche Tage der Vorwoche
+Kein Text erkannt. Fotografiere den Beleg aus der Nähe oder fülle die Felder aus.
+Belegtext
+Vergrößern
+Gib Betrag und Datum ein. Wenn du einen Vorschuss erhältst, teile dein Gehalt in mehrere Zahlungen auf.
+Prüfe das Kaufdatum.
+Wir rechnen Einnahmen und Ausgaben aller Konten zu aktuellen Kursen um. Umbuchungen, Schulden, Ziele und Saldoanpassungen zählen nicht mit.
+Vorschuss ab Auszahlung einrechnen
+Nur Konten für den täglichen Bedarf zählen. Der Tiefststand wird nach jeder Buchung und zu Tagesbeginn neu berechnet.
+Foto oder Text des Belegs
+Das Foto bleibt auf deinem Gerät. Die Ausgabe wird nach deiner Bestätigung gespeichert.
+Beleg
+Der Beleg bleibt auf deinem Gerät. Für den ersten Scan brauchst du Internet und etwa 9 MB Datenvolumen.
+Beleg lesen…
+So haben sich die Ausgaben verändert
+Öffne „Einstellungen → Aktionstaste → Kurzbefehl“ und wähle einen ARDESSA-Kurzbefehl aus, um ihn per Taste zu starten. Die Ausgabe wird nach deiner Bestätigung gespeichert.
+Blende die Beträge ein, um den Beleg auszulesen.
+Diesem Ziel bist du am nächsten. Es fehlen noch {0}.
+Das ist ein anderer Einkauf
+Dies ist nur ein Eintrag in ARDESSA. Bei deiner Bank wird kein Geld bewegt. Die Zahlungen bleiben offen.
+Diese Einnahme lässt sich nicht aufteilen.
+Das ist eine Simulation. Der geplante Auszahlungstermin bleibt gleich.
+Das ist der Stand vom Tag der Aufteilung. Du kannst sie nicht erneut ausführen.
+Diese Tagesbeträge richten sich nach deinen Kontoständen. Das Gesamtbudget kann deine Ausgaben weiter begrenzen.
+Die Daten haben sich seitdem geändert. Rückgängig machen ist nicht mehr möglich.

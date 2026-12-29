@@ -10,6 +10,14 @@ import { nav } from "../../store/ui";
 import { Button, FormRow, Group, Toggle } from "../../ui/primitives";
 import { exportNotice, isEmbedded } from "../../lib/backupFile";
 
+function ShortcutsHelp() {
+  return <details className="px-4 text-subhead">
+    <summary className="min-h-11 cursor-pointer py-3 font-semibold">{tr("Быстрые команды и кнопка действия")}</summary>
+    <p className="pb-2 text-footnote text-ink-2">{tr("В приложении «Команды» откройте ARDESSA и выберите расход, сканер чека или обзор недели. Для этого нужна сборка ARDESSA для iPhone.")}</p>
+    <p className="pb-3 text-footnote text-ink-2">{tr("Чтобы запускать команду кнопкой, откройте «Настройки → Кнопка действия → Быстрые команды». Выберите команду ARDESSA. Расход сохраняется после подтверждения.")}</p>
+  </details>;
+}
+
 function WidgetPreview({include}:{include:boolean}) {
   const data = useAppData(), today = useToday();
   const view = useMemo(()=>widgetSummary(data,include,today), [data,include,today]);
@@ -45,6 +53,7 @@ function NativeControls({hidden}:{hidden:boolean}) {
   const {mode, saved, error, pending} = useWidgetSync();
   const enabled = mode !== "off", amounts = mode === "amounts" && !hidden;
   return <Group header={tr("Виджеты iPhone")} footer={tr("Дата платежа и урок на неделю. Суммы действуют до полуночи. iOS может показать изменения с задержкой.")}>
+    <ShortcutsHelp />
     <FormRow label={tr("Обновлять автоматически")}>
       <Toggle label={tr("Обновлять автоматически")} checked={enabled} onChange={v => void setWidgetMode(v ? "dates" : "off")}/>
     </FormRow>
@@ -94,6 +103,7 @@ export function WidgetExport() {
   }
 
   return <Group header={tr("Виджеты iPhone")} footer={tr("Автообновление доступно в приложении ARDESSA для iPhone. Из браузера можно передать сводку вручную. Файл без шифрования действует до двух часов.")}>
+    <ShortcutsHelp />
     <details className="px-4 text-subhead">
       <summary className="flex min-h-11 cursor-pointer items-center justify-between font-semibold">{tr("Как включить автообновление")}<span aria-hidden>＋</span></summary>
       <p className="pb-3 text-footnote text-ink-2">{tr("Нужна сборка для iOS из Xcode. Перенесите данные один раз через резервную копию. В настройках этой сборки включите «Обновлять автоматически» и добавьте виджет на экран iPhone. Дальше ведите операции в приложении.")}</p>

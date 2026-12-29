@@ -157,7 +157,8 @@ export const WalletCard = memo(function WalletCard({
   const sheenX = useTransform(light, [-1, 0, 1], ["170%", "-20%", "-200%"]);
   const sheenOpacity = useTransform(light, [-1, 0, 1], [0.2, 1, 0.2]);
   const chip = material.light ? "rgba(0,0,0,0.06)" : "rgba(255,255,255,0.11)";
-  const meta = [minimal || subtitle === title ? undefined : subtitle, !hidden && ident ? `•• ${ident}` : undefined].filter(Boolean).join(" · ");
+  const kindLabel = minimal || subtitle === title ? undefined : subtitle;
+  const visibleIdent = hidden ? undefined : ident;
 
   const brand = (
     <span className="shrink-0" style={{ opacity: material.light ? 0.9 : 0.78 }}>
@@ -219,9 +220,10 @@ export const WalletCard = memo(function WalletCard({
       )}
       <div className="min-w-0 flex-1">
         <div className="truncate text-callout font-semibold tracking-[-0.012em]">{title}</div>
-        {(meta || badge) && (
+        {(kindLabel || visibleIdent || badge) && (
           <div className="flex min-w-0 items-center gap-1.5 text-caption" style={{ color: material.inkMuted }}>
-            <span className="truncate tnum">{meta}</span>
+            {kindLabel && <span className="truncate">{kindLabel}</span>}
+            {visibleIdent && <span className="tnum shrink-0 whitespace-nowrap">{kindLabel && "· "}•• {visibleIdent}</span>}
             {badge && (
               <span className="shrink-0 rounded-[5px] px-1.5 py-[1px] text-micro font-semibold" style={{ background: chip, color: material.ink }}>
                 {badge}

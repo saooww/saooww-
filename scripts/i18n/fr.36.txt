@@ -1,0 +1,146 @@
++14 jours
++3 jours
++7 jours
+Acompte prévu
+Sans le taux pour {0}, le plafond peut être surestimé.
+Le prochain paiement est prévu le {0}. Vérifiez le montant de {1}.
+Hausse
+Raccourcis et bouton Action
+Dans l’app Raccourcis, ouvrez ARDESSA et choisissez entre saisir une dépense, scanner un ticket et consulter le bilan de la semaine. ARDESSA pour iPhone est nécessaire.
+À temps
+Dans ce navigateur, vérifiez les champs à l’aide de la photo ou collez le texte du ticket.
+Devise du ticket
+Saisissez un montant avec deux décimales au maximum.
+Le versement dépasse le montant restant à épargner.
+Affichez les montants sur l’accueil pour voir le calcul et le calendrier des versements.
+Affichez les montants sur l’accueil pour voir la comparaison et les conseils.
+Tous les jours
+Paiements jusqu’au versement
+Coller le texte du ticket
+Collez le texte du ticket ou remplissez les champs à l’aide de la photo.
+Choisir
+Choisissez un versement prévu dans les 365 prochains jours.
+Choisir une autre rentrée d’argent
+Choisissez une autre semaine ou ajoutez une opération.
+Choisissez un compte distinct pour la réserve.
+Choisir un compte de réserve
+Choisir un objectif
+Choisir la semaine
+Abysses
+Même sans nouvelle dépense, vous devez ajouter au moins {0} sur le compte.
+Date d’achat
+Solde insuffisant le {0}
+Jour de paie
+Le taux pour {0} est requis pour la comparaison.
+Jusqu’au {0}
+Aucun paiement d’ici au versement.
+Jusqu’à quel versement ?
+Avant le versement
+Encore {0} avant l’objectif
+Ajouter un paiement
+Ajouter un compte
+Ajouter un compte en {0}
+Ajouter un objectif en {0}
+Revenu réparti
+Si le salaire arrive en retard
+Vous avez dépensé {0} de plus sur les mêmes jours. Vérifiez vos achats.
+Aucune saisie pour les mêmes jours de la semaine dernière.
+Vous avez dépensé {0} sur cette période. Consultez le détail des dépenses.
+Aucune dépense dans les catégories actives cette semaine.
+Remplir à partir du texte
+Salaire en plusieurs fois
+Les rentrées d’argent sur les comptes actifs apparaîtront ici. Les montants attendus sont exclus du calcul.
+Modifier la date
+À confirmer
+Répartition du revenu
+Appareil photo
+À quand le prochain versement ?
+Plafond quotidien et report du versement
+Magasin
+Magasin, date, total
+Baisse
+Solde minimum · {0}
+À dépenser
+Montant à répartir
+Mustang
+Aucun paiement prévu sur ce compte dans les 30 prochains jours.
+Vie courante
+Paiements
+Aucun solde disponible sur le compte.
+Objectif
+Aucun solde disponible sur ce compte.
+Une dépense du même montant figure déjà sur ce compte à cette date.
+L’épargne et les placements sont exclus de ce budget.
+Définir les taux
+Total non détecté. Saisissez le montant manuellement.
+Impossible d’ouvrir la photo. Choisissez un fichier JPEG ou PNG de 24 Mo maximum.
+Impossible de lire le ticket. Remplissez les champs à l’aide de la photo.
+Aucun revenu ni dépense
+Taux de change requis
+Compte de dépenses requis
+Bilan de la semaine
+Solde en fin de journée
+La part du revenu non répartie restera sur ce compte.
+Le solde est calculé en supposant que vous dépensez chaque jour le maximum autorisé, hors salaire. Les sommes dues le jour de la paie sont réservées à l’avance.
+Recalculer
+Paiements du compte sur 30 jours · {0}
+Paiements, objectifs et réserve
+Les conseils s’afficheront dès que vous aurez des dépenses classées par catégorie, des paiements à venir ou des objectifs.
+Confirmer
+Afficher les conseils
+Après réception de {0}
+La rentrée d’argent ou le solde a changé. Relancez le calcul.
+Il semble s’agir d’un remboursement. Enregistrez-le comme revenu.
+Vérifier les paiements
+Vérifier la dépense
+Répartition
+Répartition non enregistrée. Vérifiez les comptes et recalculez les montants.
+Répartir le revenu
+Répartir après l’ajout
+Dépense sur justificatif
+Calcul du plafond
+Réserve
+La réserve et l’objectif doivent être sur deux comptes distincts.
+Réserve prélevée sur le revenu
+Faucon pèlerin
+Vérifiez le montant, la date et la catégorie à l’aide du ticket.
+Le budget global du mois réduit le plafond d’aujourd’hui.
+Scanner un ticket
+Masquer les conseils
+Changez de compte ou saisissez le montant débité dans la devise du compte.
+Enregistrez d’abord un revenu
+Nous déduisons les dépenses prévues et récurrentes sur 30 jours. Si vous avez un compte épargne ou un objectif, nous proposons 10 % du solde pour chacun. Vous pouvez ajuster les montants.
+Photographiez le ticket en entier, avec le total et la date.
+Choisissez à nouveau l’objectif.
+Un montant de {0} sera transféré depuis ce compte. Il restera {1} du revenu pour les paiements et la vie courante.
+La date est passée. Confirmez la réception ou modifiez la date.
+Les barres représentent le solde et les points indiquent les paiements.
+Le montant dépasse le solde disponible.
+Les montants sont masqués. Affichez-les pour répartir le revenu.
+Compte de réserve
+Le solde du compte est inférieur au revenu. Seul le solde disponible est pris en compte.
+Mêmes jours de la semaine précédente
+Aucun texte détecté. Photographiez le ticket de plus près ou remplissez les champs.
+Texte du ticket
+Agrandir
+Indiquez le montant et la date. Si vous recevez un acompte, divisez le salaire en plusieurs versements.
+Vérifiez la date d’achat.
+Nous comptons les revenus et dépenses de tous les comptes aux taux actuels. Les virements, dettes, objectifs et ajustements de solde sont exclus.
+Compter l’acompte dès son versement
+Seuls les comptes de dépenses courantes sont inclus. Le solde minimum est recalculé après chaque opération et en début de journée.
+Photo ou texte du ticket
+La photo reste sur l’appareil. La dépense sera enregistrée après confirmation.
+Ticket
+Le ticket reste sur l’appareil. La première numérisation nécessite une connexion Internet pour télécharger environ 9 Mo.
+Lecture du ticket…
+Évolution des dépenses
+Pour lancer un raccourci avec le bouton, ouvrez Réglages → Bouton Action → Raccourci. Choisissez un raccourci ARDESSA. La dépense sera enregistrée après confirmation.
+Affichez les montants pour analyser le ticket.
+C’est l’objectif le plus proche. Il reste {0} à épargner.
+C’est un autre achat
+Il s’agit d’une écriture dans ARDESSA. Aucun mouvement bancaire n’a lieu. Les paiements restent à régler.
+Ce revenu ne peut pas être réparti.
+C’est une simulation. La date de versement prévue reste inchangée.
+Voici la répartition à la date où elle a été effectuée. Vous ne pouvez pas la refaire.
+Ces montants par jour dépendent du solde des comptes. Le budget global peut limiter davantage vos dépenses.
+Les données ont changé depuis cette opération. Vous ne pouvez plus l’annuler.

@@ -131,7 +131,13 @@ function Main({ formatKey }: { formatKey: string }) {
       window.history.replaceState(null, "", current.href);
       setTimeout(() => nav.sheet("quickAdd", {}), 350);
     } else if (useData.getState().settings.launchAction === "expense") {
-      setTimeout(() => nav.sheet("composer", { kind: "expense" }), 120);
+      // A native shortcut or a tap during startup takes priority over a default.
+      setTimeout(() => {
+        const ui = useUI.getState();
+        if (ui.locked || ui.onboarding || ui.tab !== "home" || ui.sheets.length ||
+            ui.stacks.home.length !== 1 || document.hidden) return;
+        nav.sheet("composer", { kind: "expense" });
+      }, 120);
     }
   }, [locked]);
 

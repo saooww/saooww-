@@ -1,7 +1,4 @@
 .allowance-sheet .num, .allowance-sheet .num-display {white-space:normal;overflow-wrap:anywhere}
-.allowance-figure{display:block;font-size:clamp(28px,8.7vw,41px);line-height:1.13;margin-top:6px}
-.allowance-dial{position:relative;display:grid;place-items:center;flex:none;width:clamp(63px,18vw,82px);aspect-ratio:1;font-size:17px}
-.allowance-dial svg{position:absolute;inset:0;width:100%;height:100%}
 .allowance-fold{border-bottom:1px solid var(--line);padding-inline:3px}
 .allowance-fold summary{display:flex;align-items:center;gap:10px;min-height:54px;font-size:calc(15px * var(--text-scale));font-weight:550;letter-spacing:-.02em;cursor:pointer;list-style:none;padding-block:9px}
 .allowance-fold summary>span:first-of-type{flex:1;overflow-wrap:anywhere}
@@ -11,21 +8,64 @@
 .allowance-fold[open] summary svg:last-child{transform:rotate(180deg)}
 .allowance-sheet .try-purchase{border-radius:18px;background:color-mix(in srgb,var(--ard-chart) 8%,var(--surface));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ard-chart) 20%,transparent)}
 
-/* The number plate stays dark regardless of the app palette. */
-.allowance-sheet .allowance-hero{
-  padding:clamp(14px,4.6vw,22px);border-radius:24px;
-  --ink:#f7fdff;--ink-2:#d5e6f4;--negative:#ffa19a;--warning:#ffda8a;--line:#dbfaff3b;
-  color:var(--ink);
-  background:linear-gradient(90deg,#02121af5 0%,#02121a99 53%,#0513160d 95%),
-    linear-gradient(0deg,#021015f5,transparent 83%),var(--scene-day) center 56% / cover no-repeat,#08252f;
-  box-shadow:inset 0 0 0 1px #cbf8fe36,inset 0 1px 2px #e1fbff1a;
+/* Shared with monthly income. Art remains behind the figures in both themes. */
+.cash36-hero:is(.nf-daily,.allowance-hero,.income-surface) {
+  --ink:#fff; --ink-2:#d5deeb; --ink-3:#a9bace; --negative:#ff9b96; --warning:#ffce85;
+  --line:#ffffff30; --line-strong:#ffffff36; --ard-chart:#87ebd8; --positive:var(--ard-chart);
+  --cash-fill:linear-gradient(90deg,color-mix(in srgb,currentColor 74%,#0b2433),currentColor 78%,color-mix(in srgb,currentColor 60%,#fff));
+  position:relative; isolation:isolate; overflow:hidden; min-width:0; overflow-wrap:anywhere;
+  border-radius:24px; color:var(--ink); background:#080e19; padding:20px clamp(15px,4.7vw,21px) 17px;
+  box-shadow:inset 0 0 0 1px #ffffff20,inset 0 1px 1px #dce8f51a;
 }
-.allowance-hero .allowance-dial{background:#020e16b8;border-radius:50%;box-shadow:0 10px 24px #0004}
-.allowance-hero .allowance-dial span{color:white;font-size:clamp(13px,3.8vw,17px)}
-.allowance-hero > div:nth-child(2){margin-top:22px}
+.cash36-hero .cash36-art {
+  position:absolute; z-index:-1; inset:1px; border-radius:inherit; pointer-events:none;
+  background:linear-gradient(0deg,#080e19 0%,#080e19de 25%,#080e1912 65%),
+    linear-gradient(90deg,#080e19 4%,#080e19d6 38%,#080e1980 63%,#080e190a 92%),
+    var(--cash-art) right center / contain no-repeat;
+}
+.cash36-hero .allowance-readout {
+  display:flex; align-items:center; justify-content:space-between; gap:7px;
+}
+.allowance-readout > :first-child {flex:1; min-width:0}
+.cash36-hero .allowance-ring {
+  display:block; flex:none; width:clamp(72px,26%,98px); height:auto; aspect-ratio:1;
+  margin-block:-7px; pointer-events:none; font-family:-apple-system,BlinkMacSystemFont,Arial,sans-serif;
+  font-variant-numeric:tabular-nums;
+  background:radial-gradient(closest-side,#46ebcc2b,transparent);
+}
+.allowance-hero .allowance-ring {width:clamp(80px,29%,106px)}
+.cash36-hero:is(.nf-daily,.allowance-hero)::before {
+  content:""; position:absolute; inset:1px; border-radius:inherit; pointer-events:none; z-index:-1;
+  background:radial-gradient(ellipse 42% 84% at 86% 32%,#358f832e,transparent),
+    linear-gradient(118deg,#28334740,transparent 62%);
+}
+.nf-summary .nf-daily.cash36-hero .allowance-readout .horizon-caption {
+  font-size:calc(clamp(15px,4.2vw,18px) * var(--text-scale)); gap:3px; justify-content:flex-start;
+}
+.nf-summary .nf-daily.cash36-hero .allowance-readout .horizon-caption svg {width:15px}
+
+.cash36-hero .num-display {white-space:normal; overflow-wrap:anywhere; text-shadow:0 2px 14px #040814}
+.cash36-hero :is(.allowance-figure,.income-amount) {
+  display:block; font-size:clamp(29px,9vw,44px); line-height:1.14; margin-top:5px;
+}
+.cash36-hero .allowance-caption {text-wrap:balance; text-shadow:0 1px 6px #030713}
+.allowance-progress {display:grid; gap:7px; margin-top:16px; text-shadow:0 1px 6px #030713}
+.allowance-tally {margin-top:16px; border-top:1px solid var(--line); padding-top:12px}
+.allowance-progress + .allowance-tally {border-top:0; padding-top:0}
+.allowance-tally .num {display:block; margin-top:2px}
+.allowance-tally > div:last-child {text-align:right}
+.nf-summary .horizon-metric.nf-daily.cash36-hero {
+  padding:12px 4% 11px; margin-bottom:9px; border:0; background:#080e19;
+}
+.nf-summary .nf-daily.cash36-hero .ard-track {height:7px; background:var(--line)}
+.nf-summary .nf-daily.cash36-hero .horizon-caption {text-shadow:0 1px 6px #030713}
+.nf-summary .nf-daily.cash36-hero .horizon-caption svg {color:var(--ard-chart); flex:none}
+@media(min-width:1024px) {
+  .nf-summary .horizon-metric.nf-daily.cash36-hero {padding-block:16px; margin-bottom:0}
+}
 .allowance-tabs button{min-height:44px;height:auto;padding-block:6px;line-height:1.2}
 .allowance-tabs button > span{white-space:normal;overflow-wrap:anywhere}
-.allowance-focus{border-radius:20px;padding:15px 16px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--line);overflow-wrap:anywhere}
+.allowance-focus{border-radius:24px;padding:17px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--line);overflow-wrap:anywhere}
 .allowance-focus .flow-total .num{font-size:calc(18px * var(--text-scale))}
 .allowance-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center;font-size:calc(14px * var(--text-scale));font-variant-numeric:tabular-nums}
 .allowance-grid > span{font-size:12px;color:var(--ink-2);overflow:hidden;padding-bottom:3px}
@@ -33,8 +73,8 @@
 .allowance-grid button[data-day=future]{background:transparent;color:var(--ink-2)}
 .allowance-grid button[data-day=free]{color:var(--positive);background:var(--positive-soft)}
 .allowance-grid button[data-day=over]{color:var(--negative);background:color-mix(in srgb,var(--negative) 12%,transparent)}
-.allowance-grid button[aria-current=date]{box-shadow:inset 0 0 0 1.5px var(--flow-blue,#8cbbff)}
-.allowance-grid button[aria-pressed=true]{color:var(--bg);background:var(--ink);box-shadow:none}
+.allowance-grid button[aria-current=date]{box-shadow:inset 0 0 0 1.5px var(--positive)}
+.allowance-grid button[aria-pressed=true]{color:#07141a;background:#95eddb;box-shadow:inset 0 0 0 1px #147a6c45,inset 0 1px 0 #ffffff66}
 .allowance-grid button[data-planned=true]::after{content:"";position:absolute;bottom:4px;width:5px;height:5px;border-radius:50%;background:var(--flow-blue,#8cbbff)}
 .allowance-grid button[aria-pressed=true]::after{background:currentColor}
 .allowance-key{display:flex;flex-wrap:wrap;gap:6px 12px;color:var(--ink-2);font-size:calc(12px * var(--text-scale));margin:12px 0}

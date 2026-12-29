@@ -1,17 +1,48 @@
-.income-surface {
-  position:relative; isolation:isolate; overflow:hidden; padding:16px; border-radius:22px;
-  background:radial-gradient(ellipse 75% 135% at 110% -10%, color-mix(in srgb, var(--positive) 21%, transparent), transparent 80%),linear-gradient(150deg,color-mix(in srgb, var(--surface) 96%,white),var(--surface) 75%);
-  box-shadow:inset 0 1px 1px #ffffff18, inset 0 0 0 1px var(--line);
-  overflow-wrap:anywhere; container-type:inline-size;
+.income-surface.cash36-hero {
+  --champagne:#ffdfa8;
+  --positive-on:#04281e; --positive-soft:#60e9b620; --warning-soft:#efba6728;
+  container-type:inline-size;
 }
 .income-surface .num, .income-plan .num, .income-receipt .num {white-space:normal;overflow-wrap:anywhere}
-.income-target,.income-next {display:flex;align-items:center;justify-content:space-between;gap:12px}
-.income-target {margin-top:16px}
-.income-summary .income-amount {font-size:clamp(25px,10.5cqw,38px);letter-spacing:-.045em;line-height:1.16;font-weight:650;display:block;margin-top:3px}
-.income-dial {width:clamp(58px,24cqw,84px);aspect-ratio:1;flex-shrink:0;display:grid;place-items:center;position:relative;color:var(--positive)}
-.income-dial svg {position:absolute;inset:0}
-.income-dial span {font-size:clamp(11px,4.4cqw,16px);font-weight:650;font-variant-numeric:tabular-nums;color:var(--ink)}
-.income-next {padding-top:14px;margin-top:16px;border-top:1px solid var(--line-strong)}
+.income-target {margin-top:21px}
+.income-accent {color:var(--champagne);text-shadow:0 1px 6px #030713}
+.income-progress {display:flex;flex-wrap:wrap;align-items:baseline;gap:3px 6px;margin:12px 0 7px;text-shadow:0 1px 6px #030713}
+.income-progress .num {margin-inline-start:auto}
+.income-next {display:flex;align-items:center;justify-content:space-between;gap:12px;border-top:1px solid var(--line-strong);padding-top:12px;margin-top:16px}
+.income-next .income-date:not(.income-late) {color:var(--champagne);background:#ffdfa81a}
+.income-next > .num {color:var(--champagne)}
+.income-surface .income-primary {background:linear-gradient(115deg,#abf5e1,#7ee3d1);box-shadow:inset 0 1px 1px #ffffff75}
+.income-surface .tile {background:#d7eaff10;color:var(--ink);box-shadow:inset 0 0 0 1px #ecf5ff24}
+.income-summary > div:first-child {text-shadow:0 1px 6px #030713}
+.nf-summary .ard-dates > .ard-receipt {
+  --ink-2:#d5deeb; --positive:#ffdfa8; color:white; background:radial-gradient(ellipse at 92% -18%,#ab78453a,transparent 58%),linear-gradient(135deg,#192131,#080e19);
+  box-shadow:inset 0 0 0 1px #ffdfa82b,inset 0 1px 1px #ffdfa818;
+  display:flex; flex-direction:column; min-width:0; border-radius:18px;
+}
+.income-lead {padding:10px 11px 6px;min-height:74px;text-align:left;overflow-wrap:anywhere;flex:1;font-size:clamp(12px,calc(13px * var(--text-scale)),16px)}
+.income-lead>span:first-child {font-weight:550;letter-spacing:-.02em;line-height:1.15}
+.income-lead-value {display:block;color:var(--positive);margin:5px 0 3px;letter-spacing:-.035em;font-weight:630;line-height:1.2;font-size:clamp(18px,calc(22px * var(--text-scale)),27px)}
+.nf-summary .ard-dates > .ard-receipt .num {white-space:normal;overflow-wrap:anywhere}
+.income-month-nav {display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;color:inherit}
+.income-month-nav button {display:grid;place-items:center;min-height:44px;font-size:calc(15px * var(--text-scale));font-weight:600;line-height:1.2;overflow-wrap:anywhere;border-radius:14px}
+.income-month-nav button:disabled {opacity:1}
+.income-month-nav button small {font-size:12px;color:var(--ink-2)}
+.income-month-nav button:not(:nth-child(2)) {background:color-mix(in srgb,var(--ink) 7%,transparent)}
+.income-month-nav button:active,.income-lead:active {opacity:.68}
+.income-surface>.income-month-nav {margin:-11px -7px 12px;border-bottom:1px solid var(--line);padding-bottom:7px}
+.income-month-nav.is-mini {border-top:1px solid #ffffff14;grid-template-columns:40px minmax(0,1fr) 40px;color:#ffe1b6}
+.income-month-nav.is-mini button {min-height:40px;background:none;font-size:clamp(12px,calc(12px * var(--text-scale)),14px);padding:0}
+.income-numbers {display:flex;align-items:center;justify-content:space-between;gap:8px}
+.income-stack {flex:none;width:clamp(62px,25%,110px);height:auto;margin:-10px 0;filter:drop-shadow(0 6px 12px #58c3ae24)}
+.income-surface.cash36-hero {background:radial-gradient(ellipse at 95% 35%,#14333890,transparent 62%),linear-gradient(137deg,#121f30,#080f19 74%)}
+.income-extra {display:block;font-weight:550;color:var(--champagne);font-size:calc(14px * var(--text-scale));margin-top:4px}
+.income-meter {height:8px;display:flex;overflow:hidden;border-radius:6px;background:#ffffff20}
+.income-meter span,.income-meter i {display:block;background:linear-gradient(#fff5,transparent 48%,#0002),linear-gradient(90deg,#4abbab,#9effe1);border-radius:5px}
+.income-meter i {margin-left:auto;background:linear-gradient(#fff5,transparent 48%,#0002),linear-gradient(90deg,#e5af62,#fff0bd);border-left:2px solid #080f19}
+@media (prefers-reduced-motion:no-preference) {
+  [data-motion=on] .income-stack {animation:cash-appear .46s .03s cubic-bezier(.22,1,.36,1) backwards}
+  [data-motion=on] .income-meter :is(span,i) {transition:width .38s cubic-bezier(.22,1,.36,1)}
+}
 .income-date {display:grid;place-items:center;width:34px;height:36px;border-radius:12px;background:var(--positive-soft);color:var(--positive);flex-shrink:0}
 .income-date.income-late {color:var(--warning);background:var(--warning-soft)}
 .income-primary {display:flex;align-items:center;justify-content:center;gap:5px;border-radius:14px;min-height:44px;background:var(--positive);color:var(--positive-on);font-size:calc(15px * var(--text-scale));font-weight:650;flex:1;padding:6px 10px}
@@ -23,7 +54,7 @@
 .income-plan .income-portion:disabled {background:none}
 .income-plan .income-portion:active {opacity:.78}
 .income-receipt .section-label {color:var(--ink-2)}
-@container (max-width:295px){.income-next{gap:7px}.income-date{display:none}.income-summary .income-amount{font-size:24px}}
+@container (max-width:295px){.income-next{gap:7px}.income-next .income-date{display:none}.income-summary .income-amount{font-size:28px}}
 .income-summary .income-amount, .income-receipt .num-display {white-space:normal;overflow-wrap:anywhere}
 .income-plan .income-portion .num {max-width:42%}
 .nf-plan .nf-plan-title.nf-income-edit {
@@ -33,20 +64,6 @@
 .nf-income-edit .nf-plan-amount {font-size:clamp(30px,10vw,44px);margin-top:16px}
 .nf-income-edit .nf-plan-amount .num {white-space:normal;overflow-wrap:anywhere}
 
-/* Income hero keeps a dark foreground plate in either interface theme. */
-.income-surface {
-  --ink:#f6fffb;--ink-2:#c1d9d4;--ink-3:#a1bfb8;--positive:#73edbf;--positive-on:#04281e;
-  --positive-soft:#60e9b620;--warning:#ffd799;--warning-soft:#efba6728;--line-strong:#dafff438;
-  color:var(--ink);
-  background:linear-gradient(95deg,#071714 3%,#071714e8 36%,#04161247 99%),
-    linear-gradient(0deg,#031311f7,transparent 73%),var(--scene-income,none) center right / cover no-repeat,#0e2d27;
-  border-radius:24px;
-  box-shadow:inset 0 0 0 1px #cfede32e,inset 0 1px 2px #b4ebd720;
-}
-.income-surface .tile {background:#d7ffec12;color:var(--ink);box-shadow:inset 0 0 0 1px #ecfff524}
-.income-surface .income-dial {background:#071813c4;border-radius:50%;box-shadow:0 6px 20px #0005}
-.income-summary > div:first-child > span:last-child {color:#ebf9f4;text-shadow:0 1px 6px #000}
-.income-next {padding:10px 0 0;margin-top:14px}
 .income-toolbar {display:flex;margin:12px 16px 0}
 .income-examples,.income-shortcuts {display:flex;gap:8px;padding:4px 16px 8px;align-items:stretch}
 .income-examples button {display:grid;gap:4px;flex:0 0 auto;min-width:132px;max-width:min(220px,70vw);overflow-wrap:anywhere;padding:12px 14px;text-align:left;background:linear-gradient(120deg,var(--positive-soft),var(--surface));box-shadow:inset 0 0 0 1px var(--line);border-radius:16px}

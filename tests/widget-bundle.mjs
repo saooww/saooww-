@@ -20,6 +20,10 @@ try {
     window.updates = [];
     window.webkit = { messageHandlers: {
       ardessaWidgets: { postMessage:async msg=>{window.updates.push(msg); return "ok";} },
+      ardessaReceipt: { postMessage:async msg=>{
+        if (msg.op !== "read" || !msg.base64.startsWith("/9j/")) throw Error("Expected JPEG");
+        return "Пятёрочка\n10.11.2026 18:02\nИтого: 123,20 ₽";
+      } },
       ardessaVoice: { postMessage:async msg=>msg.op==="listen"?"потратил 850 на такси":"ok" },
       ardessaExport: { postMessage:async msg=>{window.exported = msg; return "saved";} }
     }};
@@ -48,6 +52,19 @@ try {
   await expect.poll(async()=>JSON.parse((await last()).payload)[0].today?.remaining).toBe(224000);
   const swift = execFileSync(bin, ["--bridge"], {input:(await last()).payload, env:{...process.env,TZ:"Europe/Moscow"}});
   console.log(swift.toString());
+  await page.evaluate(()=>window.dispatchEvent(new Event("ardessa-receipt")));
+  const receipt = page.locator(".receipt36-hero");
+  await expect(receipt).toBeVisible();
+  await page.locator('input[accept="image/*"]').last().setInputFiles(resolve("public/icons/icon-192.png"));
+  await page.waitForFunction(()=>Array.from(document.querySelectorAll("input")).some(el=>el.value.includes("Пятёрочка")));
+  await page.evaluate(()=>window.dispatchEvent(new Event("ardessa-weekly")));
+  await expect(receipt).toHaveCount(0);
+  await expect(page.getByRole("dialog")).toHaveCount(1);
+  await button("Отмена").click();
+  await expect(page.locator(".wk36-hero")).toBeVisible();
+  await page.locator('.app-canvas > [aria-hidden=false]').getByRole("button",{name:"Назад"}).last().click();
+  expect(JSON.parse((await last()).payload)[0].today.remaining).toBe(224000);
+  console.log("Receipt bridge and queued shortcuts passed without an automatic debit");
   await button("Создать").click();
   await page.getByRole("tab",{name:"Голосом"}).click();
   await page.getByRole("button",{name:/Сказать по-русски/}).click();

@@ -186,6 +186,17 @@ export interface Plan {
   repeat?: "month";
   /** Plans of one repeating income share this id */
   seriesId?: ID;
+  /** Original fields changed only for this occurrence. Absent = inherit the
+   * plan field. Null means the template did not have that optional field. */
+  seriesTemplate?: {
+    amount?: Minor;
+    date?: DayKey;
+    parts?: PlanPart[] | null;
+    title?: string;
+    walletId?: ID | null;
+    categoryId?: ID | null;
+    note?: string | null;
+  };
   walletId?: ID;
   categoryId?: ID;
   note?: string;

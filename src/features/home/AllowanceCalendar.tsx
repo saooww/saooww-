@@ -4,6 +4,7 @@ import { formatDate, monthTitle, WEEKDAYS_SHORT, weekdayIndex } from "../../lib/
 import { formatMoney } from "../../lib/money";
 import type { SafeToSpend } from "../../lib/safeToSpend";
 import { useAppData, useLedger, useToday } from "../../store/hooks";
+import { ProgressBar } from "../../ui/primitives";
 import { Money } from "../../ui/Money";
 import { TxRow, usePresentCtx } from "../transactions/TxRow";
 import { allowanceDays } from "./allowanceDays";
@@ -49,9 +50,10 @@ export function AllowanceCalendar({ limit, open }: { limit: SafeToSpend; open: (
           <span>{tr("Обычные траты")}</span>
           <Money value={selected.spent} currency={currency} />
         </div>}
-        {past && limit.allowance > 0 && <div className="mb-1.5 h-1.5 overflow-hidden rounded-full bg-line-strong">
-          <div className="h-full rounded-full" style={{width:Math.min(100, 100*selected.spent/limit.allowance)+"%",background:selected.spent > limit.allowance ? "var(--negative)" : "var(--flow-blue,#8cbbff)"}}/>
-        </div>}
+        {past && limit.allowance > 0 && (
+          <ProgressBar className="allowance-spent mb-1.5" value={selected.spent / limit.allowance}
+            color={selected.spent > limit.allowance ? "var(--negative)" : "var(--positive)"} />
+        )}
         {transactions.map(e => <TxRow key={e.tx.id} ctx={ctx} tx={e.tx} onOpen={tx=>open(tx.id)}/>)}
         {!!selected.scheduled.length && <h4 className="mt-3 text-footnote text-ink-2">{tr("По плану")}</h4>}
         {selected.scheduled.map((row,i)=><div className="flow-pair" key={i}>

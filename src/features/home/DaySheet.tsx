@@ -1,3 +1,4 @@
+import { FinanceLink } from "../../ui/FinanceLink";
 import { locale } from "../../i18n/i18n";
 import { useMemo, useState } from "react";
 import { CalendarCheck, CircleCheckBig, ReceiptText } from "../../ui/glyphs";
@@ -83,6 +84,7 @@ export function DaySheet({accountsOpen=false}:{accountsOpen?:boolean}) {
       )}
 
       {section==="today" && <>
+      <div className="mx-4 mt-4"><FinanceLink to="payday" onClick={() => go(() => nav.push("payday"))} /></div>
       <div className="mx-4 mt-4"><Button block onClick={() => go(() => nav.sheet("composer", { kind: "expense", walletId: selected?.id }))}>{tr("Добавить расход")}</Button></div>
       {todays.length > 0 && (
         <div className="mt-4">

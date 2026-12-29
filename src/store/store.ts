@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { applyAllocation, type AllocationDraft } from "../lib/allocation36";
 import { showcase } from "./showcase";
 import { persist } from "zustand/middleware";
 import { useCallback, useContext, useRef, useSyncExternalStore } from "react";
@@ -9,7 +10,7 @@ import { computeBalances, crossAmount, debtInfo, goalEnvelopes, neededGoalDeposi
 import { uid } from "../lib/id";
 import { portableSettings, validateBackupData, validateV1 } from "../lib/backupArchive";
 import type { Minor } from "../lib/money";
-import { nextMonthPlan, planReceived } from "../lib/plans";
+import { monthlySource, nextMonthPlan, planReceived } from "../lib/plans";
 import { nextAfter } from "../lib/recurrence";
 import { nextOccurrence } from "../lib/tasks";
 import { CHART_COLORS } from "./catalog";
@@ -43,6 +44,7 @@ export type TxInput = Omit<Transaction, "id" | "createdAt" | "tags"> & { tags?: 
 
 export interface DataActions {
   // ledger
+  allocateIncome(draft: AllocationDraft): boolean;
   addTransaction(input: TxInput): ID;
   updateTransaction(id: ID, patch: Partial<Transaction>): void;
   deleteTransaction(id: ID): void;
@@ -160,6 +162,13 @@ const useDataStore = create<DataState>()(
       ...initialData(),
 
       /* ---------------- ledger ---------------- */
+
+      allocateIncome(draft) {
+        const transactions = applyAllocation(get(), draft, nowISO());
+        if (!transactions) return false;
+        set({ transactions });
+        return true;
+      },
 
       addTransaction(input) {
         const now = nowISO();
@@ -563,11 +572,14 @@ const useDataStore = create<DataState>()(
         // a skipped month still counts as «there»: skipping must not bring it back
         const all = (key: ID) => s.plans.filter((p) => (p.seriesId ?? p.id) === key);
         for (const [key, list] of series) {
-          const members = all(key).sort((a, b) => (a.date < b.date ? -1 : 1));
+          // Use the original occurrence date even when a single payday was
+          // moved across a month boundary. Never backfill gaps in the series.
+          const members = all(key).map(monthlySource).sort((a, b) => (a.date < b.date ? -1 : 1));
           // dates follow the first month of the series (a payment on the 31st stays on the last day, not the 28th after February);
-          // sums and names follow the latest month, since that is the one the owner last corrected
+          // amounts follow the latest template, excluding one-month edits.
           const base = members[0] ?? list[0];
           let latest = members[members.length - 1] ?? list[0];
+          if (latest.walletId && !s.wallets.some(w=>w.id === latest.walletId)) continue;
           let guard = 0;
           while (startOfMonth(latest.date) < ahead && guard++ < 24) {
             const k = monthsApart(base.date, latest.date) + 1;
@@ -600,7 +612,11 @@ const useDataStore = create<DataState>()(
         // with later dates, and stop earlier members from generating it again.
         const key = plan.seriesId ?? plan.id;
         const sameSeries = (p: Plan) => series && (p.seriesId ?? p.id) === key;
-        const removed = new Set(get().plans.filter(p => p.id === id || (sameSeries(p) && p.date >= plan.date)).map(p => p.id));
+        // A single occurrence may have been postponed beyond a later payday,
+        // or brought forward. Delete by series position, just as rollPlans does.
+        const firstRemoved = monthlySource(plan).date;
+        const removed = new Set(get().plans.filter(p => p.id === id ||
+          (sameSeries(p) && monthlySource(p).date >= firstRemoved)).map(p => p.id));
         set((s) => ({
           plans: s.plans.filter(p => !removed.has(p.id)).map(p => sameSeries(p) ? { ...p, repeat: undefined } : p),
           transactions: s.transactions.map(t => t.planId && removed.has(t.planId) ? { ...t, planId: undefined, planPartId: undefined } : t),

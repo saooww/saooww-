@@ -7,8 +7,8 @@
   width:calc(100% - 32px);
   border-radius:19px;
   color:white;
-  background:linear-gradient(100deg,#07101bef,#0d1320ae 52%,#07122136),
-    var(--scene-journal) center 55%/cover,#0a1220;
+  background:radial-gradient(ellipse at 2% 1%,#3d4b6499,transparent 58%),linear-gradient(134deg,#132033,#080e19);
+  gap:9px;
   box-shadow:inset 0 0 0 1px #ffffff18;
 }
 .nf-create .create-actions {
@@ -83,3 +83,54 @@
 .nf-create .voice-field:focus-within {box-shadow:inset 0 0 0 1px var(--accent)}
 .nf-create .voice-preview {display:grid;gap:5px;border-radius:16px;padding:12px 14px}
 .nf-create .voice-editor .optics-button-material {white-space:normal;min-height:54px;height:auto;padding-block:12px}
+
+/* Keep the chosen source and the actual available cash together. */
+.create-wallet-mark {color:#ffd69c;background:#ffc57716;border:1px solid #ffc57735;flex:none;width:36px;height:36px;display:grid;place-items:center;border-radius:12px}
+.create-balance {max-width:45%;text-align:right;font-size:calc(16px * var(--text-scale));font-weight:600;min-width:0}
+.create-balance .num {white-space:normal;overflow-wrap:anywhere;font-variant-numeric:tabular-nums;color:#ffe0ac}
+.nf-create .create-wallet svg {flex:none}
+.nf-create .create-section {margin-inline:16px}
+.nf-create .create-section+.create-section {margin-top:16px}
+.nf-create .create-section h3 {font-weight:600;font-size:calc(15px * var(--text-scale));margin:0 0 8px 3px}
+.nf-create .create-section .create-actions {
+  gap:0 6px;
+  padding:0 8px;
+  background:linear-gradient(147deg,color-mix(in srgb,var(--ink) 4%,var(--surface)),var(--surface));
+  border-radius:20px;
+  box-shadow:inset 0 0 0 1px var(--line);
+}
+.nf-create .create-section .create-action {border-radius:0;background:transparent;box-shadow:none;padding:7px;min-height:54px}
+.nf-create .create-section .create-action:nth-child(n+3) {box-shadow:inset 0 1px 0 var(--line)}
+.nf-create .create-section .create-action:nth-child(n+5) span {color:var(--saving)}
+.nf-create .create-section:last-child .create-action span {color:var(--transfer)}
+.nf-create .create-section .create-action:nth-child(odd):last-child {grid-column:span 2}
+.nf-create .create-section .create-action span {border-radius:11px;width:32px;height:32px;flex:none;box-shadow:inset 0 1px 1px color-mix(in srgb,currentColor 16%,transparent)}
+.nf-create .create-section .create-action:active {background:var(--surface-press);border-radius:14px}
+.nf-create .entry36-line .panel,.nf-create .voice-field,.nf-create .voice-preview {
+  background:var(--surface);
+  box-shadow:inset 0 0 0 1px var(--line-strong);
+}
+.nf-create .entry36-line .panel:focus-within,.nf-create .voice-field:focus-within {
+  box-shadow:inset 0 0 0 1.5px var(--accent-ink);
+}
+.nf-create .entry36-recent button.create-repeat {background:var(--surface);border:1px solid var(--line);border-radius:17px;margin-top:6px;padding:8px 12px}
+body .nf-create .horizon-choices .optics-panel {
+  background:radial-gradient(ellipse at top,color-mix(in srgb,var(--k) 12%,transparent),transparent 80%),var(--surface);
+  box-shadow:inset 0 1px 1px color-mix(in srgb,var(--k) 37%,transparent),inset 0 0 0 1px var(--line);
+}
+body .nf-create .horizon-choices .optics-badge {
+  background:color-mix(in srgb,var(--k) 11%,transparent);
+  box-shadow:inset 0 1px 0 color-mix(in srgb,var(--k) 36%,transparent);
+  border-radius:50%;
+}
+@media (max-width:380px) {
+  .nf-create .create-section .create-action {gap:6px;padding-inline:4px}
+  .nf-create .create-section .create-action span {width:27px;height:29px}
+  .nf-create .create-wallet {padding-inline:11px;gap:6px}
+  [data-text=xl] .nf-create .create-section .create-actions {grid-template-columns:1fr}
+  [data-text=xl] .nf-create .create-section .create-action:last-child {grid-column:1}
+  [data-text=xl] .nf-create .create-wallet-mark {display:none}
+}
+@media (prefers-reduced-motion:no-preference) {
+  [data-motion=on] .nf-create :is(.create-section,.entry36-recent,.entry36-line,.voice-editor) {animation:cash-appear .31s cubic-bezier(.22,1,.36,1) backwards}
+}

@@ -1,0 +1,78 @@
+.cash-rail {
+  display:flex;
+  height:8px;
+  position:relative;
+  border-radius:12px;
+  overflow:hidden;
+  background:#ffffff19;
+  isolation:isolate;
+}
+.cash-rail > span {
+  display:block;
+  height:100%;
+  border-radius:6px;
+  background:linear-gradient(to bottom,#ffffff52,transparent 58%,#0002),var(--cash-color);
+  box-shadow:inset 0 0 0 1px #ffffff18;
+  clip-path:inset(0 1px round 6px);
+}
+:is(.wk36-hero,.pd36-hero,.a36-cover) .cash-rail {margin-top:22px}
+:is(.wk36-hero,.pd36-hero) .cash-rail + div {margin-top:0;border-top:0;padding-top:10px}
+:is(.wk36-split>div,.pd36-tally>span)::before {
+  content:"";
+  display:inline-block;
+  vertical-align:.05em;
+  width:7px;
+  height:7px;
+  margin-right:6px;
+  border-radius:50%;
+  background:var(--cash-color);
+}
+.wk36-split>div:first-child {--cash-color:#67e1bd}
+.wk36-split>div:last-child {--cash-color:#ff8984}
+.pd36-tally>span:first-child {--cash-color:#f1bc72}
+.pd36-tally>span:last-child {--cash-color:#67e1bd}
+:is(.wk36-hero,.pd36-hero,.a36-cover) {
+  position:relative;
+  overflow:hidden;
+  isolation:isolate;
+  border-radius:24px;
+  box-shadow:0 12px 25px -20px #000b,inset 0 0 0 1px #ffffff1f;
+}
+:is(.wk36-hero,.pd36-hero,.a36-cover)::after {
+  content:"";position:absolute;inset:0;
+  pointer-events:none;z-index:-1;
+  background:linear-gradient(164deg,#ffffff0c,transparent 29%);
+  border-radius:inherit;
+  box-shadow:inset 0 1px #ffffff20;
+}
+:is(.pd36-tally,.wk36-split) .num {font-variant-numeric:tabular-nums}
+.cash-figure {display:inline-block;max-width:100%;font-variant-numeric:tabular-nums}
+@keyframes cash-appear {
+  from {opacity:.55;transform:translateY(.16em)}
+  to {opacity:1;transform:translateY(0)}
+}
+@keyframes cash-polish {
+  from {transform:translateX(-96%)}
+  to {transform:translateX(112%)}
+}
+@keyframes cash-raise {from {transform:scaleY(.04)} to {transform:scaleY(1)}}
+@keyframes cash-reveal {from {clip-path:inset(0 100% 0 0 round 5px)} to {clip-path:inset(0 round 5px)}}
+@media (prefers-reduced-motion:no-preference) {
+  [data-motion=on] .cash-figure {animation:cash-appear .38s cubic-bezier(.22,1,.36,1) both}
+  [data-motion=on] .cash-rail {animation:cash-reveal .68s .08s cubic-bezier(.22,1,.36,1) backwards}
+  [data-motion=on] .cash-rail span {transition:width .38s cubic-bezier(.22,1,.36,1)}
+  [data-motion=on] .cash-rail::after {
+    content:"";position:absolute;inset:0;
+    background:linear-gradient(104deg,transparent 36%,#ffffff72 50%,transparent 64%);
+    animation:cash-polish .82s .44s ease both;
+  }
+  [data-motion=on] :is(.wk36-chart i,.pd36-week svg path:nth-child(2)) {
+    transform-origin:bottom;
+    transform-box:fill-box;
+    animation:cash-raise .6s cubic-bezier(.22,1,.36,1) backwards;
+    transition:height .45s cubic-bezier(.22,1,.36,1), background-color .32s;
+  }
+  [data-motion=on] :is(.pd36-week,.wk36-chart) button:nth-child(2n) :is(i,path:nth-child(2)) {animation-delay:.045s}
+  [data-motion=on] :is(.pd36-week,.wk36-chart) button:nth-child(3n) :is(i,path:nth-child(2)) {animation-delay:.09s}
+  [data-motion=on] .pd36-compare rect+rect {transition:width .4s ease}
+}

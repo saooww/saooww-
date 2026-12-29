@@ -1,5 +1,7 @@
 import { useMemo } from "react";
 import { motion } from "framer-motion";
+import { useOpticalMotion } from "../../ui/useOpticalMotion";
+import { spring } from "../../ui/motion";
 import { cn } from "../../lib/cn";
 import { MONTHS_SHORT_NOM, startOfMonth } from "../../lib/dates";
 import { formatCompact } from "../../lib/money";
@@ -13,6 +15,7 @@ import { tr } from "../../i18n/i18n";
  * month first in the accent colour. Each opens the full-screen «Итоги».
  */
 export function StoryRow() {
+  const animated = useOpticalMotion();
   const { entries } = useLedger();
   const today = useToday();
   const months = useMemo(() => {
@@ -41,10 +44,10 @@ export function StoryRow() {
               haptic();
               nav.story(m);
             }}
-            whileTap={{ scale: 0.92 }}
-            initial={{ opacity: 0, scale: 0.85 }}
+            whileTap={animated ? { scale: 0.96 } : undefined}
+            initial={animated ? { opacity: 0, scale: 0.9 } : false}
             animate={{ opacity: 1, scale: 1 }}
-            transition={{ delay: i * 0.04, type: "spring", stiffness: 420, damping: 26 }}
+            transition={animated ? { ...spring.snappy, delay: i * .018 } : { duration: 0 }}
             className="flex w-[64px] shrink-0 flex-col items-center gap-1.5"
           >
             <span className={cn("grid h-[62px] w-[62px] place-items-center rounded-full p-[2.5px]", fresh ? "bg-accent" : "bg-[var(--line-strong)]")}>

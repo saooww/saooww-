@@ -50,6 +50,25 @@ export function computeBalances(wallets: Wallet[], txs: Transaction[]): Record<I
   return b;
 }
 
+/** Booked payments stay reserved. Reverse future credits so a dated income
+ * or inbound transfer cannot fund today's spending. Within a pool of accounts
+ * undo both legs of a future internal transfer to avoid reducing the pool. */
+export function availableBalances(data: AppData, balances: Record<ID, Minor>, today: DayKey, pool?: Set<ID>) {
+  let available: Record<ID, Minor> | undefined;
+  for (const tx of data.transactions) {
+    if (dayOf(tx.date) <= today) continue;
+    const internal = tx.kind === "transfer" && tx.walletId && tx.toWalletId &&
+      pool?.has(tx.walletId) && pool.has(tx.toWalletId);
+    for (const [id, delta] of walletEffects(tx)) {
+      if ((delta > 0 || internal) && Object.prototype.hasOwnProperty.call(balances, id)) {
+        available ??= { ...balances };
+        available[id] -= delta;
+      }
+    }
+  }
+  return available ?? balances;
+}
+
 /** True for records that count as real income or spending. */
 export function isFlow(tx: Transaction): tx is Transaction & { kind: "income" | "expense" } {
   return tx.kind === "income" || tx.kind === "expense";

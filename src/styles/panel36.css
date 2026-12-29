@@ -1,0 +1,68 @@
+/* A static, opaque ground. All light is painted into the background itself,
+   so the scrollable content never needs a blur or an extra compositing layer. */
+body[data-theme] {
+  --panel36-base:var(--bg);
+  --panel36-warm:color-mix(in srgb,var(--accent-ink) 32%,#ffdbab);
+  --panel36-cool:color-mix(in srgb,var(--surface-3) 50%,#b4cfe4);
+  --panel36-light:#fff;
+  --panel36-wash:8%;
+  --panel36-return:6%;
+  --panel36-satin:2.4%;
+}
+body[data-palette=ardessa] {
+  --panel36-warm:#ffcd94;
+}
+body[data-palette=ardessa][data-theme=dark] {
+  --panel36-base:color-mix(in srgb,var(--bg) 58%,#171719);
+}
+body[data-theme=light] {
+  --panel36-cool:#849bad;
+  --panel36-light:#fff;
+  --panel36-wash:12%;
+  --panel36-return:6%;
+  --panel36-satin:32%;
+}
+body[data-palette=mono] {
+  --panel36-warm:#e8e8e8;
+  --panel36-cool:#c4c4c4;
+}
+body[data-look=glass] {
+  --panel36-wash:11%;
+  --panel36-return:10%;
+}
+body[data-look=compact] {
+  --panel36-wash:5%;
+  --panel36-return:4%;
+}
+
+/* Root tabs on a phone use .nf-root. On Home only pushed layers receive a
+   backdrop; the first layer, shared skyline and app shell stay transparent
+   to one another. Keep these rules off onboarding, the lock screen and cards. */
+body[data-theme] [data-root-tab]:not([data-root-tab=home]) :is(.nf-root,.app-canvas),
+body[data-theme] [data-root-tab=home] > div > div:not(:first-child) .app-canvas {
+  background:
+    radial-gradient(ellipse 83% 49% at 101% -6%,color-mix(in srgb,var(--panel36-warm) var(--panel36-wash),transparent),transparent 82%),
+    radial-gradient(ellipse 72% 61% at -16% 65%,color-mix(in srgb,var(--panel36-cool) var(--panel36-return),transparent),transparent 83%),
+    linear-gradient(126deg,transparent 11%,color-mix(in srgb,var(--panel36-light) var(--panel36-satin),transparent) 31%,transparent 55%),
+    var(--panel36-base);
+}
+
+/* Retain the palette's sheet base and its local semantic hue. Fade down to
+   the same solid colour as sticky controls, without styling the controls. */
+body[data-theme] .sheet-surface.optics-sheet {
+  -webkit-backdrop-filter:none;
+  backdrop-filter:none;
+  background:
+    radial-gradient(ellipse 75% 180px at 94% -24px,color-mix(in srgb,var(--panel36-warm) var(--panel36-wash),transparent),transparent 95%),
+    radial-gradient(ellipse 92% 260px at -16% 4%,color-mix(in srgb,var(--optic,var(--panel36-cool)) var(--panel36-return),transparent),transparent 96%),
+    linear-gradient(168deg,color-mix(in srgb,var(--panel36-light) var(--panel36-satin),transparent),transparent 48%),
+    var(--sheet-bg);
+}
+
+@media (prefers-reduced-transparency:reduce), (prefers-contrast:more), (forced-colors:active) {
+  body[data-theme] [data-root-tab]:not([data-root-tab=home]) :is(.nf-root,.app-canvas),
+  body[data-theme] [data-root-tab=home] > div > div:not(:first-child) .app-canvas {
+    background:var(--bg);
+  }
+  body[data-theme] .sheet-surface.optics-sheet {background:var(--sheet-bg)}
+}

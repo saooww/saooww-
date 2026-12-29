@@ -53,8 +53,8 @@ export function ComparePeriods({ stats,prev,range,previous,visibleEnd,mode,setMo
             <span>{formatDate(start)}{end !== start && " – " + formatDate(end)}</span>
             <strong><Money currency={base} value={sample[kind]} /> ›</strong>
           </div>
-          <div aria-hidden className="my-1.5 h-2 overflow-hidden rounded-full bg-surface-press"><div className="h-full rounded-full"
-            style={{width:(100*sample[kind]/max)+"%",background:prior?"var(--ink-3)":"var(--ard-chart)"}}/></div>
+          <div aria-hidden className="my-1.5 h-2 overflow-hidden rounded-full bg-surface-press"><div className="a36-compare-cash h-full rounded-full"
+            style={{width:(100*sample[kind]/max)+"%",backgroundColor:prior?"var(--ink-3)":income?"var(--positive)":"var(--a36-gold)"}}/></div>
           <span className="text-caption text-ink-2">{pluralN(sample.elapsedDays,["день","дня","дней"])} · {tr("в среднем")} <Money value={Math.round(sample[kind]/sample.elapsedDays)} currency={base}/> {tr("в день")}</span>
         </button>;
       })}

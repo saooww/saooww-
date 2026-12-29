@@ -14,6 +14,7 @@ import { TodayView } from "./TodayView";
 import { WeekView } from "./WeekView";
 import { useToday } from "../../store/hooks";
 import { tr } from "../../i18n/i18n";
+import "./planner36.css";
 
 const VIEWS: Array<{ value: PlannerView; label: string }> = [
   { value: "today", label: tr("Сегодня") },
@@ -48,7 +49,7 @@ export function PlannerScreen() {
   };
 
   return (
-    <div className="absolute inset-0">
+    <div className="planner36 absolute inset-0" data-page={view} data-animate={animated}>
       <IntroOnFirstVisit />
       <Screen title={tr("Дела")} large wide scrollRef={scroll} pinned={<>
           <div aria-hidden className="personal-office" />
@@ -60,7 +61,7 @@ export function PlannerScreen() {
             <IconButton icon={Plus} label={view === "notes" ? tr("Новая заметка") : tr("Новое дело")} onClick={add} />
           </>
         }>
-        {!mobile && <div className="px-4 pb-5">
+        {!mobile && <div className="planner36-tabs px-4 pb-5">
           <Segmented value={view} onChange={setView} options={VIEWS} />
         </div>}
 

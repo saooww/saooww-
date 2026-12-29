@@ -1,0 +1,146 @@
++14 days
++3 days
++7 days
+Planned advance
+Missing rates for {0} may inflate the limit.
+Your next payment is due on {0}. Check the amount of {1}.
+Up by
+Shortcuts and the Action button
+Open ARDESSA in Shortcuts to add an expense, scan a receipt or open the weekly review. You’ll need ARDESSA for iPhone.
+On time
+In this browser, check the fields against the photo or paste the receipt text.
+Receipt currency
+Enter an amount with up to two decimal places.
+You’re adding more than your goal needs.
+Show amounts on Home to see the calculation and pay schedule.
+Show amounts on Home to see the comparison and tips.
+All days
+All payments due by payday
+Paste receipt text
+Paste the receipt text or fill in the fields using the photo.
+Select
+Choose a payday within the next 365 days.
+Choose another income entry
+Choose another week or add a transaction.
+Choose a separate account for your reserve.
+Choose a reserve account
+Choose a goal
+Choose a week
+The deep
+Even without further spending, you’ll need to deposit at least {0}.
+Purchase date
+You’ll be short on {0}
+Payday
+Add exchange rates for {0} to compare.
+Until {0}
+No payments are due by payday.
+Choose a payday
+Before you’re paid
+{0} to go
+Add payment
+Add account
+Add an account in {0}
+Add a goal in {0}
+Income allocated
+What if your pay is late?
+You spent {0} more over the same days. Check your purchases.
+No entries for the same days a week earlier.
+You spent {0} in this period. See the breakdown.
+No spending in active categories this week.
+Fill in from text
+Salary in instalments
+Income received in active accounts will appear here. Expected income is excluded.
+Change date
+Amount to confirm
+How your income is allocated
+Camera
+When’s your next payday?
+Daily limit and pay delays
+Shop
+Shop, date, total
+Down by
+Lowest balance · {0}
+Available to spend
+Available to allocate
+Mustang
+No payments are scheduled from this account in the next 30 days.
+Living costs
+For payments
+The account has no available balance.
+Goal
+This account has no available balance.
+This account already has an expense for the same amount on the same day.
+Savings and investments are excluded from this budget.
+Set exchange rates
+Couldn’t find the total. Enter the amount manually.
+Couldn’t open the photo. Choose a JPEG or PNG up to 24 MB.
+Couldn’t read the receipt. Fill in the fields using the photo.
+No income or expenses
+Exchange rate needed
+Spending account needed
+Weekly review
+End-of-day balance
+The income left after allocation stays in this account.
+The balance assumes you spend the full daily limit and excludes your salary. We set aside money in advance for payments due on payday.
+Recalculate
+Payments from this account · Next 30 days · {0}
+Payments, goals and reserve
+Tips will appear once you have spending by category, upcoming payments or goals.
+Confirm
+Show tips
+After receiving {0}
+The income or balance has changed. Recalculate the amounts.
+This looks like a refund. Record it as income.
+Review payments
+Review expense
+Allocation
+Couldn’t save the allocation. Check the accounts and recalculate the amounts.
+Allocate income
+Allocate after saving
+Expense from receipt
+Limit calculation
+Reserve
+Choose different accounts for your reserve and your goal.
+Reserve from income
+Peregrine falcon
+Check the amount, date and category against the receipt.
+Your overall monthly budget lowers today’s limit.
+Scan receipt
+Hide tips
+Switch accounts or enter the amount charged in the account’s currency.
+Record income first
+We first account for planned and recurring expenses for the next 30 days. If you have a savings account or a goal, we suggest putting 10% of what’s left towards each. You can adjust the amounts.
+Photograph the whole receipt, including the total and date.
+Choose the goal again.
+ARDESSA will move {0} out of this account, leaving {1} of your income for payments and living costs.
+The date has passed. Confirm you’ve been paid or change the date.
+Bars show balances. Dots mark payments.
+The amount exceeds the available balance.
+Amounts are hidden. Show them to allocate income.
+Reserve account
+The account balance is lower than the income received. Only the available balance is included.
+Same days a week earlier
+No text found. Take a closer photo of the receipt or fill in the fields.
+Receipt text
+Enlarge
+Enter the amount and date. If you get an advance, split your salary into instalments.
+Check the purchase date.
+We count income and expenses across all accounts at current exchange rates. We exclude transfers, debts, goals and balance adjustments.
+Include the advance from the day it’s paid
+We only include everyday spending accounts. We recalculate the lowest balance after each transaction and at the start of each day.
+Receipt photo or text
+The photo stays on your device. We’ll save the expense once you confirm.
+Receipt
+The receipt stays on your device. The first scan needs an internet connection to download about 9 MB.
+Reading receipt…
+How your spending changed
+To run a shortcut with the button, go to Settings → Action Button → Shortcut. Choose an ARDESSA shortcut. Expenses are saved once you confirm.
+Show amounts to read the receipt.
+You’re closest to this goal. You have {0} left to save.
+This is a different purchase
+This entry only affects ARDESSA. No money moves at your bank. Payments stay unpaid.
+This income can’t be allocated.
+This is a simulation. Your planned payday won’t change.
+This is the original allocation for that date. You can’t allocate this income again.
+This daily amount is based on your account balances. Your overall budget may limit spending further.
+The data has changed since this action. You can no longer undo it.

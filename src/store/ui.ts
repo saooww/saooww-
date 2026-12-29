@@ -26,6 +26,7 @@ export type RouteName =
   | "project"
   | "notes"
   | "note"
+  | "payday" | "allocation" | "weekly"
   | "reports"
   | "practice"
   | "settings"
@@ -90,6 +91,8 @@ interface UIState {
   txFilter: TxFilter;
   /** Wallet card currently being shown by the carousel */
   homeCardIndex: number;
+  /** A temporary view choice shared by the income tile and detail sheet. */
+  incomeMonth: DayKey | null;
   /** Wallet whose card is flying into a detail screen — its source stays hidden */
   heroWalletId: ID | null;
   /** Saved data has been read and the first-launch decision made */
@@ -134,6 +137,7 @@ export const useUI = create<UIState>()((set, get) => ({
   today: todayKey(),
   txFilter: DEFAULT_FILTER,
   homeCardIndex: 0,
+  incomeMonth: null,
   heroWalletId: null,
   booted: false,
   onboarding: false,
@@ -224,6 +228,18 @@ export const useUI = create<UIState>()((set, get) => ({
 
 export const nav = {
   push: (name: RouteName, params?: Record<string, unknown>, tab?: Tab) => useUI.getState().push(name, params, tab),
+  allocation: (incomeId: string) => {
+    const { tab, stacks } = useUI.getState();
+    const stack = stacks[tab];
+    // Replace an existing picker when recording the very first income from it.
+    if (stack[stack.length - 1].name === "allocation") {
+      useUI.setState({ sheets: [], stacks: { ...stacks, [tab]: [...stack.slice(0,-1),
+        { key: key(), name: "allocation", params: { incomeId } }] } });
+    } else {
+      useUI.setState({ sheets: [] });
+      useUI.getState().push("allocation", { incomeId });
+    }
+  },
   pop: () => useUI.getState().pop(),
   tab: (tab: Tab) => useUI.getState().setTab(tab),
   sheet: (type: string, props?: Record<string, unknown>) => useUI.getState().openSheet(type, props),

@@ -10,6 +10,7 @@ import { MONEY_TABS, nav, useUI, type Tab } from "../store/ui";
 import { INTRO_SHIFT, introActive } from "../ui/intro";
 import { spring } from "../ui/motion";
 import { tr } from "../i18n/i18n";
+import "./dock36.css";
 
 type Item = { id: "home" | "money" | "planner" | "more"; label: string; optical: "home" | "wallet" | "tasks" | "profile"; slot: number };
 
@@ -62,7 +63,7 @@ export function TabBar() {
         </button>
       </div>
     </aside>
-    <nav aria-label={tr("Разделы")} className="desk-hide pointer-events-none fixed inset-x-0 z-40 nf-dock" style={{ bottom: "var(--tabbar-bottom)" }}>
+    <nav aria-label={tr("Разделы")} className="desk-hide pointer-events-none fixed inset-x-0 z-40 nf-dock dock36" style={{ bottom: "var(--tabbar-bottom)" }}>
       <motion.div
         className="nf-nav pointer-events-auto relative mx-auto flex max-w-[620px]"
         style={{ height: "var(--tabbar-h)" }}
@@ -79,7 +80,7 @@ export function TabBar() {
           style={{ width: "calc((100% - 10px) / 5)" }}
           initial={false}
           animate={{ x: `${slot * 100}%` }}
-          transition={animate ? spring.snappy : { duration: 0 }}
+          transition={animate ? spring.smooth : { duration: 0 }}
         />
         {ITEMS.map(({ id, label, optical, slot: col }) => {
           const active = id === current;
@@ -98,7 +99,7 @@ export function TabBar() {
                 setTab(active ? tab : target);
               }}
               style={{ gridColumn: col + 1, gridRow: 1 }}
-              className={cn("relative flex flex-col items-center justify-center gap-[4px] rounded-[21px] transition-colors duration-200", active ? "text-ink" : "text-ink-2")}
+              className={cn("relative flex flex-col items-center justify-center gap-[4px] rounded-[21px]", animate && "transition-colors duration-200", active ? "text-ink" : "text-ink-2")}
             >
               <OpticalGlyph name={optical} size={23} active={active} className={cn("relative", active && "text-accent-ink")} />
               <span className="relative max-w-full truncate text-[11px] font-semibold leading-tight max-[359px]:text-[10px]">{label}</span>
@@ -109,15 +110,26 @@ export function TabBar() {
           <motion.button
             type="button"
             aria-label={tr("Создать")}
-            whileTap={animate ? { scale: 0.88 } : undefined}
-            transition={spring.press}
+            initial={false}
+            animate="rest"
+            whileTap={animate ? "pressed" : undefined}
             onClick={() => {
               haptic("medium");
               nav.sheet("create");
             }}
             className="horizon-create absolute fill-accent grid h-[48px] w-[48px] place-items-center rounded-full text-[var(--accent-on)]"
           >
-            <OpticalGlyph name="plus" size={25} active />
+            {/* Keep the target and its mounting ring stationary as the cap travels. */}
+            <motion.span
+              aria-hidden="true"
+              className="dock36-cap"
+              variants={{
+                rest: { scale: 1, y: 0, transition: animate ? { ...spring.press, damping: 27 } : { duration: 0 } },
+                pressed: { scale: 0.927, y: 1, transition: spring.press }
+              }}
+            >
+              <OpticalGlyph name="plus" size={25} active />
+            </motion.span>
           </motion.button>
       </motion.div>
     </nav>

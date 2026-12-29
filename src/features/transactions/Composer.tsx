@@ -98,6 +98,7 @@ export function ComposerSheet(props: ComposerProps) {
   const [note, setNote] = useState(editing?.note ?? props.note ?? "");
   const [tags, setTags] = useState<string[]>(editing?.tags ?? []);
   const [repeat, setRepeat] = useState<"none" | Frequency>("none");
+  const [distribute, setDistribute] = useState(false);
   const [saveFav, setSaveFav] = useState(false);
   // an income that arrived by itself can be counted against an expected one (the salary), so it is not awaited twice
   const [planId, setPlanId] = useState<string>("");
@@ -130,6 +131,8 @@ export function ComposerSheet(props: ComposerProps) {
     setHint(null);
   };
   const today = useToday();
+  const linkedIncome = kind === "income" && !!(editing ? editing.planId : selectedIncomeId);
+  const futureReceipt = linkedIncome && dayOf(date) > today;
   const data = useAppData();
   const { entries } = useLedger();
   const limit = useMemo(() =>
@@ -264,6 +267,11 @@ export function ComposerSheet(props: ComposerProps) {
     const st = useData.getState();
     const cleanNote = note.trim() || undefined;
     const effectiveKind = (lockedKind ?? kind) as Transaction["kind"];
+    if (futureReceipt) {
+      haptic("warning");
+      setView("details");
+      return;
+    }
     if (editing?.planId) {
       const bound = plans.find(p => p.id === editing.planId);
       if (bound && (effectiveKind !== bound.kind || currency !== (walletOf(bound.walletId)?.currency ?? settings.baseCurrency))) {
@@ -288,6 +296,7 @@ export function ComposerSheet(props: ComposerProps) {
     const isNew = !editing;
     const label = isNew ? (effectiveKind === "income" ? tr("Доход добавлен") : effectiveKind === "expense" ? tr("Расход добавлен") : tr("Перевод выполнен")) : tr("Изменения сохранены");
 
+    let addedId: string | undefined;
     saved.current = true;
     undoable(label, () => {
       let recurringId = editing?.recurringId;
@@ -319,7 +328,7 @@ export function ComposerSheet(props: ComposerProps) {
         if (remainder > 0) st.addTransaction({ ...base, amount: remainder, categoryId, splitId });
         for (const p of splitParts) st.addTransaction({ ...base, amount: (parseBalance(p.buf) ?? 0), categoryId: p.categoryId, splitId });
       } else {
-        st.addTransaction({ ...(fields as Omit<Transaction, "id" | "createdAt">), recurringId });
+        addedId = st.addTransaction({ ...(fields as Omit<Transaction, "id" | "createdAt">), recurringId });
         if (fields.planId && !editing) st.syncPlan(fields.planId);
       }
       if (saveFav && kind !== "transfer") {
@@ -327,6 +336,10 @@ export function ComposerSheet(props: ComposerProps) {
       }
     });
     haptic("success");
+    if (distribute && addedId && isNew && effectiveKind === "income" && !settings.hideAmounts && dayOf(date) <= today) {
+      nav.allocation(addedId);
+      return;
+    }
     close();
     // On the home screen the amount flies into the card.
     if (isNew && (effectiveKind === "income" || effectiveKind === "expense") && useUI.getState().tab === "home") {
@@ -477,6 +490,13 @@ export function ComposerSheet(props: ComposerProps) {
                   ) : null}
                 </AnimatePresence>
               </div>
+              {!hint && from && !settings.hideAmounts && amount > 0 && before(from.id) >= 0 &&
+                <div className="entry-change" aria-hidden="true" data-flow={incoming ? "in" : balanceAfter < 0 ? "over" : "out"}>
+                  <i style={{width:100 * (incoming
+                    ? before(from.id) / balanceAfter
+                    : balanceAfter < 0 ? before(from.id) / amount
+                    : balanceAfter / before(from.id)) + "%"}}/>
+                </div>}
               {after !== null && !hint && (
                 <div className={cn("relative mt-1 text-center text-footnote", after < 0 ? "text-warning" : "text-ink-2")} aria-live="polite">
                   {after < 0 ? tr("Сегодня сверх нормы") : tr("На сегодня")} · <Money value={Math.abs(after)} currency={settings.baseCurrency} privacy className="font-semibold" />
@@ -553,7 +573,7 @@ export function ComposerSheet(props: ComposerProps) {
                         setPlanId(planId === p.id ? "" : p.id);
                       }}
                     >
-                      {display(p.title)}
+                      {display(p.title)} · {formatDate(p.date)}
                       {!settings.hideAmounts && <span className="num ml-1 text-ink-3">{formatMoney(planLeft(p, transactions) || p.amount, { currency: walletOf(p.walletId)?.currency ?? settings.baseCurrency })}</span>}
                     </QuickChip>
                   ))}
@@ -675,9 +695,14 @@ export function ComposerSheet(props: ComposerProps) {
         {view === "details" && (
           <motion.div key="details" initial={animated ? { opacity: 0, x: 14 } : false} animate={{ opacity: 1, x: 0 }} exit={animated ? { opacity: 0, x: 14 } : { opacity: 0 }} transition={{ duration: animated ? 0.18 : 0, ease: ease.out }} className="flex flex-col gap-5 pt-1">
             <Group>
+              {!editing && kind === "income" && !settings.hideAmounts && dayOf(date) <= today &&
+                <FormRow label={tr("Распределить после добавления")}>
+                  <Toggle checked={distribute} onChange={setDistribute} label={tr("Распределить после добавления")} />
+                </FormRow>}
               <FormRow label={tr("Дата и время")}>
-                <input type="datetime-local" value={date} max={`${addDays(todayKey(), 366)}T23:59`} onChange={(e) => e.target.value && setDate(e.target.value.slice(0, 16))} className={cn(inputCls, "text-right")} />
+                <input type="datetime-local" value={date} max={`${linkedIncome ? today : addDays(today, 366)}T23:59`} aria-invalid={futureReceipt} onChange={(e) => e.target.value && setDate(e.target.value.slice(0, 16))} className={cn(inputCls, "text-right")} />
               </FormRow>
+              {futureReceipt && <p role="alert" className="px-4 pt-2 text-footnote text-negative">{tr("Укажите дату не позднее сегодняшней.")}</p>}
               <div className="flex gap-2 px-4 py-2.5">
                 <Chip selected={dayOf(date) === todayKey()} onClick={() => setDate(`${todayKey()}T${timeOf(nowISO())}`)}>{tr("Сегодня")}</Chip>
                 <Chip selected={dayOf(date) === addDays(todayKey(), -1)} onClick={() => setDate(`${addDays(todayKey(), -1)}T${timeOf(date) || "12:00"}`)}>{tr("Вчера")}</Chip>

@@ -1,25 +1,25 @@
 import { usePrivateText } from "../../ui/privateText";
 import { useMemo, useRef, useState } from "react";
 import { isIncomeDate, receiptAmounts } from "../../lib/incomeDraft";
-import { monthIncomes } from "../../lib/monthIncomes";
+import { IncomeStack } from "./IncomeStack";
+import { monthIncomes, postedPlanIncomes } from "../../lib/monthIncomes";
+import "./allowance.css";
 import "./income.css";
-import { useOpticalMotion } from "../../ui/useOpticalMotion";
-import { motion } from "framer-motion";
 import { ArrowDownLeft, CalendarDays, Clock, Check, ChevronLeft, ChevronRight, Plus } from "../../ui/glyphs";
 import { cn } from "../../lib/cn";
 import { monthTitle, addMonths, addDays, dayOf, formatRelative, endOfMonth, formatDate, startOfMonth, todayKey } from "../../lib/dates";
 import { haptic } from "../../lib/haptics";
 import { nextSlot, planLeft, planReceived, planSchedule, planSurplus } from "../../lib/plans";
-import { amountToInput, formatMoney, parseBalance } from "../../lib/money";
+import { amountToInput, formatMoney, formatShare, parseBalance } from "../../lib/money";
 import { activeWallets } from "../../lib/finance";
 import { useData } from "../../store/store";
 import { useAppData, useToday } from "../../store/hooks";
 import { scheduledBetween } from "../../lib/analytics";
 import type { ID, Plan } from "../../store/types";
-import { nav } from "../../store/ui";
+import { nav, useUI } from "../../store/ui";
 import { undoable } from "../../store/undo";
 import { Money } from "../../ui/Money";
-import { Chip, Group, inputCls } from "../../ui/primitives";
+import { Chip, Group, ProgressBar, Toggle, inputCls } from "../../ui/primitives";
 import { DateField } from "../../ui/DateField";
 import { uid } from "../../lib/id";
 import { X, Pencil, Trash2, Repeat } from "../../ui/glyphs";
@@ -27,48 +27,68 @@ import { askRemovePlan } from "../plans/removePlan";
 import { Sheet, SheetAction, useSheet } from "../../ui/Sheet";
 import { tr } from "../../i18n/i18n";
 
-export function useMonthIncomes(offset = 0) {
+export function useMonthIncomes() {
   const { plans, transactions, wallets, settings } = useAppData();
   const today = useToday();
-  const month = addMonths(startOfMonth(today), offset);
+  const month = useUI(s => s.incomeMonth) ?? startOfMonth(today);
   return useMemo(() => monthIncomes(plans, transactions, wallets, settings, month, today), [plans, transactions, wallets, settings, month, today]);
 }
 
-const INCOME_FILL = { background: "linear-gradient(90deg, var(--positive), color-mix(in srgb, var(--positive) 74%, var(--ink)))" } as const;
+export function IncomeMonthNav({ compact = false, onChange }: { compact?: boolean; onChange?: () => void }) {
+  const today = useToday();
+  const current = startOfMonth(today);
+  const selected = useUI(s => s.incomeMonth) ?? current;
+  const go = (n: number) => {
+    const target = n ? addMonths(selected, n, 1) : current;
+    useUI.setState({ incomeMonth: target === current ? null : target });
+    onChange?.();
+    haptic();
+  };
+  return <div className={cn("income-month-nav", compact && "is-mini")}>
+    <button type="button" aria-label={tr("Предыдущий месяц")} onClick={() => go(-1)}><ChevronLeft size={17} /></button>
+    <button type="button" aria-label={tr("Текущий месяц")} disabled={selected === current} onClick={() => go(0)}>
+      <span aria-live="polite">{monthTitle(selected)}</span>
+      {!compact && selected !== current && <small>{tr("Текущий месяц")}</small>}
+    </button>
+    <button type="button" aria-label={tr("Следующий месяц")} onClick={() => go(1)}><ChevronRight size={17} /></button>
+  </div>;
+}
 
 function IncomeSummary({ model }: { model: ReturnType<typeof useMonthIncomes> }) {
-  const { received, expected, left, next, estimate, missing, today, month, carry } = model;
+  const { received, expected, covered, surplus, left, next, estimate, missing, today, month, carry } = model;
   const { hideAmounts: hidden, baseCurrency: base } = useData(s => s.settings);
   const display = usePrivateText();
   const late = next && next.slot.date < today;
-  const share = expected ? received / expected : 0;
-  const animated = useOpticalMotion();
   const amount = formatMoney(expected, { currency: base });
   return (
     <div className="income-summary">
       <div className="flex flex-wrap items-center justify-between gap-1">
-        <span className="inline-flex items-center gap-2 text-headline font-semibold tracking-tight"><ArrowDownLeft size={19} className="text-positive" />{tr("Ожидаемый доход")}</span>
-        <span className="text-footnote text-ink-2">{monthTitle(month)}</span>
+        <span className="inline-flex items-center gap-2 text-headline font-semibold tracking-tight"><ArrowDownLeft size={19} className="income-accent" />{tr("Ожидаемый доход")}</span>
+        {!hidden && !!surplus && <Check size={18} className="income-accent" />}
       </div>
       {model.overflow && <p className="mt-2 text-warning">{tr("Сумма слишком велика для точного расчёта.")}</p>}
       {!model.overflow && expected > 0 && <div className="income-target">
-        <div className="min-w-0">
-          <div className="text-footnote font-medium text-ink-2">{left === 0 ? tr("всё получено") : tr("Осталось получить")}</div>
-          <Money value={left || received} currency={base} variant="hero" privacy className="income-amount" />
-          {!hidden && <div className="mt-1 flex flex-wrap items-baseline gap-x-1.5 text-footnote text-ink-2">
-            <span className="font-semibold text-positive">{tr("Получено {0}", formatMoney(received, { currency: base }))}</span>
-            <span>{estimate ? tr("из ≈ {0}", amount) : tr("из {0}", amount)}</span>
-          </div>}
+        <div className="income-numbers">
+          <div className="min-w-0">
+            <div className="income-accent text-footnote font-medium">{left ? tr("Осталось получить") : tr("Получено")}</div>
+            <Money key={month} value={left || received} currency={base} variant="hero" privacy className="income-amount cash-figure" />
+            {!hidden && surplus > 0 && <span className="income-extra">{tr("+{0} сверх", formatMoney(surplus, { currency:base }))}</span>}
+          </div>
+          {!hidden && <IncomeStack key={month} expected={expected} covered={covered} surplus={surplus} />}
         </div>
-        {!hidden && <div className="income-dial" aria-hidden="true">
-          <svg width="100%" height="100%" viewBox="0 0 80 80" fill="none" strokeWidth="5.5">
-            <circle cx="40" cy="40" r="34" stroke="var(--line-strong)" />
-            <motion.circle cx="40" cy="40" r="34" stroke="currentColor" transform="rotate(-90 40 40)" strokeLinecap="round"
-              initial={animated ? { pathLength: 0 } : false} animate={{ pathLength: share }} transition={{ duration: animated ? .5 : 0 }} />
-            <circle cx="40" cy="40" r="26" stroke="currentColor" strokeDasharray="1.25 3.855" opacity=".52" strokeWidth="2" />
-          </svg>
-          <span>{Math.floor(share * 100)}%</span>
-        </div>}
+        {!hidden && <>
+          <div className="income-progress text-footnote text-ink-2">
+            {left > 0 && <span className="font-semibold text-positive">{tr("Получено {0}", formatMoney(received, { currency:base }))}</span>}
+            {received > expected && !left
+              ? <span>{tr("План")} · {amount}</span>
+              : <span>{estimate ? tr("из ≈ {0}", amount) : tr("из {0}", amount)}</span>}
+            <span className="num font-semibold text-positive">{formatShare(received / expected, received > expected ? 1 : 0)}</span>
+          </div>
+          <div className="income-meter" aria-hidden="true">
+            <span style={{width:100 * covered / (expected + surplus) + "%"}} />
+            {surplus > 0 && <i style={{width:100 * surplus / (expected + surplus) + "%"}}/>}
+          </div>
+        </>}
       </div>}
       {!!missing.length && !hidden && <p className="mt-2 text-footnote text-warning">{tr("без {0} — нет курса", missing.join(", "))}</p>}
       {carry && <p className="mt-2 text-footnote text-warning">{tr("Прошлые месяцы не входят в итог")}</p>}
@@ -88,16 +108,21 @@ function IncomeSummary({ model }: { model: ReturnType<typeof useMonthIncomes> })
 
 export function IncomeCard() {
   const model = useMonthIncomes();
-  const { next, list, today } = model;
+  const { next, list, today, month } = model;
+  const later = month > startOfMonth(today);
   return (
-    <section className="income-surface mx-4 mt-4" aria-label={tr("Доходы месяца")}>
+    <section className="income-surface cash36-hero mx-4 mt-4" aria-label={tr("Доходы месяца")}>
+      <IncomeMonthNav />
       {list.length ? <button type="button" onClick={() => nav.sheet("incomes")} className="block w-full text-left">
         <IncomeSummary model={model} />
-      </button> : <button type="button" onClick={() => nav.sheet("plan", { kind: "income", date: today })} className="flex min-h-11 w-full items-center gap-3 text-left text-callout font-semibold">
+      </button> : <button type="button" onClick={() => nav.sheet("plan", { kind: "income", date: month === startOfMonth(today) ? today : month })} className="flex min-h-11 w-full items-center gap-3 text-left text-callout font-semibold">
         <span className="income-date"><Plus size={18}/></span>{tr("Ожидаемый доход — зарплата, аванс")}
       </button>}
       <div className="mt-3 flex flex-wrap items-center gap-2">
-        {next && <button type="button" onClick={() => { haptic(); nav.sheet("receive", { planId: next.plan.id, slotId: next.slot.id }); }} className="income-primary">
+        {later && list.length === 1 && <button type="button" className="income-primary" onClick={() => nav.sheet("plan", {editId:list[0].id})}>
+          <Pencil size={16}/>{tr("Изменить")}
+        </button>}
+        {next && !later && <button type="button" onClick={() => { haptic(); nav.sheet("receive", { planId: next.plan.id, slotId: next.slot.id }); }} className="income-primary">
           <Plus size={16} />{tr("Получил часть")}
         </button>}
         <button type="button" onClick={() => nav.sheet("incomes")} className="tile flex min-h-11 flex-1 items-center justify-center gap-1 rounded-[14px] px-3 text-subhead font-semibold">
@@ -111,12 +136,12 @@ export function IncomeCard() {
 /** All income plans of the month: each as a schedule by date, what has come in and where, and what is still to come. */
 export function IncomesSheet() {
   const { close } = useSheet();
-  const [offset, setOffset] = useState(0);
   const [filter, setFilter] = useState<"all" | "planned" | "done">("all");
-  const model = useMonthIncomes(offset);
+  const model = useMonthIncomes();
   const { list, today, month } = model;
   const shown = list.filter(plan => filter === "all" || plan.status === filter);
-  const txs = useData((s) => s.transactions);
+  const transactions = useData(s => s.transactions);
+  const txs = useMemo(() => postedPlanIncomes(transactions, today), [transactions, today]);
   const wallets = useData((s) => s.wallets);
   const base = useData((s) => s.settings.baseCurrency);
   const hidden = useData((s) => s.settings.hideAmounts);
@@ -135,12 +160,8 @@ export function IncomesSheet() {
 
   return (
     <Sheet tall tone="mint" title={tr("Доходы месяца")} ariaLabel={tr("Доходы месяца")} right={<SheetAction strong onClick={close}>{tr("Готово")}</SheetAction>}>
-      <div className="mx-4 mb-2 flex items-center justify-between">
-        <button type="button" aria-label={tr("Предыдущий месяц")} onClick={() => {setOffset(offset - 1); setFilter("all");}} className="grid h-11 w-11 place-items-center rounded-full tile"><ChevronLeft size={17} /></button>
-        <button type="button" disabled={!offset} onClick={() => {setOffset(0); setFilter("all");}} className="min-h-11 px-2 text-subhead font-semibold">{offset ? tr("Текущий месяц") : monthTitle(month)}</button>
-        <button type="button" aria-label={tr("Следующий месяц")} onClick={() => {setOffset(offset + 1); setFilter("all");}} className="grid h-11 w-11 place-items-center rounded-full tile"><ChevronRight size={17} /></button>
-      </div>
-      <section className="income-surface mx-4">
+      <div className="mx-4 mb-2"><IncomeMonthNav onChange={() => setFilter("all")}/></div>
+      <section className="income-surface cash36-hero mx-4">
         <IncomeSummary model={model} />
         {!list.length && <div className="mt-3 max-w-[85%] text-subhead text-ink-2">
           <strong className="mb-1 block">{tr("Ничего не запланировано")}</strong>
@@ -148,7 +169,7 @@ export function IncomesSheet() {
         </div>}
       </section>
       <div className="income-toolbar">
-        <button type="button" className="income-primary" onClick={() => nav.sheet("plan", { kind: "income", date: offset ? month : today })}>
+        <button type="button" className="income-primary" onClick={() => nav.sheet("plan", { kind: "income", date: month === startOfMonth(today) ? today : month })}>
           <Plus size={17} />{tr("Ожидаемый доход")}
         </button>
       </div>
@@ -162,7 +183,7 @@ export function IncomesSheet() {
       <div className="mt-5 flex flex-col gap-3 px-4">
         {shown.map((p) => {
           const currency = wallets.find(w => w.id === p.walletId)?.currency ?? base;
-          const got = p.status === "done" ? p.amount : Math.min(p.amount, planReceived(p, txs));
+          const got = planReceived(p, txs);
           const left = planLeft(p, txs);
           const slots = planSchedule(p, txs);
           const parts = txs.filter((t) => t.planId === p.id).sort((a, b) => (a.date < b.date ? -1 : 1));
@@ -178,7 +199,7 @@ export function IncomesSheet() {
                   <span className="block truncate text-headline font-semibold">{display(p.title)}</span>
                   <span className="block truncate text-caption text-ink-2">{display(wname(p.walletId) ?? currency)}</span>
                   <span className="mt-0.5 flex flex-wrap gap-1">
-                    {p.status === "done" && <span className="rounded-full bg-positive-soft px-2 py-0.5 text-caption font-semibold text-positive">{tr("получено")}</span>}
+                    {p.status === "done" && got >= p.amount && <span className="rounded-full bg-positive-soft px-2 py-0.5 text-caption font-semibold text-positive">{tr("получено")}</span>}
                     {p.estimate && p.status === "planned" && <span className="rounded-full bg-warning-soft px-2 py-0.5 text-caption font-semibold text-warning">≈ {tr("приблизительно")}</span>}
                     {p.repeat === "month" && <span className="tile rounded-full px-2 py-0.5 text-caption font-semibold text-ink-2">{tr("каждый месяц")}</span>}
                   </span>
@@ -200,10 +221,8 @@ export function IncomesSheet() {
                 </button>
               </div>
               {!hidden && <>
-                <div className="mt-3 h-[7px] overflow-hidden rounded-full bg-[var(--line)]">
-                  <div className="h-full rounded-full" style={{ ...INCOME_FILL, width: `${Math.min(100, (got / p.amount) * 100)}%` }} />
-                </div>
-                <div className="mt-1.5 flex justify-between text-caption text-ink-2">
+                <ProgressBar className="mt-3" value={p.amount ? got / p.amount : 0} tone="positive" height={7} />
+                <div className="mt-1.5 flex flex-wrap justify-between gap-x-2 text-caption text-ink-2">
                   <span>{tr("Получено {0}", formatMoney(got, { currency }))}</span>
                   <span>{p.status === "planned" ? tr("Осталось {0}", formatMoney(left, { currency })) : ""}</span>
                 </div>
@@ -228,7 +247,7 @@ export function IncomesSheet() {
                           {formatDate(x.date, { year: "auto" })}
                         </span>
                         <span className={cn("block text-caption", late ? "text-warning" : "text-ink-3")}>
-                          {x.state === "done" ? tr("получено") : x.state === "partial" ? hidden ? tr("Часть записана") : tr("пришло {0}, ждём ещё {1}", formatMoney(x.got, { currency }), formatMoney(x.left, { currency })) : late ? tr("ещё не пришло") : tr("ожидается")}
+                          {x.state === "done" ? tr("получено") : p.status === "done" ? tr("План") : x.state === "partial" ? hidden ? tr("Часть записана") : tr("пришло {0}, ждём ещё {1}", formatMoney(x.got, { currency }), formatMoney(x.left, { currency })) : late ? tr("ещё не пришло") : tr("ожидается")}
                         </span>
                       </span>
                       <Money value={x.amount} currency={currency} className={cn("text-subhead font-semibold", x.left === 0 ? "text-ink-3" : "text-ink")} />
@@ -305,6 +324,7 @@ export function IncomesSheet() {
  */
 export function ReceiveSheet({ planId, slotId, whole }: { planId: ID; slotId?: string; whole?: boolean }) {
   const { close } = useSheet();
+  const [distribute, setDistribute] = useState(false);
   const plan = useData((s) => s.plans.find((p) => p.id === planId));
   const txs = useData((s) => s.transactions);
   const wallets = useData((s) => s.wallets);
@@ -356,9 +376,9 @@ export function ReceiveSheet({ planId, slotId, whole }: { planId: ID; slotId?: s
     }
     busy.current = true;
     const when = date === todayKey() ? undefined : `${date}T12:00`;
-    let saved = false;
+    let saved: string | undefined;
     undoable(total >= planRest ? tr("Доход получен") : tr("Часть записана"), () => {
-      saved = !!useData.getState().receivePlan(plan.id, read(lines[0].buf), {
+      saved = useData.getState().receivePlan(plan.id, read(lines[0].buf), {
         walletId: lines[0].walletId, date: when, partId: !whole && plan.parts?.length ? partId : undefined,
         additional: lines.slice(1).map(l => ({ walletId: l.walletId, amount: read(l.buf) }))
       });
@@ -369,16 +389,23 @@ export function ReceiveSheet({ planId, slotId, whole }: { planId: ID; slotId?: s
       return;
     }
     haptic("success");
-    close();
+    if (distribute && !hidden && lines.length === 1) nav.allocation(saved);
+    else close();
   };
 
   return (
     <Sheet tall tone="mint" className="income-receipt" title={display(plan.title)} ariaLabel={tr("Получил часть")} left={<SheetAction onClick={close}>{tr("Отмена")}</SheetAction>} right={<SheetAction strong disabled={!valid} onClick={save}>{tr("Готово")}</SheetAction>}>
       <div className="flex flex-col gap-4 pt-1">
-        <div className="income-surface mx-4">
-          <div className="text-subhead font-medium text-ink-2">{tr("Осталось получить")}</div>
-          <Money value={planRest} currency={cur} variant="hero" className="block text-[28px] font-semibold" />
+        <div className="income-surface cash36-hero mx-4">
+          <div className="income-numbers">
+            <div className="min-w-0">
+          <div className="income-accent text-subhead font-medium">{tr("Осталось получить")}</div>
+          <Money value={planRest} currency={cur} variant="hero" className="income-amount" />
           {slot && !whole && <div className="mt-1 text-footnote text-ink-2">{slot.label && display(slot.label) + " · "}{formatDate(slot.date)}</div>}
+            </div>
+            {!hidden && plan.amount > 0 && <IncomeStack expected={plan.amount} covered={Math.max(0,plan.amount - planRest)}
+              surplus={0}/>}
+          </div>
           {!live.length && <p className="mt-2 text-footnote text-warning">{tr("Нет доступного счёта в {0}", cur)}</p>}
         </div>
         {!whole && plan.parts?.length && open.length > 1 ? (
@@ -439,6 +466,10 @@ export function ReceiveSheet({ planId, slotId, whole }: { planId: ID; slotId?: s
           </div>
         </div>
 
+        {!hidden && lines.length === 1 && <div className="mx-5 flex min-h-11 items-center justify-between gap-3 text-subhead">
+          {tr("Распределить после добавления")}
+          <Toggle checked={distribute} onChange={setDistribute} label={tr("Распределить после добавления")} />
+        </div>}
         {!valid && !!live.length && <p role="status" className="mx-5 text-footnote text-warning">
           {plan.status !== "planned" ? tr("Доход получен") : date > todayKey() || !isIncomeDate(date) ? tr("Укажите дату не позднее сегодняшней.") : tr("Введите положительную сумму для каждого счёта.")}
         </p>}
