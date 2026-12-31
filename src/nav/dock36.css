@@ -33,54 +33,16 @@
 }
 .dock36 .nf-nav button:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 1px }
 
-/* Recess, bevel and cap share the palette, including custom user accents. */
+/* A short colour falloff keeps the single primary action legible above the rail. */
 .dock36 .nf-nav .horizon-create {
-  isolation: isolate;
-  color: var(--accent-on);
-  background: linear-gradient(165deg,var(--dock-seat) 27%,var(--dock-rim));
-  box-shadow:
-    0 0 0 1px var(--dock-seat),
-    0 1px 0 1px var(--dock-rim),
-    0 5px 10px -2px var(--dock-drop),
-    0 6px 16px -6px color-mix(in srgb,var(--accent-lo) 40%,transparent);
+  isolation:isolate; color:var(--accent-on);
+  background:linear-gradient(152deg,var(--accent-hi),var(--accent) 45%,var(--accent-lo));
+  box-shadow:inset 0 1px 0 #ffffff36,0 6px 18px -8px var(--accent);
 }
-.dock36 .horizon-create::before {
-  content: "";
-  position: absolute;
-  inset: -3px;
-  border-radius: inherit;
-  z-index: -1;
-  pointer-events: none;
-  box-shadow: inset 0 1px var(--dock-seat), inset 0 -1px var(--dock-rim);
-}
-.dock36-cap {
-  --cap-base: color-mix(in srgb,var(--accent-lo) 79%,#190516);
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  pointer-events: none;
-  border-radius: inherit;
-  background:
-    conic-gradient(from -42deg,#ffffff9c,#fff3 16%,#31041c33 31%,#fff5 40%,
-      #31041c40 53%,#21001475 65%,#fff4 80%,#fff2 89%,#ffffff9c),
-    linear-gradient(155deg,var(--accent-hi),var(--cap-base) 85%);
-  box-shadow: inset 0 1px #ffffff75, inset 0 -1px #1000116b, 0 2px 3px #0004;
-}
-.dock36-cap::before {
-  content: "";
-  position: absolute;
-  inset: 1.5px 1.5px 2.5px;
-  border-radius: inherit;
-  background:
-    radial-gradient(ellipse 74% 44% at 35% 0%, #fff4, transparent 96%),
-    linear-gradient(148deg,transparent 28%,#ffffff09 48%,transparent 73%),
-    linear-gradient(166deg,var(--accent-hi),var(--accent) 41%,var(--accent-lo) 79%,var(--cap-base));
-  box-shadow: inset 0 1px 1px #ffffff47,inset 0 -1px 1px #ffffff27,inset 0 -4px 7px #34001b21;
-}
-.dock36-cap svg { position: relative; filter: drop-shadow(0 1px 1px #28021331) }
-.dock36-cap .af-glyph-key { stroke-width: 2.65 }
-.dock36 .horizon-create:active .dock36-cap::before { box-shadow: inset 0 2px 6px #16001742 }
+.dock36 .horizon-create::before {content:none}
+.dock36-cap {display:grid;place-items:center;position:absolute;inset:0;pointer-events:none}
+.dock36-cap .af-glyph-key {stroke-width:2.4}
+.dock36 .horizon-create:active {filter:brightness(.92)}
 @media (prefers-reduced-transparency:reduce) {
   .nf-dock.dock36 { background:var(--dock-face); -webkit-backdrop-filter:none; backdrop-filter:none }
 }

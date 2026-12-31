@@ -3,14 +3,15 @@ import { defineConfig } from "@playwright/test";
 /**
  * Visual regression: the approved screens, rendered on a frozen clock
  * (11 Nov 2026, 14:00) from the demo data, compared pixel by pixel with
- * the references in e2e-visual/__screens__. Run locally on the machine the
- * references were made on — fonts render differently elsewhere.
+ * per-platform references in e2e-visual/__screens__. Chromium rasterizes
+ * text differently on macOS and Linux, even with the same bundled fonts.
+ * Review both sets after a redesign. Keep the same threshold on both.
  *   npm run visual          compare
  *   npm run visual:update   accept the current look as the new reference (only after approval)
  */
 export default defineConfig({
   testDir: "e2e-visual",
-  snapshotPathTemplate: "{testDir}/__screens__/{arg}{ext}",
+  snapshotPathTemplate: "{testDir}/__screens__/{platform}/{arg}{ext}",
   timeout: 60_000,
   fullyParallel: false,
   workers: 1,

@@ -1,0 +1,178 @@
+/* Goal marks share identical facets across the picker, featured card, and list. */
+.goal-mark {
+  flex:none;
+  --goal-deep:#933047;
+  --goal-core:#fd1730;
+  --goal-sheen:#ffb5a8;
+}
+.goal-mark[data-active=false] {
+  --goal-deep:#566479;
+  --goal-core:#b0bbcd;
+  --goal-sheen:#f4f7ff;
+}
+[data-theme=light] :is(.goal-marks,.g36-tabs,.g36-all) .goal-mark[data-active=false] {
+  --goal-deep:#1c2335;
+  --goal-core:#465266;
+  --goal-sheen:#8090a7;
+}
+.goal-editor .goal-marks {grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.goal-editor .goal-marks>button {min-height:44px;border-radius:14px;aspect-ratio:auto}
+.goal-editor .goal-marks>button[aria-pressed=true],
+body[data-theme=dark][data-palette=ardessa] .goals36 .g36-tabs>.g36-tab[aria-selected=true],
+.goals36 .g36-tabs>.g36-tab[aria-selected=true] {
+  background:color-mix(in srgb,#ff1633 10%,var(--surface));
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,#ff1633 33%,transparent);
+  color:var(--ink);
+}
+.goals36 .g36-tab>span {display:none}
+.g36-tabs .g36-tab {scroll-margin-inline:16px}
+.goal-editor .goal-preset {display:inline-flex;align-items:center;gap:8px;vertical-align:middle}
+body[data-theme=dark][data-palette=ardessa] .goals36 .g36-tabs,
+.goals36 .g36-tabs {gap:12px;padding-block:12px}
+.goals36 .g36-tabs>.g36-tab,
+body[data-theme=dark][data-palette=ardessa] .goals36 .g36-tabs>.g36-tab {
+  background:var(--pane37);
+  border-radius:15px;
+  flex-basis:50px;
+  min-height:46px;
+}
+.g36-all .g36-thumb {background-color:var(--mist37)}
+body[data-theme=dark][data-palette=ardessa] .g36-all .g36-item[data-current=true] {
+  background:linear-gradient(99deg,#fa071717,transparent 82%);
+}
+body[data-theme=dark][data-palette=ardessa] .g36-all .g36-item .g36-track>span {background:linear-gradient(96deg,#da0019,#ff5964)}
+body[data-theme=dark][data-palette=ardessa] .g36-all .g36-item>.num {color:var(--ink)}
+body[data-theme=dark][data-palette=ardessa] .goals36 .g36-all .g36-star {color:#ff6771}
+
+/* A single uninterrupted track. The amount is entirely independent from the fill. */
+body .goal-balance .goal-scale .goal-funding {
+  height:6px;
+  mask-image:none;
+  border-radius:8px;
+  background:color-mix(in srgb,currentColor 12%,transparent);
+}
+body .goal-balance .goal-funding>span {
+  border-radius:inherit;
+  background:linear-gradient(94deg,color-mix(in srgb,currentColor 78%,#121b27) 0%,currentColor 70%,color-mix(in srgb,currentColor 48%,white) 100%);
+}
+.goal-card .goal-balance {margin-top:20px;gap:8px}
+.goal-card .goal-heading {gap:12px}
+.goal-card .goal-favorite[aria-pressed=true] {
+  background:#1909169e;
+  box-shadow:inset 0 1px 0 #ffffff31,inset 0 0 0 1px #ffffff19;
+}
+.goal-card .goal-footer {padding-block:3px;column-gap:12px}
+.goal-title {display:flex;align-items:center;gap:9px}
+.goal-title>svg,.goal-heading svg {flex:none}
+.goals36 .g36-plan {padding:10px 16px 16px}
+.goals36 .g36-plan>div:first-child {flex-wrap:wrap;gap:4px 12px;margin-bottom:8px}
+.goals36 .g36-plan .g36-edit {margin-inline-start:auto}
+.goals36 .g36-plan .g36-rates {gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,calc(134px * var(--text-scale))),1fr))}
+.goals36 .g36-rates .g36-rate {padding:12px}
+.goals36 .g36-rates .g36-rate .num-display {margin-top:6px}
+.goals36 .g36-plan .g36-transfer,.goal-detail .goal-detail-actions>button {
+  white-space:normal;
+  overflow-wrap:anywhere;
+  min-height:50px;
+  height:auto;
+  padding:12px;
+}
+.goal-detail .g36-pace-card,.goals36 .g36-pace-card {padding:16px}
+body[data-theme=dark][data-palette=ardessa] :is(.goals36,.goal-detail) .g36-pace-card .g36-pace {
+  --goal-gold:#ff6677;
+  --goal-mint:#6de7c3;
+}
+.goal-pay .nf-goal-preview {
+  margin:0 16px;
+  padding:12px 16px;
+  border:none;
+  border-radius:18px;
+  background:var(--pane37);
+}
+.goal-editor .scroll-x button,.goal-pay .scroll-x button {min-height:44px}
+@media(min-width:420px) {
+  .goal-editor .goal-colors {grid-template-columns:repeat(8,1fr)}
+}
+@media(max-width:369px) {
+  .goal-editor .goal-marks {grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media(max-width:355px) {
+  .goals36 .g36-plan .g36-rates {grid-template-columns:1fr}
+  .goal-detail .goal-detail-actions {flex-wrap:wrap}
+  .goal-detail .goal-detail-actions>button {flex-basis:130px}
+}
+
+/* Debt totals stay paired with the filter they control. */
+.loan-screen .loan-bridge {
+  padding:16px;
+  background:linear-gradient(144deg,#1b202b,#10141b 78%);
+  box-shadow:inset 0 1px 0 #ffffff1c,inset 0 0 0 1px #ffffff0c;
+  --loan-in:#68dfc0;
+  --loan-out:#ff7f8a;
+}
+body[data-theme=dark][data-palette=ardessa] .loan-screen {--loan-in:#68dfc0;--loan-out:#ff7f8a}
+.loan-screen .loan-overview {gap:12px;padding:0 0 16px}
+.loan-overview .loan-emblem {display:grid;justify-items:end;gap:6px;max-width:43%;text-align:end;overflow-wrap:anywhere}
+.loan-overview .loan-emblem .loan-soft {color:#bec6d1}
+.loan-bridge .loan-overview .loan-net {font-size:clamp(28px,calc(8.7vw * var(--text-scale)),44px);margin-bottom:0}
+.loan-bridge .loan-share {height:6px;gap:0;margin-inline:0;border-radius:8px;overflow:hidden}
+.loan-bridge .loan-share>span {border-radius:0;box-shadow:none;background:linear-gradient(91deg,color-mix(in srgb,var(--loan-side) 70%,#1d333e),var(--loan-side))}
+.loan-bridge .loan-share>span[data-side=i_owe] {background:linear-gradient(101deg,#ff96a2,#f71b37)}
+.loan-bridge .loan-share>span+span {clip-path:polygon(3px 0,100% 0,100% 100%,0 100%)}
+.loan-bridge .loan-share>span:has(+span) {clip-path:polygon(0 0,100% 0,calc(100% - 3px) 100%,0 100%)}
+.loan-bridge .loan-sides {
+  gap:12px;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,calc(130px * var(--text-scale))),1fr));
+}
+.loan-sides .loan-half {
+  padding:12px;
+  background:#ffffff06;
+  box-shadow:inset 0 0 0 1px #ffffff0f;
+  border-radius:16px;
+  gap:8px;
+}
+.loan-sides .loan-half>span:first-child {gap:6px;color:#e3e7ed;text-wrap:balance}
+.loan-sides .loan-half .num-display {align-self:start}
+@supports (grid-template-rows:subgrid) {
+  .loan-sides .loan-half {grid-template-rows:subgrid;grid-row:span 3}
+  .loan-sides .loan-half:not(:has(.loan-share-label)) {grid-row:span 2}
+}
+.loan-sides .loan-half[aria-pressed=true] {
+  background:color-mix(in srgb,var(--loan-side) 10%,transparent);
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--loan-side) 68%,transparent);
+}
+.loan-screen .loan-next.nf-next {
+  padding:14px 16px;
+  gap:12px;
+  border:none;
+  background:var(--pane37);
+  box-shadow:var(--edge37);
+}
+.loan-screen .loan-next[data-late=true] {box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--negative) 40%,transparent)}
+.loan-screen .loan-next>.loan-calendar {background:none;width:40px;height:40px}
+.loan-screen .loan-next .text-caption,.loan-screen .loan-due {white-space:normal;overflow-wrap:anywhere;line-height:1.4}
+.loan-screen .loan-actions .loan-act.optics-button-material:not(:disabled) {
+  color:var(--ink);
+  background:var(--pane37);
+  gap:8px;
+  padding:13px 10px;
+  box-shadow:var(--edge37);
+}
+.loan-screen .loan-person,.loan-screen .loan-entry {padding:16px}
+.loan-screen .loan-avatar {font-weight:600;letter-spacing:-.02em}
+.loan-screen .loan-repayment {margin-top:16px}
+.loan-screen .loan-repayment .loan-progress {height:5px;margin-bottom:8px}
+.loan-screen .loan-entry-tools {gap:10px}
+.loan-screen .loan-detail .loan-act {padding-inline:12px}
+.loan-screen .loan-history button {gap:12px;padding:14px 16px}
+.loan-screen .loan-history button svg {flex:none}
+.loan-form .loan-balance-input {line-height:1.25;padding-block:6px}
+.loan-form .scroll-x {gap:10px}
+.loan-form .loan-preview {gap:8px 12px;padding:16px}
+@media(max-width:355px) {
+  .loan-screen .loan-bridge {padding:14px}
+  .loan-screen .loan-next.nf-next {gap:8px;padding:12px}
+  .loan-screen .loan-next .num {max-width:35%}
+  .loan-sides .loan-half {padding:10px}
+  .loan-screen .loan-person .loan-avatar {display:none}
+}

@@ -35,7 +35,7 @@ export function PlannerScreen() {
   const scroll = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const element = scroll.current;
-    if (!mobile || !element) return;
+    if (!element) return;
     element.scrollTop = positions.current[view] ?? 0;
     const save = () => {positions.current[view] = element.scrollTop;};
     element.addEventListener("scroll", save, {passive: true});
@@ -51,10 +51,8 @@ export function PlannerScreen() {
   return (
     <div className="planner36 absolute inset-0" data-page={view} data-animate={animated}>
       <IntroOnFirstVisit />
-      <Screen title={tr("Дела")} large wide scrollRef={scroll} pinned={<>
-          <div aria-hidden className="personal-office" />
-          <div className="nf-switch"><Segmented value={view} onChange={setView} options={VIEWS} /></div>
-        </>} actions={
+      <Screen title={tr("Дела")} large wide scrollRef={scroll}
+        pinned={<div className="nf-switch"><Segmented value={view} onChange={setView} options={VIEWS} /></div>} actions={
           <>
             <IconButton icon={Moon} label={tr("Сон")} onClick={() => nav.push("sleep")} />
             <IconButton icon={Search} label={tr("Поиск")} onClick={() => nav.sheet("search")} />
@@ -65,7 +63,7 @@ export function PlannerScreen() {
           <Segmented value={view} onChange={setView} options={VIEWS} />
         </div>}
 
-          <motion.div key={view} initial={animated ? { opacity: 0 } : false} animate={{ opacity: 1, transition: { duration: animated ? .32 : 0, ease: [0.22, 1, 0.36, 1] } }} className="nf-planner-page pb-16">
+          <motion.div key={view} initial={animated ? { opacity: 0 } : false} animate={{ opacity: 1, transition: { duration: animated ? .18 : 0, ease: [0.22, 1, 0.36, 1] } }} className="nf-planner-page pb-16">
             {view === "today" ? <TodayView /> : view === "week" ? <WeekView offset={offset} setOffset={setOffset} /> : view === "lists" ? <ListsView /> : <NotesView memory={noteFilter} />}
           </motion.div>
 

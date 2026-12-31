@@ -1,0 +1,98 @@
+/* Red is the date in focus. Mint is reserved for completed or upcoming work. */
+.af-life, .red-date-picker {
+  --date-red:linear-gradient(146deg,#f72d43,#c30623 62%,#990322);
+  --date-edge:inset 0 1px 0 #ffffff4a,inset 0 0 0 1px #ffffff12;
+}
+.planner36 .af-life .planner36-summary {
+  padding:16px;
+  border-radius:22px;
+}
+.planner36 .planner36-date {
+  gap:12px;
+  padding-bottom:13px;
+  border-bottom:1px solid var(--line);
+}
+.planner36 .planner36-date h2 {font-size:calc(18px * var(--text-scale));letter-spacing:-.03em}
+.planner36 .day-rhythm {margin-block:15px 18px;gap:16px}
+.planner36 .day-count {justify-content:space-between}
+.planner36 .day-count strong {font-variant-numeric:tabular-nums}
+.planner36 .day-history {gap:8px;align-content:space-between}
+.task-curve {display:grid;gap:4px;text-align:center;color:var(--accent-ink);font-variant-numeric:tabular-nums}
+.task-curve svg {display:block;width:100%;height:auto;max-height:120px}
+.task-curve[data-compact] svg {height:35px}
+.task-curve-row {
+  display:grid;
+  grid-template-columns:repeat(7,minmax(0,1fr));
+  line-height:1.2;
+  color:var(--ink-2);
+  font-size:calc(13px * var(--text-scale));
+}
+.task-curve-row strong {color:var(--ink)}
+.task-curve-row > :last-child {color:var(--accent-ink);font-weight:700}
+.task-curve[data-compact] .task-curve-row {font-size:clamp(11px,calc(11px * var(--text-scale)),13px)}
+.planner36 .planner36-tools {gap:10px;align-items:stretch}
+.planner36 .planner36-tools>button {min-height:46px}
+.planner36 .planner36-list .planner36-row {padding-block:14px;gap:14px}
+.planner36 .planner36-list .planner36-meta {margin-top:7px;column-gap:12px}
+.planner36 .planner36-list .planner36-title {line-height:1.37}
+.planner36 .planner36-row .planner36-time {font-variant-numeric:tabular-nums}
+.planner36 .planner36-row .planner36-title svg {margin-inline-end:7px}
+body .planner36 .nf-root .personal-lists {gap:12px}
+body .planner36 .nf-root .personal-lists button.af-life-list-tile.panel {gap:12px;min-height:68px;padding-inline:16px}
+body .planner36 .nf-root .personal-lists button.af-life-list-tile.panel > span:nth-child(2) {width:32px;height:32px}
+.af-life .diary-days {padding-inline:16px}
+.af-life .diary-days h2 {gap:12px}
+.af-life .diary-week {gap:6px;padding-block:15px 16px}
+.af-life .diary-week button {min-height:72px;gap:4px}
+.af-life .diary-week button[data-entry=true]:not([aria-pressed=true]) {
+  background:var(--mist37);
+  box-shadow:inset 0 1px 0 var(--line);
+}
+.af-life .diary-week button[data-entry=true]::after {width:6px;height:6px}
+.af-life .diary-days footer .diary-open {min-height:56px;padding-inline:0}
+.af-life .diary-days .diary-action {width:32px;height:32px;color:var(--accent-ink)}
+.af-life .personal-notes .af-life-note .note-items {gap:8px}
+.af-life .personal-notes .af-life-note .note-info {margin-top:14px}
+.af-life .af-life-notes-search.tile {background:var(--mist37);border-radius:15px;min-height:46px;gap:12px;padding-inline:16px}
+.af-life .agenda-cover .agenda-strip {gap:6px}
+.af-life .agenda-cover .agenda-strip button {min-height:74px;gap:6px}
+.af-life .agenda-cover .agenda-strip button b {font-weight:620;letter-spacing:-.03em}
+.af-life .agenda-cover .agenda-strip button i {font-size:12px}
+.af-life .upcoming-title,.af-life .upcoming-title h2 {display:flex;align-items:center;gap:12px}
+.af-life .upcoming-title {padding-inline:16px}
+.af-life .red-week-empty {min-height:44px;margin-block:-7px}
+.af-life .red-week-empty > :last-child {max-width:40%;overflow-wrap:anywhere}
+.af-life .personal-week button[aria-current=date]::before {display:none}
+.af-life .personal-week button[aria-current=date]:not([aria-pressed=true]) span:nth-child(2) {color:var(--accent-ink)}
+.af-life .personal-week button[aria-pressed=true] > span:last-child:not(.bg-warning) {background:transparent}
+body .af-life .personal-week button[aria-pressed=true],
+body .af-life .agenda-strip button[aria-pressed=true],
+body .af-life .diary-week button[aria-pressed=true],
+body .af-life .af-life-calendar button[aria-pressed=true]>.rounded-full.h-9,
+body .red-date-picker button[aria-pressed=true]>.rounded-full {
+  background:var(--date-red)!important;
+  color:white;
+  box-shadow:var(--date-edge)!important;
+}
+body .af-life .personal-week button[aria-pressed=true]>span,
+body .af-life .agenda-strip button[aria-pressed=true]>i {color:white}
+.red-date-picker button>.rounded-full {border-radius:11px}
+body .af-life .af-life-calendar button[aria-current=date]:not([aria-pressed=true])>.rounded-full.h-9 {
+  background:color-mix(in srgb,var(--accent) 10%,var(--surface));
+  color:var(--accent-ink);
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent-ink) 44%,transparent);
+}
+.agenda-home37 .agenda-later-row {padding-block:13px}
+.agenda-home37 .agenda-today-row {min-height:56px}
+.agenda-home37 header {padding-block:16px}
+@media(max-width:365px) {
+  .af-life .diary-days {padding-inline:11px}
+  .af-life .agenda-cover .agenda-strip,.af-life .diary-week {gap:3px}
+  .planner36 .af-life .planner36-summary {padding:13px}
+  .planner36 .day-rhythm {gap:10px}
+  .planner36 .planner36-list .planner36-row {gap:10px}
+  .agenda-home37 .agenda-later-row {gap:8px}
+}
+[data-text=xl] .planner36 .task-curve[data-compact] svg {height:64px}
+[data-text=xl] .af-life .red-week-empty {flex-wrap:wrap}
+[data-text=xl] .af-life .red-week-empty > :last-child {max-width:100%}

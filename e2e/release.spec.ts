@@ -56,9 +56,13 @@ test("Демо из настроек не заменяет личную базу
   await profile(page);
   await active(page).getByRole("button",{name:"Настройки",exact:true}).click();
   await active(page).getByRole("button",{name:"Резервные копии и данные"}).click();
+  const before = await page.evaluate(() => localStorage.getItem("kapital-prefs"));
   await active(page).getByRole("button",{name:"Открыть демо"}).click();
   await expect(page.locator(".nf-balance")).toContainText("2 480 000");
   await page.reload();
+  await expect(page.locator("body")).toHaveAttribute("data-palette", "ardessa");
+  await expect(page.locator(".nf-actions .money-mark")).toHaveCount(3);
+  expect(await page.evaluate(() => localStorage.getItem("kapital-prefs"))).toBe(before);
   await page.getByRole("button",{name:"Выйти из демо",exact:true}).click();
   await expect(page.locator(".nf-balance")).toContainText("10 777");
 });

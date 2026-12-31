@@ -11,14 +11,15 @@ import { useData } from "../../store/store";
 import type { AppData } from "../../store/types";
 import { nav } from "../../store/ui";
 import { undoable } from "../../store/undo";
-import { CalendarDays, CircleCheck, ShieldCheck, Target, Wallet } from "../../ui/glyphs";
+import { DateMark, Facet } from "../../ui/Facet";
 import { Button } from "../../ui/primitives";
 import "./allocation.css";
 
 const format = (n: number, currency: string) => formatMoney(n, { currency, kopecks: "auto" });
 const fields = ["payments", "reserve", "goal"] as const;
-const colors = ["#f1bc72", "#78bfff", "#b39bff", "#5fddbb"];
-const icons = [CalendarDays, ShieldCheck, Target, Wallet];
+const colors = ["#ff6271", "#a4bcff", "#ffcd87", "#5fddbb"];
+const icons = ["calendar", "lock", "goal", "wallet"] as const;
+const tones = ["red", "ice", "amber", "mint"] as const;
 const labels = () => [tr("Платежи"), tr("Резерв"), tr("На цель"), tr("На жизнь")];
 const input = (amount: number) => {
   const formatted = formatNumber(amount, { kopecks:"auto" });
@@ -66,7 +67,7 @@ function Picker({ data, incomeId }: { data: AppData; incomeId?: string }) {
       : receipt ? <>
         <Hero draft={receipt} title={tr("Доход распределён")} subtitle={formatDate(receipt.day)} />
         <Summary draft={receipt} data={data} />
-        <p className="a36-info"><CircleCheck size={20} />{tr("Это разбивка на дату распределения. Повторно провести её нельзя.")}</p>
+        <p className="a36-info"><Facet name="check" size={23} tone="mint"/>{tr("Это разбивка на дату распределения. Повторно провести её нельзя.")}</p>
       </> : <p className="a36-panel">{ctx ? tr("На этом счёте нет доступного остатка.") : tr("Это поступление недоступно для распределения.")}</p>}
   </>;
 }
@@ -87,7 +88,7 @@ function Hero({ draft, title, subtitle, choose, limits, update }: {
   const adjust = (value: number) => update?.(active, Math.max(0, Math.min(maximum, value)));
   const interactive = !!update;
   return <section className="a36-cover">
-    <div>{title}</div>
+    <div className="review-key"><Facet name="money" tone="mint" size={28}/>{title}</div>
     <strong><span key={draft.incomeId} className="num-display cash-figure">{format(draft.total,draft.currency)}</span></strong>
     <p>{subtitle}</p>
     <div className="a36-flow">
@@ -139,7 +140,7 @@ function Summary({ draft, data }: { draft: AllocationDraft; data: AppData }) {
   const parts = values(draft);
   return <section className="a36-panel">
     {labels().map((name, i) => <div key={i} className="a36-summary">
-      <div><i style={{ background: colors[i] }} />{name}{parts[i] > 0 && <small>{names[i]}</small>}</div>
+      <div><span className="review-key"><Facet name={icons[i]} tone={tones[i]} size={24}/>{name}</span>{parts[i] > 0 && <small>{names[i]}</small>}</div>
       <b className="num">{format(parts[i], draft.currency)}</b>
     </div>)}
   </section>;
@@ -196,10 +197,9 @@ function Editor({ ctx, keep }: { ctx: AllocationContext; keep: () => void }) {
       </div>
       <section className="a36-panel">
         {names.map((name, i) => {
-          const Icon = icons[i];
           return <div key={i} ref={el => { refs.current[i] = el; }} className="a36-row" style={{ "--a36-color": colors[i] } as CSSProperties}>
             <div className="a36-line">
-              <span><span className="a36-icon"><Icon size={20} /></span>{name}</span>
+              <span><span className="a36-icon"><Facet name={icons[i]} tone={tones[i]} size={25}/></span>{name}</span>
               {i < 3 ? <label className="a36-input">
                 <input aria-label={name} inputMode="decimal" value={amounts[i]} onFocus={e => e.currentTarget.select()}
                   maxLength={23}
@@ -209,7 +209,7 @@ function Editor({ ctx, keep }: { ctx: AllocationContext; keep: () => void }) {
             </div>
             {i === 0 && (ctx.items.length ? <details>
               <summary>{tr("Платежи со счёта за 30 дней · {0}", money(ctx.due))}</summary>
-              {ctx.items.map((item, index) => <div className="a36-event" key={index}><span>{formatDate(item.date)} · {item.title}</span><b>{money(item.amount)}</b></div>)}
+              {ctx.items.map((item, index) => <div className="a36-event" key={index}><DateMark date={item.date} size={36}/><span>{formatDate(item.date)} · {item.title}</span><b>{money(item.amount)}</b></div>)}
             </details> : <small>{tr("На 30 дней по этому счёту нет запланированных платежей.")}</small>)}
             {i === 1 && (ctx.destinations.length ? <select aria-label={tr("Счёт для резерва")} value={base.reserveId ?? ""}
               onChange={e => setBase({ ...base, reserveId: e.target.value || undefined })}>

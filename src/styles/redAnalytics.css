@@ -1,0 +1,147 @@
+/* Red is the spending trace. The account and date pickers stay secondary
+   to the main money tabs. Keep both start and end of the plot unobscured. */
+body[data-palette=ardessa] .a36 {--a36-gold:var(--accent-ink)}
+body .a36 .a35-nav {
+  margin-block:8px 0;gap:12px;padding:0;background:none;box-shadow:none;
+  border-radius:0;border-bottom:1px solid var(--line);
+}
+body .a36 .a35-nav > button {
+  position:relative;display:flex;align-items:center;justify-content:center;
+  gap:8px;min-height:48px;border-radius:0;line-height:1.28;
+}
+body .a36 .a35-nav > button svg,.red-chart-title > svg,.spend37-heading h2 svg {flex:none}
+body .a36 .a35-nav > button[aria-selected=true],
+body[data-theme=dark][data-palette=ardessa] .a36 .a35-nav > button[aria-selected=true] {
+  background:none!important;box-shadow:none!important;color:var(--ink);font-weight:700;
+}
+body .a36 .a35-nav > button[aria-selected=true]::after {
+  content:"";position:absolute;inset:auto 16% -1px;height:2px;background:var(--accent);
+  transform:skewX(-35deg);border-radius:1px;
+}
+body .a36 .fin33-filters.flow-filters {padding-block:3px 7px}
+body .a36 .fin33-filters.flow-filters > .flow-wallet-filter {
+  max-width:37%;background:var(--mist37);padding-inline:10px;
+}
+body .a36 .fin33-analysis.overview37 {--report-gutter:16px}
+body .a36 .spend37 {padding-top:10px}
+.red-chart-title,.spend37-heading h2 {
+  display:flex;align-items:center;gap:8px;min-width:0;overflow-wrap:anywhere;line-height:1.28;
+}
+body .a36 .spend37-heading {flex-wrap:wrap;gap:0 10px}
+body .a36 .spend37-heading button span {
+  padding:0;background:none;border:0;box-shadow:none;color:var(--ink-2);
+}
+body .a36 .spend37-heading h2 .money-mark {width:23px;height:23px}
+body .a36 .spend37-total {margin-block:4px 8px}
+body .a36 .spend37-delta {row-gap:4px}
+body .a36 .overview37 .a34-expand {min-height:48px;gap:12px}
+body .a36 .overview37 .a34-expand[aria-expanded=true] {margin-bottom:6px}
+.a36 .a34-compare .a34-switch {gap:8px}
+.a36 .a34-compare .a34-switch + p {margin-block:12px}
+.a36 .a34-compare .a36-compare-cash {background-image:none}
+
+/* Identical scales for all categories. The selected line uses the same
+   colour as the category chip and the proportional mark directly below it. */
+.a36 .red-shares {margin:2px 0 8px;border-block-start:1px solid var(--line)}
+body .a36 .overview37 .red-shares .nf-legend {
+  grid-template-columns:38px minmax(0,1fr) minmax(28%,40%);
+  grid-template-areas:"icon title value" "icon track share";
+  min-height:66px;gap:3px 12px;padding-block:10px;
+}
+.a36 .red-shares .spend37-icon {grid-area:icon}
+.a36 .red-share-name {grid-area:title;font-weight:550;min-width:0}
+body .a36 .overview37 .red-shares .nf-legend .red-share-value {grid-area:value;text-align:right}
+body .a36 .overview37 .red-shares .nf-legend .red-share-percent {
+  grid-area:share;text-align:right;line-height:1.32
+}
+.red-share-meter {
+  grid-area:track;min-width:0;height:4px;border-radius:2px;overflow:hidden;
+  transform:skewX(-20deg);background:var(--line)
+}
+.red-share-meter > span {display:block;height:100%}
+body .a36 .overview37 .red-shares .nf-legend[aria-pressed=true] {
+  background:color-mix(in srgb,var(--accent-ink) 5%,transparent);
+  box-shadow:0 0 0 1px var(--line-strong);padding-inline:6px;
+  margin-inline:-6px;width:calc(100% + 12px);
+}
+@media (prefers-reduced-motion:no-preference) {
+  body[data-motion=on] .red-share-meter > span {transition:width .24s ease-out}
+}
+body .a36 .a35 {gap:16px;padding:12px 16px 36px}
+body .a36 .a35-hero,body .journal-ticket.on-dark {
+  background:#10141d;box-shadow:inset 0 1px #ffffff1a,inset 0 0 0 1px #ffffff0a;
+  border-radius:22px;text-shadow:none;padding:18px 16px;
+}
+body .a36 .a35-hero {--a35-line:#ff4e5e}
+body .a36 .a35-hero h2,.a36 .a35-summary {gap:10px}
+body .a36 .a35-card {border:0;padding:16px;background:var(--pane37);box-shadow:var(--edge37)}
+.a36 .a35-item {gap:12px}
+.a36 .a35-item > :first-child {flex-shrink:0}
+.a36 .a35 .a35-days {gap:5px;margin-block:12px}
+.a36 .a35 .a35-days button[aria-pressed=true] {
+  background:color-mix(in srgb,var(--accent-ink) 18%,var(--surface));
+  color:var(--ink);box-shadow:inset 0 0 0 1px var(--accent-ink)
+}
+.a36 .a35 .a35-days button:not([data-warning=true],[aria-pressed=true]) i {color:var(--accent-ink)}
+.a36 .a35 .a35-modes {gap:9px}
+.a36 .a35 .a35-modes button[aria-pressed=true] {
+  background:var(--mist37);box-shadow:var(--edge37);color:var(--ink)
+}
+body .a36 .a35 .a35-period > div > button[aria-pressed=true] {
+  background:var(--ink);color:var(--bg)
+}
+body .a36 .a35 .a35-card summary {min-height:44px}
+.a36 .a35 .a35-link {min-height:44px;padding-top:8px}
+.a36 .a35 .a35-axis {margin-top:5px}
+.a36 .a35 .a35-summary {margin-top:16px;padding-top:16px;border-color:#fff2}
+.a36 .a35 .a35-main {letter-spacing:var(--num-display-tracking)}
+.a36 .red-spend-days {--heat-ink:var(--ink)}
+body[data-theme=dark][data-palette=ardessa] .a36 .red-spend-days {--heat-ink:#de142e}
+body[data-theme=dark][data-palette=ardessa] .a36 .red-spend-days button:enabled {color:#f8faff}
+.a36 .red-spend-days button {border-radius:10px;line-height:1.2;font-size:calc(13px * var(--text-scale))}
+.a36 .red-spend-days button[aria-pressed=true] {font-weight:750}
+
+/* The date tile and the transaction glyph sit on one common vertical axis. */
+body .journal-search {gap:12px}
+body .journal-hero.fin33-panel {padding:16px 16px 8px}
+body .journal-hero .journal-head .flow-caption {max-width:100%}
+body .journal-hero.fin33-panel .journal-compare {gap:12px;margin:14px 0}
+body .journal-hero.fin33-panel .journal-compare > div > span:first-child {gap:6px}
+body .journal-hero.fin33-panel .journal-compare .num {margin-top:5px}
+body .journal-hero .flow-total .flow-peek {gap:10px}
+body .journal-hero .flow-total {row-gap:4px}
+body .journal-days .journal-date,
+body[data-palette=ardessa][data-theme=dark] .journal-days .journal-date {
+  gap:12px;padding:0 13px 10px;margin:0 16px
+}
+body .journal-days .journal-date > :first-child {flex:none}
+body .journal-days .journal-date .text-caption {margin-top:2px}
+body .journal-days .journal-row,
+body[data-palette=ardessa][data-theme=dark] .journal-days .journal-row {
+  gap:12px;padding-inline:12px;min-height:70px
+}
+body .journal-ticket.on-dark .journal-identity {max-width:100%;gap:12px}
+body .journal-ticket.on-dark .journal-amount {margin-top:16px;text-shadow:none}
+body .journal-ticket.on-dark .journal-allocation {gap:12px;min-height:50px}
+body .journal-info .optics-row-material {gap:12px;min-height:56px}
+@media (max-width:365px) {
+  body .a36 .overview37 .red-shares .nf-legend {column-gap:9px}
+  body .journal-hero.fin33-panel .journal-compare {gap:8px}
+  body .journal-days .journal-date {padding-inline:8px}
+}
+.red-month {
+  display:flex;flex-direction:column;align-items:flex-start;justify-content:center;flex:none;
+  min-width:118px;min-height:80px;text-align:left;gap:8px;
+  padding:12px 14px;border-radius:18px;background:var(--pane37);box-shadow:var(--edge37)
+}
+.red-month[aria-current=date] {
+  background:color-mix(in srgb,var(--accent-ink) 6%,var(--surface));
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent-ink) 34%,transparent)
+}
+.red-month-label {
+  display:flex;align-items:center;gap:6px;color:var(--ink-2);
+  font-size:calc(13px * var(--text-scale));font-weight:550;text-transform:capitalize
+}
+.red-month .num {font-size:calc(17px * var(--text-scale));font-weight:630;line-height:1.25}
+body .a36 .fin-summary-tile {padding:14px;border-radius:18px}
+body .a36 .fin-chart-surface {border-radius:22px}

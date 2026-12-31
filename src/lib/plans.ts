@@ -34,26 +34,45 @@ export interface PlanSlot {
  * 26 + 26 + 18 thousand where 20 thousand has arrived shows the first piece 20
  * of 26 in. Received money beyond the schedule is simply extra.
  */
-export function planSchedule(plan: Plan, transactions: Transaction[]): PlanSlot[] {
+export function planSchedule(plan: Plan, transactions: Transaction[],
+  onCredit?: (tx: Transaction, due: DayKey, amount: Minor) => void
+): PlanSlot[] {
   const raw = plan.parts?.length ? [...plan.parts].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)) : [{ id: "all", date: plan.date, amount: plan.amount, label: undefined as string | undefined }];
   const got = new Map<string, Minor>(raw.map((p) => [p.id, 0]));
-  let pool = 0;
+  // When the month view asks for attribution, track the source of each
+  // amount without changing which instalment is covered. No ledger writes.
+  const sources: { tx: Transaction; amount: number }[] = [];
+  let pool = 0, index = 0;
   for (const t of transactions) {
     if (t.planId !== plan.id) continue;
     const part = t.planPartId ? raw.find((p) => p.id === t.planPartId) : undefined;
     if (!part) {
+      if (onCredit) sources.push({tx:t, amount:t.amount});
       pool += t.amount;
       continue;
     }
     const room = part.amount - (got.get(part.id) ?? 0);
     const take = Math.min(room, t.amount);
     got.set(part.id, (got.get(part.id) ?? 0) + take);
+    if (take) onCredit?.(t, part.date, take);
+    if (onCredit && t.amount > take) sources.push({tx:t, amount:t.amount - take});
     pool += t.amount - take;
   }
   return raw.map((p) => {
     const have = got.get(p.id) ?? 0;
     const extra = Math.min(p.amount - have, pool);
     pool -= extra;
+    if (onCredit) {
+      let remaining = extra;
+      while (remaining > 0 && index < sources.length) {
+        const source = sources[index];
+        const amount = Math.min(remaining, source.amount);
+        onCredit(source.tx, p.date, amount);
+        remaining -= amount;
+        source.amount -= amount;
+        if (!source.amount) index++;
+      }
+    }
     const total = have + extra;
     const left = p.amount - total;
     return { id: p.id, date: p.date, amount: p.amount, label: p.label, got: total, left, state: left === 0 ? "done" : total > 0 ? "partial" : "open" };

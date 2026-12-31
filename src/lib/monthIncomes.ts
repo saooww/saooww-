@@ -17,72 +17,119 @@ export function postedPlanIncomes(transactions: Transaction[], today: DayKey): T
   return transactions.filter(t => linkedBy(t, today) && Number.isSafeInteger(t.amount) && t.amount > 0);
 }
 
-/** Month totals follow due dates, not a split plan's first date. Pending
- * earlier payments remain actionable, separately from this month's target.
- * covered and received are amounts in base minor units. Only covered counts
- * towards the progress bar. A manually closed shortfall is no longer due. */
+/** Plan rows stay in their own currency. Dates determine two independent
+ * totals: the actual posting month and the scheduled instalment month. */
+export interface IncomeRow {
+  plan: Plan;
+  currency: string;
+  slots: PlanSlot[];
+  overdue: PlanSlot[];
+  receipts: Transaction[];
+  expected: number;
+  received: number;
+  covered: number;
+  left: number;
+  advance: number;
+  late: number;
+  towardsFuture: number;
+  towardsPast: number;
+  surplus: number;
+  invalid: boolean;
+}
+
 export function monthIncomes(plans: Plan[], transactions: Transaction[], wallets: Wallet[], settings: Settings, month: DayKey, today: DayKey) {
   const from = startOfMonth(month);
   const to = endOfMonth(month);
   const current = from <= today && to >= today;
+  const inPeriod = (day: DayKey) => day >= from && day <= to;
   const currencies = new Map(wallets.map(w => [w.id, w.currency]));
-  type Receipts = { items: Transaction[]; total: number; invalid: boolean };
-  const byPlan = new Map<string, Receipts>();
+  const byPlan = new Map<string, Transaction[]>();
+  const invalid = new Set<string>();
   for (const tx of transactions) {
     if (!linkedBy(tx, today) || tx.amount <= 0) continue;
-    const group: Receipts = byPlan.get(tx.planId) ?? { items: [], total: 0, invalid: false };
-    if (Number.isSafeInteger(tx.amount)) {
-      group.items.push(tx);
-      group.total += tx.amount;
-    } else group.invalid = true;
+    if (!Number.isSafeInteger(tx.amount)) { invalid.add(tx.planId); continue; }
+    const group = byPlan.get(tx.planId) ?? [];
+    group.push(tx);
     byPlan.set(tx.planId, group);
   }
   const due: IncomeDue[] = [];
+  const rows: IncomeRow[] = [];
   const missing = new Set<string>();
-  let overflow = false;
-  const all = new Set<Plan>();
-  let received = 0, expected = 0, covered = 0, left = 0, estimate = false, carry = false;
+  let overflow = false, estimate = false, carry = false;
+  let received = 0, expected = 0, covered = 0, left = 0, surplus = 0, advance = 0, late = 0;
+  let towardsFuture = 0, towardsPast = 0;
   for (const plan of plans) {
     if (plan.kind !== "income" || plan.status === "skipped") continue;
-    const receipts = byPlan.get(plan.id);
-    // Deleting the original wallet can leave a receipt in a second account.
+    // The groups are new arrays. Never reorder stored transactions.
+    const receipts = (byPlan.get(plan.id) ?? []).sort((a,b) => a.date.localeCompare(b.date));
     const currency = currencies.get(plan.walletId ?? "") ??
-      currencies.get(receipts?.items[0]?.walletId ?? "") ?? settings.baseCurrency;
-    const total = receipts?.total ?? 0;
-    const slots = planSchedule(plan, receipts?.items ?? []);
-    const extra = Math.max(0, total - plan.amount);
-    for (const slot of slots) {
-      if (slot.date > to) continue;
-      const pending = plan.status === "planned" && slot.left > 0;
-      if (slot.date < from) {
-        if (!current || !pending) continue;
-        carry = true;
-      } else {
-        // planSchedule apportions up to the target, honouring explicitly
-        // selected parts first. Only the last due part carries the excess,
-        // once even when the schedule spans multiple months.
-        const actual = slot.got + (slot === slots[slots.length - 1] ? extra : 0);
-        const full = toBase(slot.amount, currency, settings);
-        const matched = toBase(slot.got, currency, settings);
-        const got = toBase(actual, currency, settings);
-        if (full === null || matched === null || got === null) missing.add(currency);
-        else if (receipts?.invalid || ![plan.amount, total, slot.amount, actual, full + expected,
-          matched + covered, got + received].every(Number.isSafeInteger)) overflow = true;
-        else {
-          expected += full;
-          covered += matched;
-          received += got;
-          // Convert before subtraction so FX rounding cannot invent a cent.
-          if (pending) left += full - matched;
-          estimate ||= !!plan.estimate && pending;
-        }
+      currencies.get(receipts[0]?.walletId ?? "") ?? settings.baseCurrency;
+    let posted = 0, total = 0, extra = 0;
+    const credits: Transaction[] = [];
+    for (const tx of receipts) {
+      // Split extra money at the time it arrives, before a later explicit
+      // part match can reassign earlier payments. Only the funded portion
+      // belongs to the schedule, the ledger keeps the full receipt.
+      const amount = Math.min(tx.amount, Math.max(0, plan.amount - total));
+      if (amount > 0) credits.push(amount === tx.amount ? tx : {...tx, amount});
+      total += tx.amount;
+      if (inPeriod(dayOf(tx.date))) {
+        posted += tx.amount;
+        extra += tx.amount - amount;
       }
-      all.add(plan);
-      if (pending) due.push({ plan, slot, currency });
     }
+    let prepaid = 0, later = 0, future = 0, past = 0;
+    const schedule = planSchedule(plan, credits, (tx, date, amount) => {
+      const paid = dayOf(tx.date);
+      if (inPeriod(date)) {
+        if (paid < from) prepaid += amount;
+        if (paid > to) later += amount;
+      } else if (inPeriod(paid)) {
+        if (date > to) future += amount;
+        else past += amount;
+      }
+    });
+    const slots = schedule.filter(slot => inPeriod(slot.date));
+    const open = plan.status === "planned";
+    const overdue = current && open ? schedule.filter(slot => slot.date < from && slot.left > 0) : [];
+    if (!slots.length && !overdue.length && !posted) continue;
+    carry ||= !!overdue.length;
+    const target = slots.reduce((sum,s) => sum + s.amount, 0);
+    const matched = slots.reduce((sum,s) => sum + s.got, 0);
+    const rest = open ? Math.max(0, target - matched) : 0;
+    const unsafe = invalid.has(plan.id) || ![plan.amount,total,target,matched,posted,extra].every(Number.isSafeInteger);
+    rows.push({plan, currency, slots, overdue, receipts, expected:target, received:posted,
+      covered:matched, left:rest, advance:prepaid, late:later, towardsFuture:future,
+      towardsPast:past, surplus:extra, invalid:unsafe});
+    if (unsafe) { overflow = true; continue; }
+    if (open) for (const slot of [...overdue, ...slots]) {
+      if (slot.left > 0) due.push({plan,slot,currency});
+    }
+    const convert = (value: number) => toBase(value, currency, settings);
+    const full = convert(target);
+    if (full === null) { missing.add(currency); continue; }
+    const paid = convert(posted), credited = convert(matched), regular = convert(posted - extra);
+    const before = convert(prepaid), after = convert(later), ahead = convert(future), behind = convert(past);
+    if (paid === null || credited === null || regular === null || before === null || after === null ||
+        ahead === null || behind === null) { missing.add(currency); continue; }
+    // Subtract after conversion to avoid manufacturing fractions of a cent.
+    if (![full + expected, paid + received, credited + covered, regular, before + advance, after + late,
+      ahead + towardsFuture, behind + towardsPast].every(Number.isSafeInteger)) { overflow = true; continue; }
+    expected += full;
+    received += paid;
+    covered += credited;
+    if (open) left += full - credited;
+    surplus += paid - regular;
+    advance += before;
+    late += after;
+    towardsFuture += ahead;
+    towardsPast += behind;
+    estimate ||= !!plan.estimate && rest > 0;
   }
-  due.sort((a, b) => a.slot.date.localeCompare(b.slot.date));
-  const list = [...new Set([...due.map(x => x.plan), ...all])];
-  return { list, overflow, expected, covered, received, surplus: received - covered, left,
-    next: due[0] as IncomeDue | undefined, estimate, today, month, carry, missing: [...missing] };
+  due.sort((a,b) => a.slot.date.localeCompare(b.slot.date));
+  const order = new Map([...new Set(due.map(x=>x.plan.id))].map((id,i) => [id,i]));
+  rows.sort((a,b) => (order.get(a.plan.id) ?? order.size) - (order.get(b.plan.id) ?? order.size));
+  return { list: rows.map(r => r.plan), rows, overflow, expected, covered, received, surplus, left,
+    advance, late, towardsFuture, towardsPast, next: due[0] as IncomeDue | undefined,
+    estimate, today, month:from, carry, missing: [...missing] };
 }

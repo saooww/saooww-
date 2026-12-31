@@ -1,7 +1,9 @@
 import { useState, type ReactNode } from "react";
 import { tr } from "../../i18n/i18n";
 import { Screen } from "../../nav/Screen";
-import { Check, ChevronLeft, ChevronRight, Pause, Plane, Play, X } from "../../ui/glyphs";
+import { GoalMark } from "../goals/GoalMark";
+import { Facet } from "../../ui/Facet";
+import { Check, ChevronLeft, ChevronRight, Pause, Play, X } from "../../ui/glyphs";
 import { Button, Segmented } from "../../ui/primitives";
 import { conversations, listeningRound } from "./dialogues";
 import { Playback, ReadingSpeed, useReader } from "./Listen";
@@ -72,7 +74,7 @@ function Listening() {
   }
   if (!exercise) return <div className="pt-4 text-center">
     <div role="status">
-      <h3 className="text-headline font-semibold">{tr("Тренировка завершена")}</h3>
+      <h3 className="red-sky-heading justify-center text-headline font-semibold"><Facet name="check" size={26} tone="mint"/>{tr("Тренировка завершена")}</h3>
       <p className="my-3 text-title-1 font-display num">{tr("Верно {0} из {1}", round.length - mistakes.length, round.length)}</p>
     </div>
     {mistakes.length > 0 && <Button className="mb-2" block size="md" onClick={() => restart(true)}>{tr("Повторить ошибки")}</Button>}
@@ -132,7 +134,7 @@ export function Practice({ children, action }: { children?: ReactNode; action?: 
   return <section aria-label={title} className="en-practice panel mx-4 rounded-[22px] border border-line">
     <div className="en-art">
       <div className="flex items-center justify-between gap-2">
-        <Plane size={20} aria-hidden />
+        <GoalMark name="Plane" size={34} />
         {action}
       </div>
       <h2 className="mt-3 text-title-2 font-semibold">{title}</h2>

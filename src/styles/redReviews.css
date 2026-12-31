@@ -1,0 +1,76 @@
+/* Weekly review and formal reports share the same two traces as the ledger.
+   A single empty day ends a trace, so future days never read as zero. */
+body :is(.wk36,.r35,.alloc36) {padding-inline:16px;gap:12px;max-width:760px;margin:auto}
+body :is(.wk36,.r35,.alloc36) .review-key,
+body .wk36 .wk36-date {display:flex;align-items:center;gap:8px;min-width:0;line-height:1.28}
+body :is(.wk36,.r35,.alloc36) :is(.wk36-hero,.r35-hero,.a36-cover) {
+  padding:16px;background:#11151d;text-shadow:none;color:#f6f7fb;
+  box-shadow:inset 0 1px #ffffff18,inset 0 0 0 1px #ffffff09;
+  border-radius:22px;min-height:0;
+}
+body :is(.wk36,.r35,.alloc36) :is(.wk36-panel,.r35-box,.a36-panel) {
+  border-radius:22px;box-shadow:var(--edge37);background:var(--pane37,var(--surface))
+}
+body .wk36 .wk36-hero {
+  background:linear-gradient(90deg,#090e17 0%,#090e17dd 39%,#0a0c1525 100%),
+    linear-gradient(0deg,#070b13 2%,transparent 73%),url("../assets/atlas36/weekly.webp") 93% 44% / cover,#10141b;
+}
+body .wk36 .wk36-hero .wk36-caption {margin-top:16px}
+body .wk36 .wk36-net {margin-top:6px;letter-spacing:-.04em}
+body .wk36 .wk36-split {margin-top:16px;padding-top:12px}
+body .wk36 .wk36-split>div::before {content:none}
+body .wk36 .wk36-split .num {margin-top:5px}
+body .wk36 .wk36-pager {margin:0;gap:12px}
+body .wk36-pager button {background:var(--mist37);border-radius:50%}
+body .wk36 .wk36-date {color:#ebedf4}
+body .wk36 .wk36-panel {padding:16px}
+body .wk36 .wk36-row {gap:12px}
+body .wk36 .wk36-series>span:first-child::before {
+  background:var(--tint);box-shadow:none;width:12px;height:3px;border-radius:1px
+}
+body .wk36 .wk36-series+.wk36-series>span:first-child::before {
+  background:linear-gradient(90deg,var(--tint) 40%,transparent 40% 60%,var(--tint) 60%)
+}
+body .wk36 .wk36-panel[data-kind] {--prior:var(--ink-2)}
+body .wk36 .wk36-series {gap:6px}
+body .wk36 .wk36-chart {margin:15px 0 0;--h:clamp(100px,28vw,130px)}
+body .wk36 .wk36-chart button {align-items:center;padding:calc(var(--h) + 4px) 0 0}
+body .wk36 .wk36-chart button b {font-weight:500;line-height:1.2}
+body .wk36 .wk36-chart button small {font-size:1.08em;color:inherit;font-weight:650;margin-top:3px}
+body .wk36 .wk36-chart button[aria-pressed=true] b {background:var(--accent);color:var(--accent-on)}
+.red-review-plot {position:absolute;inset:0;display:block;width:100%;height:100%;pointer-events:none;overflow:visible}
+.wk36 .red-review-plot {height:var(--h)}
+.week-spot {display:grid;place-items:center;flex:0 0 40px}
+body .wk36 .wk36-hints [data-week-action] {gap:12px}
+body .r35 .r35-vs {text-shadow:none;max-width:none;color:#c1cada}
+body .r35 .r35-files {gap:12px}
+body .r35 .r35-files button {min-height:50px;border-radius:16px;background:var(--pane37);box-shadow:var(--edge37)}
+body .r35 .r35-plot {background:none;box-shadow:none;isolation:isolate}
+body .r35 .r35-box {padding:16px}
+.review-axis {display:grid;align-items:center;margin-bottom:4px;line-height:1.2}
+.review-axis span {justify-self:center;white-space:nowrap}
+.review-axis span:first-child {justify-self:start}
+.review-axis span:last-child:not(:first-child) {justify-self:end}
+body .r35 .r35-track {height:4px;transform:skewX(-20deg)}
+body .alloc36 .a36-outputs {gap:6px}
+body .alloc36 .a36-source select {margin-top:8px;min-height:48px}
+body .alloc36 .a36-cover p {max-width:100%;color:#cad2df}
+body .alloc36 .a36-balance {background:var(--surface);box-shadow:var(--edge37);padding-inline:16px}
+body .alloc36 .a36-balance h2 {color:var(--ink-2)}
+body .alloc36 .a36-balance .a36-live {color:var(--positive)}
+body .alloc36 .a36-balance button {color:var(--accent-ink)}
+body .alloc36 .a36-row select {margin-top:8px}
+body .alloc36 .a36-icon {background:transparent}
+body .alloc36 .a36-event {gap:12px}
+body .alloc36 .a36-event span {min-width:0;flex:1}
+body .alloc36 .a36-event b {max-width:45%;font-variant-numeric:tabular-nums}
+body .alloc36 .a36-range::-webkit-slider-thumb {
+  width:21px;height:21px;background:var(--a36-color);border:3px solid white;border-radius:50%;box-shadow:0 0 0 4px #0003
+}
+@media (max-width:365px) {
+  body :is(.wk36,.r35,.alloc36) {padding-inline:12px}
+  body .wk36 .wk36-panel,body .r35 .r35-box {padding-inline:12px}
+}
+body:is([data-text=l],[data-text=xl]) :is(.wk36-split,.wk36-readings,.a36-line) {display:flex;flex-direction:column;gap:12px;align-items:stretch}
+body:is([data-text=l],[data-text=xl]) .wk36-series+.wk36-series {padding:0;border-left:none}
+body:is([data-text=l],[data-text=xl]) .alloc36 .a36-input {max-width:100%}

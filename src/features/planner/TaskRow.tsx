@@ -1,7 +1,8 @@
+import { Facet } from "../../ui/Facet";
 import { usePrivateText } from "../../ui/privateText";
 import { memo, useRef, useState } from "react";
 import { AnimatePresence, animate, motion, useMotionValue, useTransform } from "framer-motion";
-import { AlignLeft, CalendarDays, Camera, Flag, ListChecks, Repeat, Sunrise, Trash2 } from "../../ui/glyphs";
+import { AlignLeft, Camera, ListChecks, Repeat, Sunrise, Trash2 } from "../../ui/glyphs";
 import { cn } from "../../lib/cn";
 import { dueLabel } from "../../lib/tasks";
 import { useToday } from "../../store/hooks";
@@ -69,12 +70,13 @@ export interface TaskRowProps {
   /** Show the list name (off inside the list itself) */
   showList?: boolean;
   seal?: boolean;
+  next?: boolean;
   /** Swipe left for «Завтра» and «Удалить» */
   swipe?: boolean;
   onOpen?: (t: Task) => void;
 }
 
-export const TaskRow = memo(function TaskRow({ task, showDate = true, showList = true, seal, swipe = true, onOpen }: TaskRowProps) {
+export const TaskRow = memo(function TaskRow({ task, showDate = true, showList = true, seal, next, swipe = true, onOpen }: TaskRowProps) {
   const today = useToday();
   const project = useData((s) => (task.projectId ? s.projects.find((p) => p.id === task.projectId) : undefined));
   const animated = useOpticalMotion();
@@ -97,10 +99,10 @@ export const TaskRow = memo(function TaskRow({ task, showDate = true, showList =
   const subsDone = subs.filter((s) => s.done).length;
   const showDue = showDate && task.due && !(task.due === today && !overdue);
   const photos = task.photos?.length ?? 0;
-  const meta = showDue || (showList && project) || subs.length > 0 || task.repeat !== "none" || !!task.note || photos > 0;
+  const meta = next || showDue || (showList && project) || subs.length > 0 || task.repeat !== "none" || !!task.note || photos > 0;
 
   const body = (
-    <div data-task-state={task.done ? "done" : overdue ? "overdue" : seal ? "focus" : "active"}
+    <div data-next={next || undefined} data-task-state={task.done ? "done" : overdue ? "overdue" : seal ? "focus" : "active"}
       className={cn("planner36-row flex min-h-[58px] w-full items-center gap-3 px-4", meta ? "py-2.5" : "py-2")}>
       <TaskCheck task={task} seal={seal} />
       <button
@@ -114,14 +116,15 @@ export const TaskRow = memo(function TaskRow({ task, showDate = true, showList =
       >
         <span className="min-w-0 flex-1">
           <span className={cn("planner36-title block text-body transition-colors duration-300", task.done ? "text-ink-3 line-through decoration-ink-3" : "text-ink")}>
-            {task.priority > 0 && !task.done && <Flag size={14} aria-label={task.priority === 2 ? tr("Высокий приоритет") : tr("Приоритет")} className={cn("mr-1.5 inline align-baseline", task.priority === 2 ? "fill-current text-accent-ink" : "text-warning")} />}
-            {display(task.title)}
+            {task.priority > 0 && !task.done && <span role="img" aria-label={task.priority === 2 ? tr("Высокий приоритет") : tr("Приоритет")} className="inline-flex align-[-2px]"><Facet name="flag" size={16} tone={task.priority === 2 ? "red" : "amber"}/></span>}
+            {seal && !task.done && <span className="sr-only">{tr("Главное")} · </span>}{display(task.title)}
           </span>
           {meta && !task.done && (
             <span className="planner36-meta mt-1 flex min-w-0 items-center gap-2.5 text-footnote text-ink-2">
+              {next && <span className="planner-next-label">{tr("Следующее дело")}</span>}
               {showDue && (
                 <span className={cn("flex shrink-0 items-center gap-1", overdue && "text-negative")}>
-                  <CalendarDays size={12} strokeWidth={2.1} />
+                  <Facet name="calendar" size={15} tone={overdue ? "red" : "silver"} />
                   {dueLabel(task.due!, today)}
                 </span>
               )}
@@ -216,13 +219,13 @@ export const TaskRow = memo(function TaskRow({ task, showDate = true, showList =
 });
 
 /** A rounded panel of task rows that animates rows in and out. */
-export function TaskList({ tasks, empty, ...rowProps }: { tasks: Task[]; empty?: React.ReactNode } & Omit<TaskRowProps, "task">) {
+export function TaskList({ tasks, empty, nextId, highlightDay, ...rowProps }: { tasks: Task[]; empty?: React.ReactNode; nextId?: string; highlightDay?: string } & Omit<TaskRowProps, "task">) {
   if (!tasks.length) return empty ? <>{empty}</> : null;
   return (
     <div className="planner36-list mx-4 overflow-hidden panel rounded-lg [&>*+*]:hairline-t">
       <AnimatePresence initial={false}>
         {tasks.map((t) => (
-          <TaskRow key={t.id} task={t} {...rowProps} />
+          <TaskRow key={t.id} task={t} next={t.id === nextId} seal={!!highlightDay && t.focus === highlightDay} {...rowProps} />
         ))}
       </AnimatePresence>
     </div>

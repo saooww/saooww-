@@ -97,31 +97,19 @@
 .wk36-chart button[aria-pressed=true] b {color:var(--ink-inverse);background:var(--ink)}
 .wk36-chart i {
   --tint:var(--bar);
-  position:relative;width:28%;max-width:19px;border-radius:8px 8px 4px 4px;pointer-events:none;
-  background:
-    linear-gradient(90deg,rgba(255,255,255,.1),rgba(255,255,255,.28) 19%,transparent 43%,rgba(0,0,0,.12) 87%,transparent),
-    linear-gradient(180deg,color-mix(in srgb,var(--tint) 86%,white),var(--tint) 32%,color-mix(in srgb,var(--tint) 56%,transparent));
-  box-shadow:inset 0 1px 1px rgba(255,255,255,.65),inset 0 0 0 1px color-mix(in srgb,var(--tint) 38%,transparent),
-    0 3px 8px -3px color-mix(in srgb,var(--tint) 35%,transparent);
+  position:relative;width:24%;max-width:15px;border-radius:4px 4px 1px 1px;pointer-events:none;
+  background:linear-gradient(180deg,var(--tint),color-mix(in srgb,var(--tint) 48%,transparent));
 }
 .wk36-chart i:only-child {width:44%;max-width:24px}
 .wk36-chart i+i {--tint:var(--prior);opacity:.83}
 .wk36-chart i[data-empty=false] {min-height:2px}
-.wk36-chart i[data-empty=false]::before {
-  content:"";position:absolute;inset:1px 14% auto;height:min(30%,4px);border-radius:100%;
-  background:linear-gradient(to bottom,rgba(255,255,255,.75),transparent);
-}
 .wk36-chart i[data-empty=true] {box-shadow:none}
 .wk36-chart i[data-empty=true]::after {
   content:"";position:absolute;bottom:0;left:25%;width:50%;height:2px;border-radius:3px;
   background:color-mix(in srgb,var(--tint) 55%,transparent);
 }
 .wk36-chart[data-focused=true] button:not([aria-pressed=true]) i {opacity:.49}
-.wk36-chart button[aria-pressed=true] i[data-empty=false] {
-  opacity:1;
-  box-shadow:inset 0 1px 1px white,inset 0 0 0 1px color-mix(in srgb,var(--tint) 58%,transparent),
-    0 0 13px color-mix(in srgb,var(--tint) 41%,transparent);
-}
+.wk36-chart button[aria-pressed=true] i[data-empty=false] {opacity:1;background:var(--tint)}
 .wk36-delta {
   margin-top:11px;padding-top:12px;border-top:1px solid var(--line);font-size:.93em;color:var(--ink-2);
 }

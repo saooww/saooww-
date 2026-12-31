@@ -11,6 +11,9 @@ test("Три сценария цели сравнивают сроки, резе
   await view.getByRole("button",{name:/Открыть цель/}).click();
   const before = view.getByText("Осталось накопить",{exact:true}).locator("../..");
   const original = await before.innerText();
+  const forecast = view.getByRole("button",{name:"А если откладывать больше?"});
+  await expect(forecast).toHaveAttribute("aria-expanded","false");
+  await forecast.click();
   const toggle = view.getByRole("button",{name:"Сравнить три варианта"});
   await toggle.click();
   const panel = view.getByRole("region",{name:"А если откладывать больше?"});

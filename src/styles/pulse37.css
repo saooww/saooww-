@@ -1,0 +1,130 @@
+/* A rising edge follows the fraction left for today. */
+.daily-pulse {
+  --sea:#0558d0; --tide:#04b3ba; --crest:#a7fff1;
+  display:block;margin-top:11px;color:var(--crest)
+}
+.daily-pulse[data-tone=low] {--sea:#7e3252;--tide:#ec8b42;--crest:#ffe3a3}
+.daily-pulse[data-tone=warning] {--sea:#8d1440;--tide:#f94353;--crest:#ffd0a5}
+.reserve-light {
+  pointer-events:none;position:absolute;inset:auto 0 0 auto;z-index:-1;
+  display:block;width:min(66%,370px);height:100%;
+}
+.daily-pulse .pulse-caption {
+  display:flex;flex-flow:row wrap;gap:4px 14px;align-items:baseline;
+  color:var(--crest);font-weight:550;line-height:1.35;
+}
+.daily-pulse .pulse-caption .num {
+  overflow-wrap:anywhere;white-space:normal;
+  text-shadow:0 1px 5px #060e18;letter-spacing:-.01em
+}
+.allowance-hero .reserve-light {inset:0 0 auto auto;height:65%;mask-image:linear-gradient(black 74%,transparent)}
+.allowance-hero .allowance-readout,.nf-summary .nf-daily .allowance-readout {text-shadow:0 1px 6px #0005}
+@media (forced-colors:active),(prefers-contrast:more) {.daily-pulse .reserve-light {display:none}}
+body[data-theme=dark][data-palette=ardessa] .nf-summary .horizon-metric.nf-daily.cash36-hero {
+  background:linear-gradient(117deg,#18212c,#10171d 72%,#101b21);
+  box-shadow:inset 0 1px #e6f4ff20, inset 0 0 0 1px #a5e3fc09;
+  padding-block:16px;
+}
+body[data-theme=dark][data-palette=ardessa] .nf-summary .nf-daily.cash36-hero .horizon-caption {
+  letter-spacing:-.01em;font-weight:500;color:#d4deea;
+}
+body .nf-summary .nf-daily.cash36-hero .horizon-value {
+  margin-block:5px 0; font-size:clamp(31px,calc(10vw * var(--text-scale)),47px);
+  text-shadow:none; line-height:1.12;
+}
+.allowance-hero .daily-pulse+.allowance-tally {margin-top:12px;border-top-color:#ffffff20}
+.cash36-hero.allowance-hero .allowance-figure {
+  font-size:clamp(34px,calc(12vw * var(--text-scale)),54px);
+  text-shadow:none;line-height:1.11;
+}
+.allowance-hero.cash36-hero .allowance-caption {text-shadow:none}
+body[data-theme=dark][data-palette=ardessa] .allowance-sheet .allowance-hero.cash36-hero {
+  background:linear-gradient(115deg,#18212c,#10171d 74%,#0f1c22);box-shadow:var(--edge37)
+}
+
+
+/* The legend and the graph share an ink and a line style. Use the same
+   hierarchy in the account carousel and in the full monthly breakdown. */
+.pulse-month .income-target {--pulse-plan:#c3c8ff;--pulse-actual:#81f1cc}
+.pulse-month .income-timeline {margin:14px 0 16px}
+.pulse-month .income-timeline svg {
+  display:block; width:100%;height:clamp(72px,24cqw,105px);overflow:visible;
+}
+.income-timeline .pulse-dates {
+  position:relative; height:1.35em; margin-top:4px;
+  color:var(--ink-2);font-size:calc(12px * var(--text-scale));
+}
+.income-timeline .pulse-dates span {position:absolute; white-space:nowrap; transform:translateX(-50%); overflow-wrap:normal}
+.income-timeline .pulse-dates [data-mark=posted] {color:var(--pulse-actual);font-weight:620}
+.income-timeline .pulse-dates [data-mark=due] {color:var(--pulse-plan);font-weight:620}
+.pulse-month .income-summary .income-accent {color:var(--ink-2);font-weight:500;line-height:1.35}
+.income-target[data-curve]:not([data-advance]) .income-accent::before,
+.income-target[data-curve][data-advance] .income-progress>span:first-child::before,
+.income-target[data-curve]:not([data-planned]) .income-progress>span:first-child::before {
+  content:""; display:inline-block; width:15px; margin-right:7px; vertical-align:middle;
+  border-top:solid 2px var(--pulse-actual);
+}
+.income-target[data-curve][data-planned] .income-accent::before,
+.income-target[data-curve][data-advance] .income-progress>span:first-child::before,
+.income-target[data-curve]:not([data-planned]) .income-progress>span:first-child::before {
+  border-top:2px dashed var(--pulse-plan);
+}
+.pulse-month .income-target[data-curve] .income-progress {
+  color:var(--ink);font-weight:530;font-size:calc(14px * var(--text-scale));line-height:1.35;
+}
+.pulse-month .income-progress .income-extra {color:var(--pulse-actual)}
+body .pulse-month .income-month-nav:not(.is-mini) button {font-size:calc(16px * var(--text-scale))}
+.pulse-month .income-month-nav button:not(:nth-child(2)) {
+  background:color-mix(in srgb,var(--ink) 7%,transparent);
+  box-shadow:inset 0 1px 0 var(--line);border-radius:50%;
+}
+.pulse-month .income-surface.cash36-hero {padding-block:17px}
+body[data-theme=dark][data-palette=ardessa] .pulse-month .income-surface.cash36-hero {
+  background:linear-gradient(120deg,#171e29,#0e141e);box-shadow:var(--edge37)
+}
+body[data-theme=dark][data-palette=ardessa] .pulse-month .income-surface .income-amount {
+  font-size:clamp(35px,calc(14.5cqw * var(--text-scale)),54px);
+}
+.pulse-month .income-plan .income-edit-plan {
+  color:var(--ink);background:var(--mist37);padding:5px 13px;border-radius:20px;
+  font-size:calc(13px * var(--text-scale));line-height:1.28;margin-top:0;
+}
+.pulse-month .income-plan .income-ledger:first-of-type,
+.pulse-month .income-plan .sr-only+.income-ledger {border-top:1px solid var(--line);padding-top:13px}
+.pulse-month .income-ledger .income-post {padding-block:11px 6px}
+.pulse-month .income-ledger .income-post .card-thumb {width:39px;height:26px;flex-shrink:0;border-radius:5px}
+.pulse-month .income-ledger .income-post>.glyph {
+  width:29px;height:29px; padding:7px; border-radius:50%;background:var(--mist37);color:var(--ink);
+}
+.pulse-month .income-actions {margin-top:16px}
+.pulse-month .income-plan .income-actions button {line-height:1.3}
+.pulse-month .income-tools button {min-height:44px}
+.income-receipt .income-editor .income-editor-sum {
+  font-size:clamp(30px,calc(11cqw * var(--text-scale)),46px);
+  font-family:var(--font-num-display);letter-spacing:var(--num-display-tracking);
+  font-weight:var(--num-display-weight);margin-block:5px;
+}
+.income-editor .income-editor-sum input {font:inherit;letter-spacing:inherit;caret-color:var(--positive)}
+body[data-theme=dark][data-palette=ardessa] .income-editor .income-surface.cash36-hero {
+  background:var(--pane37);box-shadow:var(--edge37)
+}
+.income-editor .income-accounts button {min-height:62px;gap:10px}
+.income-editor .income-accounts button .card-thumb {width:39px; height:26px; flex:none}
+.income-editor .income-accounts button span:not(.card-thumb) {min-width:0}
+@media (max-width:360px) {
+  .pulse-month .income-ledger .income-post {gap:6px}
+  .pulse-month .income-ledger .income-post .card-thumb {display:none}
+}
+[data-text=xl] .pulse-month .income-ledger .income-post .card-thumb {display:none}
+[data-text=xl] .pulse-month .income-plan .income-actions {flex-wrap:wrap}
+[data-text=xl] .pulse-month .income-plan .income-actions button {flex-basis:100%}
+@media (prefers-contrast:more), (prefers-reduced-transparency:reduce) {
+  body[data-theme=dark][data-palette=ardessa] .pulse-month .income-surface.cash36-hero,
+  body[data-theme=dark][data-palette=ardessa] .allowance-sheet .allowance-hero.cash36-hero,
+  body[data-theme=dark][data-palette=ardessa] .nf-summary .horizon-metric.nf-daily.cash36-hero {
+    background:var(--surface);box-shadow:inset 0 0 0 1px var(--line-strong)
+  }
+}
+@supports (field-sizing:content) {
+  .income-editor .income-editor-sum input {field-sizing:content; flex:0 1 auto;min-width:1ch;max-width:100%}
+}

@@ -4,7 +4,8 @@ import { addDays, capitalize, formatRelative } from "../../lib/dates";
 import { showcase } from "../../store/showcase";
 import type { AppData, ID } from "../../store/types";
 import { nav } from "../../store/ui";
-import { CalendarDays, Check, Plus, SlidersHorizontal, Target, type LucideIcon } from "../../ui/glyphs";
+import { DateMark, Facet } from "../../ui/Facet";
+import { Check, SlidersHorizontal } from "../../ui/glyphs";
 import { useEvents } from "../plans/Plans";
 import { closestGoal, frequentExpense, personalItems, readPersonal, type PersonalItem } from "./personalActions";
 import "./personal.css";
@@ -72,17 +73,20 @@ function Suggestions({data,today,env,balances,picked,labels}:Props & {picked:Per
   const category = useMemo(()=>picked.includes("expense") ? frequentExpense(data,today) : undefined,[picked,data,today]);
   const goal = useMemo(()=>picked.includes("goal") ? closestGoal(data,balances,env) : undefined,[picked,data,balances,env]);
   const payment = picked.includes("payment") && events.find(e=>e.direction==="out" && !e.done && (e.amount??0)>0);
-  const actions: {id:PersonalItem; text:string; icon:LucideIcon; run:()=>void}[] = [];
-  if (category) actions.push({id:"expense",text:category.name,icon:Plus,run:()=>nav.sheet("composer", {
+  const actions: {id:PersonalItem; text:string; run:()=>void}[] = [];
+  if (category) actions.push({id:"expense",text:category.name,run:()=>nav.sheet("composer", {
     kind:"expense",categoryId:category.categoryId,walletId:category.walletId
   })});
-  if (payment) actions.push({id:"payment",text:capitalize(formatRelative(payment.date)),icon:CalendarDays,run:payment.onOpen});
-  if (goal) actions.push({id:"goal",text:goal.name,icon:Target,run:()=>nav.sheet("goalMoney",{goalId:goal.id,direction:"deposit"})});
+  if (payment) actions.push({id:"payment",text:capitalize(formatRelative(payment.date)),run:payment.onOpen});
+  if (goal) actions.push({id:"goal",text:goal.name,run:()=>nav.sheet("goalMoney",{goalId:goal.id,direction:"deposit"})});
   if (!actions.length) return <p className="text-footnote text-ink-2">{tr("Подсказки появятся, когда будут повторяющиеся траты, платежи или цели.")}</p>;
   const short = {expense:tr("Расход"),payment:tr("Платёж"),goal:tr("В цель")};
   return <div className="personal-list">
-    {actions.map(({id,text,icon:Icon,run})=><button type="button" key={id} data-action={id} aria-label={labels[id]+" · "+text} onClick={run}>
-      <span className="personal-icon"><Icon size={18}/></span>
+    {actions.map(({id,text,run})=><button type="button" key={id} data-action={id} aria-label={labels[id]+" · "+text} onClick={run}>
+      <span className="red-tool-mark">
+        {id==="payment" && payment ? <DateMark date={payment.date} size={36}/> :
+          <Facet name={id==="expense"?"expense":"goal"} size={30}/>}
+      </span>
       <span className="min-w-0">
         <span className="block text-caption text-ink-2">{short[id]}</span>
         <strong className="block truncate text-subhead">{text}</strong>

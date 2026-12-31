@@ -13,6 +13,7 @@ export default defineConfig({
   use: {
     baseURL: "http://localhost:4173",
     browserName: "chromium",
+    launchOptions: process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : undefined,
     viewport: { width: 402, height: 874 },
     deviceScaleFactor: 2,
     isMobile: true,

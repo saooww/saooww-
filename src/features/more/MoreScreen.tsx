@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import { dur, ease, spring } from "../../ui/motion";
+import { spring } from "../../ui/motion";
 import { useOpticalMotion } from "../../ui/useOpticalMotion";
 import { LogoMark } from "../../ui/Brand";
 import { showcase, exitShowcase } from "../../store/showcase";
@@ -9,10 +9,12 @@ import { profileShortcuts } from "./shortcuts";
 import { profileSum } from "./profileTools";
 import { usePrivateText } from "../../ui/privateText";
 import { isEmbedded } from "../../lib/backupFile";
-import { goalPercent } from "../goals/presentation";
-import { Fragment, useId, useMemo } from "react";
+import { GoalLight } from "../goals/GoalLight";
+import { GoalBalance } from "../goals/GoalBalance";
+import { ShortcutMark } from "./ShortcutMark";
+import { useMemo, useState } from "react";
 import { entriesBetween, sleepStats } from "../../lib/sleep";
-import { BookOpen, CalendarDays, WalletCards, ChartColumn, ChevronRight, Moon, Palette, Smartphone, FlaskConical, Search, Settings } from "../../ui/glyphs";
+import { ChevronDown, ChevronRight, Palette, Smartphone, FlaskConical, Search } from "../../ui/glyphs";
 import { cn } from "../../lib/cn";
 import { capitalForecast } from "../../lib/analytics";
 import { budgetStates } from "../../lib/insights";
@@ -29,42 +31,13 @@ import { Avatar, Button, Group, IconButton, Row } from "../../ui/primitives";
 import { getLang, locale, tr } from "../../i18n/i18n";
 import { usePhone } from "../home/nightfall/City";
 import { ProgressPanel } from "./ProgressPanel";
-import { OpticalGlyph, type OpticalGlyphName } from "../../ui/OpticalGlyph";
+import { DateMark, Facet } from "../../ui/Facet";
+import { nearestPayday, paydayChoices } from "../../lib/payday36";
 import { Money } from "../../ui/Money";
 
 
-
-/** The dial shows only the primary goal. Its minimum and cap match goalPercent. */
-function GoalDial({ value }: { value: number }) {
-  const animated = useOpticalMotion();
-  const id = "profile-goal-" + useId().replace(/:/g, "");
-  const arc = "M21.72 78.28A40 40 0 1 1 78.28 78.28";
-  return (
-    <svg viewBox="0 0 100 94" className="p36-dial" role="img" aria-label={goalPercent(value)} fill="none">
-      <defs>
-        <linearGradient id={id} x1="0" x2="1" y1=".1" y2=".84">
-          <stop stopColor="#ffe6b4"/><stop offset=".23" stopColor="#fdf9db"/>
-          <stop offset=".54" stopColor="#bc8b52"/><stop offset=".87" stopColor="#ffe6a5"/><stop offset="1" stopColor="#926438"/>
-        </linearGradient>
-        <radialGradient id={id+"-glass"} gradientUnits="userSpaceOnUse" cx="50" cy="50" r="44">
-          <stop offset=".8" stopColor="#107264"/><stop offset=".87" stopColor="#59d3ba"/>
-          <stop offset=".94" stopColor="#b5ffe9"/><stop offset=".98" stopColor="#4bc5af"/><stop offset="1" stopColor="#198570"/>
-        </radialGradient>
-      </defs>
-      <path d="M17.47 82.53A46 46 0 1 1 82.53 82.53" stroke={`url(#${id})`} strokeWidth="1.5"/>
-      <path d={arc} stroke="#050b12" strokeWidth="10"/>
-      <path d={arc} stroke="#2e404e" strokeWidth="8"/>
-      <motion.path d={arc} stroke={`url(#${id}-glass)`} strokeWidth="8"
-        initial={animated ? {pathLength:0} : false} animate={{pathLength:Math.min(1,Math.max(0,value))}}
-        transition={{ duration:animated ? dur.nav : 0, ease:ease.out }}/>
-      <path d="M27.37 72.63A32 32 0 1 1 72.63 72.63" pathLength="40" stroke="#ffe2b2" strokeDasharray=".26 .74" strokeWidth="3" opacity=".8"/>
-      <text x="50" y="55" fontSize={goalPercent(value).length > 6 ? 12 : 14} textAnchor="middle" fill="#fafafa" fontWeight="650">{goalPercent(value)}</text>
-      <path d="M48 79l2-3 2 3-2 3z" fill="#f3d9a7"/>
-    </svg>
-  );
-}
-
 export function MoreScreen() {
+  const [rewards, setRewards] = useState(false);
   const animated = useOpticalMotion();
   const press = animated ? {scale:.98} : undefined;
   const mobile = usePhone();
@@ -88,8 +61,6 @@ export function MoreScreen() {
   const since = !createdAt ? "" : getLang() === "ru" ? `${MONTHS_GEN[parseDay(createdAt.slice(0, 10)).getMonth()]} ${createdAt.slice(0, 4)}` : new Intl.DateTimeFormat(locale(), { month: "long", year: "numeric" }).format(parseDay(createdAt.slice(0, 10)));
 
   const s = useMemo(() => {
-    const goals = data.goals.filter((g) => !g.archived);
-    const goalProgress = goals.length ? goals.reduce((acc, g) => acc + goalInfo(g, goalSaved(g, env, balances), today).progress, 0) / goals.length : 0;
     const budgets = budgetStates(data, entries, today);
     const over = budgets.filter((b) => b.level === "over").length;
     const sorted = budgets.sort((a,b) => b.progress - a.progress);
@@ -104,15 +75,15 @@ export function MoreScreen() {
     const owedToMe = profileSum(debts.map(p => toBase(p.toMe, p.currency, data.settings)));
     const iOwe = profileSum(debts.map(p => toBase(p.fromMe, p.currency, data.settings)));
     const plans = data.plans.filter((p) => p.status === "planned" && p.date >= today).length;
-    return { tight, goals: goals.length, goalProgress, budgets: budgets.length, over, near, monthly, subs: subs.length, owedToMe, iOwe, debtCount: debts.length, plans };
-  }, [data, entries, balances, env, today]);
+    return { tight, budgets: budgets.length, over, near, monthly, subs: subs.length, owedToMe, iOwe, debtCount: debts.length, plans };
+  }, [data, entries, today]);
 
   const projection = useMemo(() => !data.settings.hideAmounts ? capitalForecast(data, balances, entries, today) : undefined, [data, balances, entries, today]);
+  const payday = useMemo(() => data.settings.hideAmounts ? undefined : nearestPayday(paydayChoices(data), today), [data,today]);
   const partial = !!skipped || !!projection?.missingRates.length || !!projection?.cashMissingRates.length;
   const debtIncomplete = s.owedToMe === null || s.iOwe === null;
   const incomplete = partial || debtIncomplete || s.monthly === null;
   const budgetName = s.tight?.categoryId ? data.categories.find(c => c.id === s.tight.categoryId)?.name : tr("Общий бюджет");
-  const order = ["target", "forecast", "analytics", "debt", "recurring", "categories"];
 
   const focus = data.goals.find(g => !g.archived && g.primary) ?? data.goals.find(g => !g.archived);
   const focusInfo = focus && goalInfo(focus, goalSaved(focus, env, balances), today);
@@ -128,7 +99,7 @@ export function MoreScreen() {
     <Screen title={tr("Профиль")} large actions={<IconButton icon={Search} label={tr("Поиск")} onClick={() => nav.sheet("search")} />}>
       <motion.button type="button" whileTap={press} transition={spring.press}
         className={cn("profile-identity", mobile && "nf-banner personal-profile")}
-        aria-label={tr("Настройки и профиль")} onClick={() => nav.push("settings")}>
+        aria-label={tr("Настройки")} onClick={() => nav.push("settings")}>
         <span className="profile-portrait">
           <Avatar name={display(name) || tr("Я")} size={50} />
           <span><LogoMark size={14}/></span>
@@ -137,20 +108,50 @@ export function MoreScreen() {
           <span className="profile-identity-name font-display">{display(name) || tr("Ваш профиль")}</span>
           <span className="text-footnote">{demo ? tr("Демонстрационные данные") : since ? tr("В Ardessa с {0}", since) : tr("Имя, оформление, данные")}</span>
         </span>
-        <span className="profile-change"><Settings size={19} /></span>
+        <span className="profile-change"><Facet name="settings" size={23}/><span>{tr("Настройки")}</span></span>
       </motion.button>
       <div className="nf-content profile-space">
       <nav className="profile-quick" aria-label={tr("Быстрые действия")}>
         {shortcuts.map(({key, title, icon: Icon, go}) =>
           <motion.button key={key} type="button" onClick={go} whileTap={press} transition={spring.press}>
-            <Icon size={20} /><span>{title}</span>
+            <ShortcutMark name={key} icon={Icon} /><span>{title}</span>
           </motion.button>
         )}
       </nav>
       <div className="flex flex-col gap-5">
         <div className="af-life-deck p36-deck">
+          <section className="p36-summary">
+            <motion.button type="button" data-module="target" className="p36-goal" onClick={()=>nav.push("goals")} whileTap={press} transition={spring.press}>
+              {focus?.cover !== "none" && <GoalLight />}
+              <span className="p36-kicker">
+                <Facet name="goal" size={24}/><span>{tr("Цели")}</span>
+                <ChevronRight size={16}/>
+              </span>
+              {focus && focusInfo && !data.settings.hideAmounts ? <>
+                <span className="p36-goal-name">{display(focus.name)}</span>
+                <GoalBalance key={focus.id} goal={focus} info={focusInfo} />
+              </> : <span className="p36-goal-name">{focus ? tr("Сумма скрыта") : tr("Квартира, отпуск")}</span>}
+            </motion.button>
+            <nav aria-label={tr("Финансы")} className="p36-tools">
+              {([
+                {to:"payday", title:tr("До зарплаты"), icon:"calendar"},
+                {to:"allocation", title:tr("Распределить доход"), icon:"money"},
+                {to:"weekly", title:tr("Обзор недели"), icon:"analytics"}
+              ] as const).map(({to,title,icon}) =>
+                <motion.button key={to} type="button" aria-label={title} onClick={()=>nav.push(to)} whileTap={press} transition={spring.press}>
+                  <span className="red-tool-mark">
+                    {to==="payday" && payday ? <DateMark date={payday.date} size={36}/> :
+                      <Facet name={icon} tone={to==="allocation" ? "mint" : to==="weekly" ? "ice" : "red"} size={30}/>}
+                  </span><span>{title}</span>
+                </motion.button>)}
+            </nav>
+          </section>
+          <h2 className="p36-finance-title text-headline font-semibold">{tr("Финансы")}</h2>
+          {incomplete && !data.settings.hideAmounts && <button type="button" className="min-h-11 text-left text-footnote text-warning" onClick={()=>nav.push("currencies")}>
+            {tr("Часть сумм не учтена")} {tr("— нет курса валюты →")}
+          </button>}
+          <div className="profile-modules">
           {[
-            { glyph: "target", hue: "mint", title: tr("Цели"), sub: s.goals ? data.settings.hideAmounts ? "••••" : tr("{0} · {1}%", s.goals, Math.round(s.goalProgress * 100)) : tr("Квартира, отпуск"), tone: "", go: () => nav.push("goals") },
             {
               glyph: "debt", hue: "amber",
               title: tr("Долги"),
@@ -168,43 +169,10 @@ export function MoreScreen() {
             { glyph: "recurring", hue: "violet", title: tr("Подписки"), sub: s.subs ? data.settings.hideAmounts ? "••••" : s.monthly === null ? tr("Неполные данные") : tr("{0} в месяц", formatMoney(s.monthly, { currency: data.settings.baseCurrency })) : tr("Регулярные списания"), tone: "", go: () => nav.push("subscriptions") },
             { glyph: "forecast", hue: "indigo", title: tr("Планы"), sub: s.plans ? pluralN(s.plans, ["операция", "операции", "операций"]) : tr("Покупки и прогноз"), tone: "", go: () => nav.push("plans") },
             { glyph: "categories", hue: "amber", title: tr("Категории"), sub: tr("{0} штук", data.categories.filter((c) => !c.archived).length), tone: "", go: () => nav.push("categories") }
-          ].sort((a,b) => order.indexOf(a.glyph) - order.indexOf(b.glyph)).map(t => t.glyph === "target" ? (
-            <Fragment key={t.glyph}>
-              <section className="p36-summary on-dark">
-                <motion.button type="button" data-module="target" className="p36-goal" onClick={t.go} whileTap={press} transition={spring.press}>
-                  <span className="p36-goal-copy">
-                    <span className="p36-kicker"><OpticalGlyph name="target" size={17}/><span>{t.title}</span><ChevronRight size={13}/></span>
-                    {focus && focusInfo && !data.settings.hideAmounts ? <>
-                      <span className="p36-goal-name">{display(focus.name)}</span>
-                      <span className="p36-amounts">
-                        <Money value={focusInfo.saved} currency={focus.currency} variant="hero" privacy />
-                        <span>{tr("из")} <Money value={focus.target} currency={focus.currency} privacy /></span>
-                      </span>
-                    </> : <span className="p36-goal-name">{t.sub}</span>}
-                  </span>
-                  {focusInfo && !data.settings.hideAmounts ? <GoalDial value={focusInfo.progress}/> : <OpticalGlyph name="target" size={38}/>}
-                </motion.button>
-                <nav aria-label={tr("Финансы")} className="p36-tools">
-                  {([
-                    {to:"payday", title:tr("До зарплаты"), icon:CalendarDays},
-                    {to:"allocation", title:tr("Распределить доход"), icon:WalletCards},
-                    {to:"weekly", title:tr("Обзор недели"), icon:ChartColumn}
-                  ] as const).map(({to,title,icon:Icon}) =>
-                    <motion.button key={to} type="button" aria-label={title} onClick={()=>nav.push(to)} whileTap={press} transition={spring.press}>
-                      <Icon size={19}/><span>{title}</span>
-                    </motion.button>)}
-                </nav>
-              </section>
-              <Personal data={data} today={today} balances={balances} env={env} />
-              <h2 className="p36-finance-title text-headline font-semibold">{tr("Финансы")}</h2>
-              {incomplete && !data.settings.hideAmounts && <button type="button" className="min-h-11 text-left text-footnote text-warning" onClick={()=>nav.push("currencies")}>
-                {tr("Часть сумм не учтена")} {tr("— нет курса валюты →")}
-              </button>}
-            </Fragment>
-          ) : (
+          ].map(t => (
             <motion.button key={t.glyph} type="button" data-module={t.glyph} onClick={t.go} data-life-hue={t.hue}
               className="p36-module" whileTap={press} transition={spring.press}>
-              <span className="p36-glyph"><OpticalGlyph name={t.glyph as OpticalGlyphName} size={21}/></span>
+              <ShortcutMark name={t.glyph==="categories" ? "categoryList" : t.glyph}/>
               <span className="p36-label">
                 <span>
                   <span className="block text-callout font-semibold">{t.title}</span>
@@ -216,16 +184,19 @@ export function MoreScreen() {
               <ChevronRight className="text-ink-3" size={16} aria-hidden />
             </motion.button>
           ))}
+          </div>
+          <Personal data={data} today={today} balances={balances} env={env} />
         </div>
 
         <Group header={tr("Личное")}>
-          <Row icon={ChartColumn} title={tr("Отчёты")} ariaLabel={tr("Отчёты")} subtitle={tr("Неделя, месяц и год · PDF и Excel")} chevron onClick={() => nav.push("reports")} />
-          <Row icon={BookOpen} title={tr("Английский")} ariaLabel={tr("Английский")} subtitle={tr("Диалоги и понимание на слух")} chevron onClick={() => nav.push("practice")} />
-          <Row icon={Moon} title={tr("Сон")} subtitle={sleepSub} chevron onClick={() => nav.push("sleep")} />
-          <Row icon={Settings} title={tr("Настройки")} ariaLabel={tr("Настройки")} subtitle={tr("Счета, защита и быстрые действия")} chevron onClick={() => nav.push("settings")} />
+          <Row leading={<Facet name="analytics" tone="red" size={32}/>} title={tr("Отчёты")} ariaLabel={tr("Отчёты")} subtitle={tr("Неделя, месяц и год · PDF и Excel")} chevron onClick={() => nav.push("reports")} />
+          <Row leading={<Facet name="globe" tone="ice" size={32}/>} title={tr("Английский")} ariaLabel={tr("Английский")} subtitle={tr("Диалоги и понимание на слух")} chevron onClick={() => nav.push("practice")} />
+          <Row leading={<Facet name="moon" tone="silver" size={32}/>} title={tr("Сон")} subtitle={sleepSub} chevron onClick={() => nav.push("sleep")} />
+          <Row leading={<Facet name="diary" tone="red" size={32}/>} title={tr("Дневник")} subtitle={tr("Заметки")} chevron onClick={() => nav.push("notes")} />
+          <Row leading={<Facet name="flag" tone="amber" size={32}/>} title={tr("Ваш путь")} subtitle={tr("Награды")} trailing={<ChevronDown size={18} className={cn("text-ink-2",rewards && "rotate-180")}/>} onClick={()=>setRewards(!rewards)} />
         </Group>
       </div>
-      <ProgressPanel />
+      {rewards && <ProgressPanel />}
 
       {showcase && <div className="mx-4 mt-4"><Button block onClick={exitShowcase}>{tr("Выйти из демо")}</Button></div>}
       {demo && !showcase && (

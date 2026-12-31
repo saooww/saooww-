@@ -49,6 +49,7 @@ try {
       await page.locator(".nf-daily").waitFor();
     }
     await button("Создать").click();
+    await button("Другие способы").click();
     await button("Сканировать чек").click();
     const png = await page.evaluate(total => {
       const c = document.createElement("canvas");

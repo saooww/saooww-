@@ -1,5 +1,6 @@
 import { useMemo, useRef } from "react";
-import { buildLedger, computeBalances, goalEnvelopes, netWorth, sumWallets, totalWallets, type LedgerEntry } from "../lib/finance";
+import { balancesFor, ledgerFor, envelopesFor } from "./financialSnapshot";
+import { netWorth, sumWallets, totalWallets, type LedgerEntry } from "../lib/finance";
 import { pickData, useData } from "./store";
 import { useUI } from "./ui";
 import { DATA_KEYS, type AppData, type Category, type ID, type Wallet } from "./types";
@@ -15,7 +16,7 @@ export function useSettings() {
 export function useBalances(): Record<ID, number> {
   const wallets = useData((s) => s.wallets);
   const transactions = useData((s) => s.transactions);
-  return useMemo(() => computeBalances(wallets, transactions), [wallets, transactions]);
+  return balancesFor(wallets,transactions);
 }
 
 export function useWalletMap(): Map<ID, Wallet> {
@@ -30,7 +31,7 @@ export function useCategoryMap(): Map<ID, Category> {
 
 export function useEnvelopes() {
   const transactions = useData((s) => s.transactions);
-  return useMemo(() => goalEnvelopes(transactions), [transactions]);
+  return envelopesFor(transactions);
 }
 
 // The planner's lists change on every keystroke while a task or note is typed;
@@ -58,10 +59,7 @@ export function useLedger(): { entries: LedgerEntry[]; skipped: number } {
   const wallets = useData((s) => s.wallets);
   const transactions = useData((s) => s.transactions);
   const settings = useData((s) => s.settings);
-  return useMemo(
-    () => buildLedger({ wallets, transactions, settings } as AppData),
-    [wallets, transactions, settings]
-  );
+  return ledgerFor(wallets,transactions,settings);
 }
 
 export function useTotalBalance() {

@@ -6,7 +6,7 @@ body [data-root-tab=more] .nf-banner.personal-profile.profile-identity::before {
 body [data-root-tab=more] .nf-banner.personal-profile.profile-identity,
 .af-life .profile-identity {
   position:relative; isolation:isolate; display:grid; width:100%;
-  grid-template-columns:auto minmax(0,1fr) 44px; align-items:center;
+  grid-template-columns:auto minmax(0,1fr) minmax(70px,28%); align-items:center;
   gap:14px; min-height:94px; text-align:left; padding:14px 5% 19px;
   color:#fff; text-shadow:none; overflow-wrap:anywhere;
 }
@@ -21,27 +21,29 @@ body [data-root-tab=more] .nf-banner.personal-profile.profile-identity,
 }
 .profile-identity .profile-portrait {
   position:relative; border-radius:50%; padding:2px; display:grid;
-  background:linear-gradient(136deg,#8a6447,#fff5d5 24%,#997352 44%,#3e2e27 68%,#ffedc5);
+  background:linear-gradient(150deg,#ffffff52,#ffffff05 54%,color-mix(in srgb,var(--accent) 48%,transparent));
 }
 .profile-identity .profile-portrait .tile {
   color:white; background:linear-gradient(145deg,#424b5c,#181f2c 60%,#0d131e);
-  box-shadow:inset 0 0 0 2px #0e1420,inset 0 4px 5px #fff3;
+  box-shadow:inset 0 0 0 1px #0e1420;
 }
 .profile-portrait > span:last-child {
   position:absolute; bottom:-3px; right:-3px; width:22px; height:22px; display:grid; place-items:center;
   background:#080d16; border:1px solid #525668; border-radius:50%;
 }
 .profile-identity .profile-change {
-  width:44px; height:44px;display:grid; place-items:center; border-radius:50%;
+  min-height:48px;display:grid;place-items:center;gap:4px;
+  padding:7px 4px;border-radius:15px;text-align:center;
+  font-size:clamp(11px,calc(12px * var(--text-scale)),16px);font-weight:550;line-height:1.18;
   background:#ffffff08; box-shadow:inset 0 0 0 1px #ffffff18;
 }
-.profile-space {--p36-pad:16px; --p36-gold:#e5c091}
+.profile-space {--p36-pad:16px}
 .profile-space .profile-quick,.p36-tools {
   display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);
 }
 .profile-space .profile-quick {
   margin:12px var(--p36-pad);padding:4px 0;
-  background:var(--surface);border-radius:19px;box-shadow:inset 0 0 0 1px var(--line);
+  background:var(--pane37);border-radius:19px;box-shadow:var(--edge37);
 }
 .profile-quick button,.p36-tools button {
   position:relative; display:flex; flex-direction:column; align-items:center; justify-content:flex-start;
@@ -61,31 +63,35 @@ body [data-root-tab=more] .nf-banner.personal-profile.profile-identity,
 }
 .profile-space :is(.num,.num-display,.optics-row-material .truncate) {white-space:normal;overflow-wrap:anywhere}
 .profile-space .p36-summary {
-  border-radius:24px; color:#fff; min-width:0;
-  background:radial-gradient(ellipse at 88% 21%,#27615e40,transparent 48%),linear-gradient(143deg,#202a3a,#0d1624 57%,#0a111c);
-  box-shadow:inset 0 1px 1px #fff2,inset 0 0 0 1px #ecf5ff1c,0 6px 16px #03091611;
+  border-radius:23px; color:var(--ink); min-width:0;
+  background:var(--pane37); box-shadow:var(--edge37);
 }
 .p36-goal {
-  display:flex;align-items:center;gap:8px;justify-content:space-between;
-  padding:15px 4.5% 12px;width:100%;text-align:left;min-height:92px;
+  position:relative; isolation:isolate; display:grid; gap:5px; overflow:hidden;
+  padding:16px 5% 21px; width:100%; text-align:left; border-radius:23px 23px 0 0;
+  background:radial-gradient(ellipse 52% 102% at 92% -10%,var(--accent-soft),transparent);
 }
-.p36-goal-copy {display:grid;gap:5px;min-width:0;overflow-wrap:anywhere}
-.p36-kicker {display:flex;align-items:center;gap:5px;color:#ffdea6;font-size:calc(13px * var(--text-scale));font-weight:550}
-.p36-goal-name {font-size:calc(18px * var(--text-scale));font-weight:600;letter-spacing:-.025em;line-height:1.22}
-.p36-amounts {display:flex;flex-wrap:wrap;gap:1px 7px;align-items:baseline;color:#c5d3e2;font-size:calc(13px * var(--text-scale))}
-.p36-amounts .num-display {font-size:clamp(22px,6.6vw,29px);line-height:1.2;color:#96f0d7}
-.p36-dial {flex:none;display:block;width:clamp(84px,29%,106px);aspect-ratio:100/94;overflow:visible;font-family:-apple-system,BlinkMacSystemFont,Arial,sans-serif}
-.p36-tools {grid-auto-columns:auto;grid-template-columns:1fr 1.24fr 1fr;margin:0 8px;padding-block:4px 6px;border-top:1px solid #dfeeff22}
+.p36-kicker {display:flex;align-items:center;gap:7px;color:var(--ink-2);font-size:calc(14px * var(--text-scale));font-weight:550}
+.p36-kicker svg:first-child {color:var(--accent-ink)}
+.p36-kicker span {margin-inline-end:auto}
+.p36-goal-name {font-size:calc(18px * var(--text-scale));font-weight:560;letter-spacing:-.018em;line-height:1.28;overflow-wrap:anywhere;margin-top:8px}
+.p36-tools {grid-auto-columns:auto;grid-template-columns:1fr 1.24fr 1fr;margin:0 8px;padding-block:4px 6px;border-top:1px solid var(--line)}
 .p36-tools button span {hyphens:manual}
-.p36-tools button svg {color:#ebc892}
-.p36-tools button:nth-child(2) svg {color:#93e5d0}
-.p36-tools button:nth-child(3) svg {color:#b4cdf3}
+.p36-tools button svg {color:var(--ink-2)}
+.p36-tools button:nth-child(2) svg {color:var(--positive)}
+.p36-tools button:nth-child(3) svg {color:var(--transfer)}
 .p36-deck .personal-suggest {margin:10px 0 0}
-.p36-deck .personal-list button {background:var(--surface);border-radius:16px;min-height:68px}
+.p36-deck .personal-list button {background:var(--pane37);border-radius:16px;min-height:68px}
 .p36-deck .personal-list button > span {min-width:0;max-width:100%}
 .p36-deck .personal-list button strong {white-space:normal;display:block;overflow-wrap:anywhere}
 .p36-deck .personal-list button:active {background:var(--surface-press)}
-.p36-finance-title {margin:21px 0 7px}
+.p36-finance-title {margin:20px 4px 10px}
+.profile-modules,.profile-space .optics-group-material.panel {
+  background:var(--pane37);box-shadow:var(--edge37);border-radius:20px;
+}
+.profile-modules {padding-inline:14px}
+.profile-modules .p36-module {min-height:64px}
+.profile-modules .p36-module:active {opacity:.7}
 .p36-module {
   --p36-icon:var(--transfer);display:grid;align-items:center;grid-template-columns:34px minmax(0,1fr) 16px;
   gap:10px;padding:12px 0;width:100%;min-height:58px;text-align:left;overflow-wrap:anywhere;
@@ -108,12 +114,10 @@ body [data-root-tab=more] .nf-banner.personal-profile.profile-identity,
   .p36-tools button {flex-direction:row;justify-content:center;align-items:center;gap:9px;font-size:calc(14px * var(--text-scale))}
   .p36-goal {padding-block:20px}
   .p36-goal-name {font-size:calc(22px * var(--text-scale))}
-  .p36-dial {width:112px}
 }
 @media(max-width:370px) {
   .profile-space {--p36-pad:12px}
   .profile-space .profile-quick button,.p36-tools button {font-size:calc(11.5px * var(--text-scale));padding-inline:3px}
-  .profile-space .p36-dial {width:77px}
 }
 @media(max-width:380px) {
   [data-text=xl] .p36-deck .personal-list {flex-direction:column}
@@ -122,7 +126,7 @@ body [data-root-tab=more] .nf-banner.personal-profile.profile-identity,
 
 .profile-settings .signature-settings.af-life-account-row {
   border-radius:20px;
-  background:linear-gradient(105deg,#090914e8,#06080f96),var(--scene-profile) 70% 59% / cover,#070910;
+  background:radial-gradient(ellipse at 108% -20%,color-mix(in srgb,var(--accent) 18%,transparent),transparent 72%),linear-gradient(150deg,#1d2736,#101723);
   --ink:white;
   --ink-2:#e1e4ec;
   color:white;
@@ -134,7 +138,7 @@ body [data-root-tab=more] .nf-banner.personal-profile.profile-identity,
 .profile-settings .settings-find {
   margin-inline:16px; border:1px solid var(--line); border-radius:16px;
   display:flex; align-items:center; gap:10px; padding:0 5px 0 14px; min-height:48px;
-  color:var(--ink-2);background:var(--surface);
+  color:var(--ink-2);background:var(--pane37);
 }
 .profile-settings .settings-find:focus-within {border-color:var(--accent-ink)}
 .profile-settings .settings-find input {
@@ -143,8 +147,8 @@ body [data-root-tab=more] .nf-banner.personal-profile.profile-identity,
 }
 .settings-find input::-webkit-search-cancel-button {display:none}
 .profile-settings .personal-index {
-  background:var(--hz-surface);
-  border:1px solid var(--line); border-radius:21px; padding:0 14px; margin:-8px 16px 0;
+  background:var(--pane37);box-shadow:var(--edge37);
+  border:0; border-radius:21px; padding:0 14px; margin:-8px 16px 0;
 }
 .profile-settings .personal-index button {min-width:0;gap:12px}
 .profile-settings .personal-index button:last-child {border-bottom:0}
@@ -167,3 +171,33 @@ body [data-root-tab=more] .nf-banner.personal-profile.profile-identity,
   body[data-text=xl] .profile-quick button {font-size:13px}
   body[data-text=xl] .profile-settings .signature-settings .ardessa-insignia {display:none}
 }
+/* Search is the only index while typing. The controls retain their state. */
+.profile-settings .personal-index[data-filtering=true] ~ * {display:none}
+.profile-settings .personal-index button {padding-block:11px;min-height:64px}
+.profile-settings .personal-index button > span:nth-child(2) > span {line-height:1.24}
+.profile-settings .personal-index button:active {background:var(--mist37)}
+.profile-settings :is(.optics-group-material > div,label,[data-setting]):focus {
+  outline:2px solid color-mix(in srgb,var(--accent-ink) 70%,transparent);
+  outline-offset:-2px;border-radius:12px;
+}
+body .af-life:is(.personal-settings,.personal-categories,.personal-backup) .optics-group-material.panel {
+  background:var(--pane37);
+  border-radius:20px;
+  box-shadow:var(--edge37);
+}
+.profile-settings .optics-group-material .personal-security {
+  background:var(--mist37);
+  box-shadow:none;
+  margin:4px 12px 12px;
+}
+.profile-settings .af-life-setting-heading {
+  text-transform:none;font-weight:580;font-size:calc(16px * var(--text-scale));
+  color:var(--ink);letter-spacing:-.02em;
+}
+.profile-settings .personal-appearance {
+  background:radial-gradient(ellipse at 108% -20%,color-mix(in srgb,var(--accent) 18%,transparent),transparent 72%),linear-gradient(150deg,#1d2736,#101723);
+}
+.profile-settings .personal-appearance .text-footnote {margin-top:16px}
+.profile-settings [role=tab],.profile-settings [role=radio] {min-height:42px}
+.profile-settings .profile-dropdown {gap:6px}
+.profile-settings .profile-dropdown > div {max-width:51%}

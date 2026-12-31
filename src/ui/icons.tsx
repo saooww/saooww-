@@ -1,3 +1,4 @@
+import { CategoryMark, hasCategoryMark } from "./CategoryMark";
 import type { LucideIcon, LucideProps } from "./glyphs";
 import { CalendarCheck, Camera, Hammer, Palette, Rocket, Star, User, Users } from "./glyphs";
 import {
@@ -159,6 +160,7 @@ export function iconByName(name: string | undefined): LucideIcon {
 }
 
 export function NamedIcon({ name, ...props }: { name?: string } & LucideProps) {
+  if(name && hasCategoryMark(name)) return <CategoryMark name={name} {...props}/>;
   const C = iconByName(name);
   return <C {...props} />;
 }

@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from "react";
 import { goalMoveIssue, goalPlan } from "../../lib/goals";
+import { GoalMark } from "./GoalMark";
 import { GoalCoverPicker } from "./GoalCoverPicker";
 import { DateField } from "../../ui/DateField";
 import { usePrivateText } from "../../ui/privateText";
@@ -102,7 +103,7 @@ export function GoalSheet({ editId }: { editId?: ID }) {
 
   return (
     <Sheet tall title={existing ? tr("Цель") : tr("Новая цель")} left={<SheetAction onClick={close}>{tr("Отмена")}</SheetAction>} right={<SheetAction strong disabled={!valid} onClick={save}>{tr("Готово")}</SheetAction>}>
-      <div className="flex flex-col gap-5 pt-1">
+      <div className="goal-editor flex flex-col gap-5 pt-1">
         {!existing && (
           <div className="scroll-x flex gap-2 px-4">
             {PRESETS.map((p) => (
@@ -116,7 +117,7 @@ export function GoalSheet({ editId }: { editId?: ID }) {
                   else setTarget(p.target && currency === "RUB" ? String(p.target) : "");
                 }}
               >
-                {p.name}
+                <span className="goal-preset"><GoalMark name={p.icon} size={20}/>{p.name}</span>
               </Chip>
             ))}
           </div>
@@ -157,7 +158,7 @@ export function GoalSheet({ editId }: { editId?: ID }) {
         </Group>
         <Group header={tr("Оформление")}>
           <GoalCoverPicker goal={{name,icon,color,cover}} onSelect={setCover}/>
-          <div className="flex items-center justify-between gap-2 px-4 py-3" role="radiogroup" aria-label={tr("Цвет цели")}>
+          <div className="goal-colors grid grid-cols-4 justify-items-center gap-3 px-4 py-4" role="radiogroup" aria-label={tr("Цвет цели")}>
             {GOAL_COLORS.map((c) => (
               <button
                 key={c}
@@ -189,10 +190,10 @@ export function GoalSheet({ editId }: { editId?: ID }) {
         </Group>
 
         <Group header={tr("Значок")}>
-          <div className="grid grid-cols-6 gap-1 p-2">
+          <div className="goal-marks grid gap-2 p-3">
             {GOAL_ICON_CHOICES.map((ic) => (
               <button key={ic} type="button" aria-label={ic} aria-pressed={icon === ic} onClick={() => setIcon(ic)} className={cn("grid aspect-square place-items-center rounded-full", icon === ic ? "bg-ink text-ink-inverse" : "active:bg-surface-3")}>
-                <NamedIcon name={ic} size={20} strokeWidth={1.8} />
+                <GoalMark name={ic} active={icon===ic} size={26} />
               </button>
             ))}
           </div>
@@ -279,7 +280,7 @@ export function GoalMoneySheet({ goalId, direction: d0, amount: preset, walletId
 
   return (
     <Sheet title={display(goal.name)} left={<SheetAction onClick={close}>{tr("Отмена")}</SheetAction>}>
-      <div className="flex flex-col gap-4">
+      <div className="goal-pay flex flex-col gap-4">
         <div className="px-4">
           <Segmented value={direction} onChange={value=>{if(value!==direction)setBuf("");setDirection(value);}} options={[{ value: "deposit", label: tr("Пополнить") }, { value: "withdraw", label: tr("Снять") }]} />
         </div>

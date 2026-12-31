@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { CalendarCheck, CalendarDays, Check, ChevronLeft, ChevronRight, ListTodo, Plus, Repeat, Target, HandCoins, Trash2, Pencil, SkipForward, Undo2 } from "../../ui/glyphs";
+import { DateMark, Facet, type FacetName } from "../../ui/Facet";
+import { CalendarDays, Check, ChevronLeft, ChevronRight, Plus, Trash2, Pencil, SkipForward, Undo2 } from "../../ui/glyphs";
 import { cn } from "../../lib/cn";
 import { capitalForecast } from "../../lib/analytics";
 import { addDays, addMonths, capitalize, diffDays, endOfMonth, formatDate, formatDayHeading, formatRelative, monthTitle, parseDay, startOfMonth, startOfWeek, todayKey, type DayKey } from "../../lib/dates";
@@ -16,7 +17,7 @@ import { undoable } from "../../store/undo";
 import { Screen } from "../../nav/Screen";
 import { Money } from "../../ui/Money";
 import { usePrivateText } from "../../ui/privateText";
-import { Button, FormRow, Group, IconButton, IconChip, Row, Segmented, Toggle, inputCls } from "../../ui/primitives";
+import { Button, FormRow, Group, IconButton, Row, Segmented, Toggle, inputCls } from "../../ui/primitives";
 import { uid } from "../../lib/id";
 import { DateField } from "../../ui/DateField";
 import { askRemovePlan } from "./removePlan";
@@ -44,7 +45,7 @@ export interface CalEvent {
   onOpen: () => void;
 }
 
-const EVENT_ICON: Record<EventKind, typeof Repeat> = { plan: CalendarCheck, recurring: Repeat, debt: HandCoins, task: ListTodo, goal: Target };
+const EVENT_ICON: Record<EventKind, FacetName> = { plan: "plans", recurring: "repeat", debt: "debt", task: "tasks", goal: "goal" };
 
 export function useEvents(from: DayKey, to: DayKey): CalEvent[] {
   const data = useAppData();
@@ -98,14 +99,15 @@ export function useEvents(from: DayKey, to: DayKey): CalEvent[] {
   }, [data, from, to, today]);
 }
 
-export function PlansScreen({calendarFirst = false}:{calendarFirst?:boolean}) {
+export function PlansScreen({calendarFirst = false, day}:{calendarFirst?:boolean;day?:DayKey}) {
   const display = usePrivateText();
   const today = useToday();
   const data = useAppData();
   const balances = useBalances();
   const { entries } = useLedger();
-  const [month, setMonth] = useState(startOfMonth(today));
-  const [selected, setSelected] = useState<DayKey>(today);
+  const [selected, setSelected] = useState<DayKey>(day ?? today);
+  const anchor = useRef(Number(selected.slice(-2)));
+  const month = startOfMonth(selected);
   const [dir, setDir] = useState(1);
   const gridFrom = startOfWeek(month);
   const gridTo = addDays(startOfWeek(endOfMonth(month)), 6);
@@ -146,17 +148,17 @@ export function PlansScreen({calendarFirst = false}:{calendarFirst?:boolean}) {
 
   const go = (n: number) => {
     setDir(n);
-    setMonth((m) => addMonths(m, n, 1));
+    setSelected(current => addMonths(current, n, anchor.current));
   };
 
   return (
-    <Screen title={tr("Планы")} className="optics-view fin-view" large actions={<IconButton icon={Plus} label={tr("Запланировать")} onClick={() => nav.sheet("plan", { date: selected >= today ? selected : today })} />}>
-      <section className="flow-summary">
+    <Screen title={tr("Планы")} className="optics-view fin-view red-plans" large actions={<IconButton icon={Plus} label={tr("Запланировать")} onClick={() => nav.sheet("plan", { date: selected >= today ? selected : today })} />}>
+      <section className="flow-summary red-plans-head">
         {missing.length ? <button type="button" className="min-h-11 text-left text-warning" onClick={()=>nav.push("currencies")}>
           {tr("Для расчёта нужен курс {0}",missing.join(", "))} ›
         </button> : <>
         <button type="button" className="nf-studio flow-main" onClick={() => nav.sheet("forecast")}>
-          <div className="flow-caption">{includeDaily ? tr("Для трат к {0}", formatDate(cash.until,{long:true})) : tr("Только планы к {0}", formatDate(cash.until,{long:true}))}</div>
+          <div className="flow-caption"><Facet name="plans" size={27}/>{includeDaily ? tr("Для трат к {0}", formatDate(cash.until,{long:true})) : tr("Только планы к {0}", formatDate(cash.until,{long:true}))}</div>
           <div className="flex items-center justify-between gap-2">
             <Money value={estimate} currency={base} variant="hero" privacy tone={estimate < 0 ? "negative" : "default"} className="flow-value fin-money-display" />
             <ChevronRight className="shrink-0 text-ink-2" size={17} />
@@ -211,7 +213,10 @@ export function PlansScreen({calendarFirst = false}:{calendarFirst?:boolean}) {
           const closing = missing.length ? undefined : cutoff.get(e.date);
           const skipped = delayed && (e.direction === "in" || flow>0);
           return <button type="button" key={e.key} className="flow-event" onClick={e.onOpen}>
-            <span className="text-footnote text-ink-2">{e.date !== timeline[i-1]?.date ? Number(e.date.slice(-2)) : ""}</span>
+            <span className="red-timeline-day">
+              {e.date !== timeline[i-1]?.date && <DateMark date={e.date} size={40}/>}
+              <span className="sr-only">{formatDate(e.date,{ long:true })}</span>
+            </span>
             <i aria-hidden className={e.direction === "in" ? "text-positive" : transfer ? "flow-blue" : "text-ink-2"} />
             <span className="min-w-0 text-subhead font-medium [overflow-wrap:anywhere]">{display(e.title)}</span>
             <span className="text-right">
@@ -225,7 +230,7 @@ export function PlansScreen({calendarFirst = false}:{calendarFirst?:boolean}) {
       </section> : <>
       {/* Calendar */}
       <section className="mt-5 px-4">
-        <div className="panel rounded-xl p-3">
+        <div className="panel red-month-grid p-3">
           <div className="flex items-center justify-between px-1">
             <IconButton icon={ChevronLeft} label={tr("Предыдущий месяц")} variant="plain" onClick={() => go(-1)} />
             <div className="text-headline font-semibold">{monthTitle(month)}</div>
@@ -262,8 +267,12 @@ export function PlansScreen({calendarFirst = false}:{calendarFirst?:boolean}) {
                     type="button"
                     onClick={() => {
                       haptic();
+                      anchor.current = Number(d.slice(-2));
+                      if (!inMonth) setDir(d < month ? -1 : 1);
                       setSelected(d);
                     }}
+                    aria-pressed={isSel}
+                    aria-current={isToday ? "date" : undefined}
                     aria-label={`${formatDayHeading(d)}${ev.length ? tr(", событий: {0}", ev.length) : ""}`}
                     className="flex h-11 flex-col items-center justify-center gap-[3px]"
                   >
@@ -289,12 +298,12 @@ export function PlansScreen({calendarFirst = false}:{calendarFirst?:boolean}) {
       </section>
 
       <section className="mt-5">
-        <h2 className="section-label px-5 pb-2.5">{formatDayHeading(selected)}</h2>
+        <h2 className="red-day-head" aria-live="polite"><DateMark date={selected} size={42}/>{formatDayHeading(selected)}</h2>
         {selectedEvents.length === 0 ? (
-          <div className="mx-4 flex items-center justify-between rounded-lg border border-dashed border-line-strong px-4 py-3.5">
+          <div className="panel mx-4 flex flex-wrap items-center justify-between gap-3 rounded-[20px] px-4 py-3.5">
             <span className="text-subhead text-ink-2">{tr("Ничего не запланировано")}</span>
             {selected >= today && (
-              <button type="button" className="text-subhead font-semibold text-accent-ink" onClick={() => nav.sheet("plan", { date: selected })}>{tr("Запланировать")}</button>
+              <button type="button" className="min-h-11 text-subhead font-semibold text-accent-ink" onClick={() => nav.sheet("plan", { date: selected })}>{tr("Запланировать")}</button>
             )}
           </div>
         ) : (
@@ -336,11 +345,14 @@ function Line({ label, value, currency, sign }: { label: string; value: number; 
 
 export function EventRow({ e, hideDate }: { e: CalEvent; hideDate?: boolean }) {
   const display = usePrivateText();
-  const Icon = EVENT_ICON[e.kind];
+  const mark = EVENT_ICON[e.kind];
   const label = { plan: tr("План"), recurring: tr("Регулярно"), debt: tr("Долг"), task: tr("Дело"), goal: tr("Цель") }[e.kind];
   return (
     <Row
-      leading={<IconChip icon={e.done ? Check : Icon} size={34} tone={e.overdue ? "warning" : e.done ? "positive" : undefined} />}
+      className="red-event-row"
+      leading={hideDate
+        ? <Facet name={e.done ? "check" : mark} size={32} tone={e.overdue ? "amber" : e.done || e.direction==="in" ? "mint" : "red"} />
+        : <DateMark date={e.date} size={40} tone={e.overdue ? "amber" : "red"}/>}
       title={<span className={e.done ? "text-ink-2 line-through decoration-ink-3" : undefined}>{display(e.title)}</span>}
       subtitle={`${label}${hideDate ? "" : ` · ${capitalize(e.date === todayKey() ? tr("сегодня") : formatRelative(e.date))}`}${e.overdue ? tr(" · просрочено") : ""}`}
       value={e.amount !== undefined ? <Money value={e.direction === "out" ? -e.amount : e.amount} currency={e.currency} sign={e.direction ? "always" : "never"} tone={e.direction === "in" ? "positive" : "default"} /> : undefined}
@@ -484,7 +496,7 @@ export function PlanSheet({ editId, date: d0, kind: k0, fromNote, draft }: {
           {linked ? <div className="py-2 text-subhead font-semibold">{kind === "income" ? tr("Поступление") : tr("Расход")}</div> :
             <Segmented value={kind} onChange={(v) => { setKind(v); setCategoryId(""); }} options={[{ value: "expense", label: tr("Расход") }, { value: "income", label: tr("Поступление") }]} />}
           <label className="nf-plan-amount">
-            <span className="text-footnote text-ink-2">{split ? tr("Всего") : tr("Сумма")}</span>
+            <span className="red-plan-caption text-footnote text-ink-2"><Facet size={23} name={kind} tone={income ? "mint" : "red"}/>{split ? tr("Всего") : tr("Сумма")}</span>
             {split ? (
               <Money value={Number.isSafeInteger(partsTotal) ? partsTotal : 0} currency={currency} className="tnum" />
             ) : (
@@ -495,7 +507,7 @@ export function PlanSheet({ editId, date: d0, kind: k0, fromNote, draft }: {
             )}
           </label>
           {kind === "income" && <div className="mb-3 flex flex-wrap items-center gap-2 text-subhead font-semibold">
-            <CalendarDays size={16} className="text-positive" />
+            <DateMark date={firstDay} size={36} />
             <span>{formatDate(firstDay, {long:true, year:"auto"})}</span>
             <span className="min-w-0 truncate text-ink-2">· {display(wallets.find(w => w.id === walletId)?.name ?? currency)}</span>
           </div>}
@@ -642,7 +654,7 @@ export function PlanActionsSheet({ id, slotId }: { id: ID; slotId?: ID }) {
   return (
     <Sheet ariaLabel={display(plan.title)}>
       <div className="flex flex-col items-center px-6 pb-5 pt-1 text-center">
-        <IconChip icon={CalendarDays} size={52} tone={late ? "warning" : plan.status === "done" ? "positive" : undefined} />
+        <DateMark date={due} size={52} tone={late ? "amber" : plan.status === "done" ? "mint" : "red"} />
         <div className="mt-3 text-headline font-semibold">{display(plan.title)}</div>
         <Money value={plan.kind === "income" ? amount : -amount} sign="always" currency={wallet?.currency ?? base} tone={plan.kind === "income" ? "positive" : "default"} variant="hero" className="mt-1 text-[30px] font-semibold" />
         <div className="mt-1 text-footnote text-ink-2">

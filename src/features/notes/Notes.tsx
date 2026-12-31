@@ -1,17 +1,19 @@
+import { DateMark, Facet } from "../../ui/Facet";
 import { usePrivateText } from "../../ui/privateText";
-import { isTravel } from "../planner/travel";
+import { DateField } from "../../ui/DateField";
+import "./journal.css";
 import { useOpticalMotion } from "../../ui/useOpticalMotion";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { OpticalGlyph } from "../../ui/OpticalGlyph";
-import { BookOpen, ListChecks, ListPlus, NotebookPen, Pin, PinOff, Plus, Search, Trash2, X } from "../../ui/glyphs";
+import { BookOpen, ChevronDown, ChevronRight, ListChecks, ListPlus, NotebookPen, Pin, PinOff, Plus, Search, Trash2, X } from "../../ui/glyphs";
 import { cn } from "../../lib/cn";
-import { MONTHS_GEN, WEEKDAYS_LONG, capitalize, dayOf, formatDate, formatDayHeading, parseDay, pluralN, timeOf, todayKey, weekdayIndex } from "../../lib/dates";
+import { addDays, diffDays, WEEKDAYS_SHORT, WEEKDAYS_LONG, capitalize, dayOf, formatDate, formatDayHeading, nowISO, parseDay, pluralN, timeOf, todayKey, weekdayIndex } from "../../lib/dates";
 import { haptic } from "../../lib/haptics";
 import { useToday } from "../../store/hooks";
 import { useData } from "../../store/store";
 import type { EntityLink, ID, LinkType, Note } from "../../store/types";
-import { nav } from "../../store/ui";
+import { nav, useUI } from "../../store/ui";
 import { undoable } from "../../store/undo";
 import { LifeScreen as Screen } from "../planner/LifeScreen";
 import { spring } from "../../ui/motion";
@@ -31,8 +33,7 @@ function stamp(iso: string) {
 }
 
 function journalTitle(day: string): string {
-  const d = parseDay(day);
-  return `${capitalize(WEEKDAYS_LONG[weekdayIndex(day)])}, ${d.getDate()} ${MONTHS_GEN[d.getMonth()]}`;
+  return capitalize(WEEKDAYS_LONG[weekdayIndex(day)]) + ", " + formatDate(day, {long:true, year:"auto"});
 }
 
 /** Creates an empty note and opens it. */
@@ -41,11 +42,10 @@ export function createNote(init?: Partial<Note>) {
   nav.push("note", { id, isNew: true });
 }
 
-/** Opens the diary entry of a day, creating it if needed. */
+/** Empty days stay local to the editor until the first edit. */
 export function openJournal(day: string) {
-  const existed = useData.getState().notes.some((n) => n.journal === day);
-  const id = useData.getState().journalNote(day);
-  nav.push("note", { id, isNew: !existed });
+  const existing = useData.getState().notes.find(n => n.journal === day);
+  nav.push("note", existing ? { id: existing.id } : { id: "day-" + day, draftDay: day, isNew: true });
 }
 
 /** Card and header tints: the planner's magenta first, then the app's own colours */
@@ -58,7 +58,48 @@ const FONTS: Array<{ id: NonNullable<Note["font"]>; label: string; cls: string }
 
 export type Filter = { kind: "all" } | { kind: "journal" } | { kind: "tag"; tag: string };
 
-/** Notes as cards in two columns, with search, the diary and tags. */
+/** Day navigation previews entries, creating one only when the user asks to write. */
+function JournalDays({ notes, today }: { notes: Note[]; today:string }) {
+  const display = usePrivateText();
+  const [picked, setPicked] = useState<string>();
+  const day = picked && picked < today ? picked : today;
+  const recent = addDays(today,-6);
+  const end = addDays(today, -7 * Math.floor(diffDays(today,day)/7));
+  const entries = useMemo(() => new Map(notes.filter(n => n.journal).map(n => [n.journal!, n])), [notes]);
+  const entry = entries.get(day);
+  const preview = entry?.body.trim().split("\n", 1)[0] || entry?.checklist?.find(c => c.title.trim())?.title;
+  return <section className="diary-days" aria-label={tr("Дневник")}>
+    <header>
+      <h2 className="text-headline font-semibold">
+        <Facet name="diary" size={34}/>{tr("Дневник")}
+      </h2>
+      <DateField label={tr("Дневник") + " · " + tr("Дата")} value={day} min="0100-01-07" max={today}
+        onChange={d => { if (d >= "0100-01-07" && d <= today && d.length===10) setPicked(d); }} />
+    </header>
+    <div className="diary-week">
+      {Array.from({length:7},(_,i) => {
+        const d = addDays(end, i - 6);
+        return <button type="button" key={d} aria-current={d===today ? "date" : undefined} aria-pressed={d===day}
+          aria-label={journalTitle(d) + (entries.has(d) ? " · " + tr("Изменить") : "")}
+          data-entry={entries.has(d)} onClick={() => setPicked(d)}>
+          <span>{WEEKDAYS_SHORT[weekdayIndex(d)]}</span>
+          <b>{parseDay(d).getDate()}</b>
+        </button>;
+      })}
+    </div>
+    <footer>
+      <button type="button" className="diary-open" onClick={()=>openJournal(day)}>
+        <span className="min-w-0 flex-1">
+          <span className="block text-subhead font-semibold">{formatDayHeading(day)} · {entry ? tr("Изменить") : tr("Записать")}</span>
+          {preview && <span className="mt-1 block truncate text-footnote text-ink-2">{display(preview)}</span>}
+        </span>
+        <span className="diary-action">{entry ? <ChevronRight size={17}/> : <Plus size={18}/>}</span>
+      </button>
+      {day < recent && <button type="button" onClick={()=>setPicked(undefined)}>{tr("Сегодня")}</button>}
+    </footer>
+  </section>;
+}
+
 export function NotesView({memory}:{memory?: React.MutableRefObject<{q:string; filter:Filter}>}) {
   const notes = useData((s) => s.notes);
   const today = useToday();
@@ -73,18 +114,19 @@ export function NotesView({memory}:{memory?: React.MutableRefObject<{q:string; f
     const query = q.trim().toLowerCase();
     return notes
       .filter((n) => (filter.kind === "journal" ? !!n.journal : filter.kind === "tag" ? n.tags.includes(filter.tag) : true))
-      .filter((n) => !query || `${n.title} ${n.body} ${n.tags.join(" ")} ${(n.checklist ?? []).map((c) => c.title).join(" ")}`.toLowerCase().includes(query))
-      .sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.updatedAt.localeCompare(a.updatedAt));
+      .filter((n) => !query || `${n.journal ? journalTitle(n.journal) + " " + n.journal : ""} ${n.title} ${n.body} ${n.tags.join(" ")} ${(n.checklist ?? []).map((c) => c.title).join(" ")}`.toLowerCase().includes(query))
+      .sort((a, b) => filter.kind === "journal" ? b.journal!.localeCompare(a.journal!) :
+        Number(b.pinned) - Number(a.pinned) || b.updatedAt.localeCompare(a.updatedAt));
   }, [notes, q, filter]);
   useEffect(() => {
     if ((filter.kind === "tag" && !tags.includes(filter.tag)) || (filter.kind === "journal" && !hasJournal)) setFilter({kind:"all"});
   }, [tags, filter, hasJournal]);
-  const todayEntry = notes.find((n) => n.journal === today);
+  const display = usePrivateText();
 
   return (
     <div>
       <div className="px-4">
-        <label className="af-life-notes-search flex h-11 items-center gap-2 rounded-sm tile px-3">
+        <label className="mt-3 af-life-notes-search flex h-11 items-center gap-2 rounded-sm tile px-3">
           <OpticalGlyph name="search" size={18} className="text-ink-2" />
           <input aria-label={tr("Поиск по заметкам")} value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr("Поиск по заметкам")} className="h-full min-w-0 flex-1 bg-transparent text-body outline-none placeholder:text-ink-3" />
           {q && (
@@ -95,22 +137,7 @@ export function NotesView({memory}:{memory?: React.MutableRefObject<{q:string; f
         </label>
       </div>
 
-      <motion.button
-        type="button"
-        whileTap={{ scale: 0.98 }}
-        transition={spring.press}
-        onClick={() => openJournal(today)}
-        className="af-life-journal panel relative mx-4 mt-3 flex w-[calc(100%-32px)] items-center gap-3 overflow-hidden rounded-[22px] px-3.5 py-3 text-left"
-      >
-        <span aria-hidden className="pointer-events-none absolute inset-0" style={{ background: "radial-gradient(80% 140% at 0% 0%, var(--plan-soft), transparent 65%)" }} />
-        <span className="relative grid h-10 w-10 shrink-0 place-items-center rounded-[12px] text-[var(--plan)]" style={{ background: "var(--plan-soft)", boxShadow: "inset 0 0 0 1px color-mix(in srgb, var(--plan) 34%, transparent)", ["--glyph-fill" as string]: "currentColor", ["--glyph-fill-o" as string]: 0.25 }}>
-          <OpticalGlyph name="notes" size={22} />
-        </span>
-        <span className="relative min-w-0 flex-1">
-          <span className="block text-callout font-semibold">{tr("Дневник")}</span>
-          <span className="block truncate text-footnote text-ink-2">{todayEntry?.body ? todayEntry.body.split("\n")[0] : tr("Пара строк о сегодняшнем дне")}</span>
-        </span>
-      </motion.button>
+      {!q.trim() && filter.kind !== "tag" && <JournalDays notes={notes} today={today} />}
 
       {(tags.length > 0 || hasJournal) && (
         <div className="scroll-x mt-3 flex gap-2 px-4">
@@ -120,7 +147,7 @@ export function NotesView({memory}:{memory?: React.MutableRefObject<{q:string; f
           )}
           {tags.map((t) => (
             <FilterChip key={t} on={filter.kind === "tag" && filter.tag === t} onClick={() => setFilter(filter.kind === "tag" && filter.tag === t ? { kind: "all" } : { kind: "tag", tag: t })}>
-              #{t}
+              #{display(t)}
             </FilterChip>
           ))}
         </div>
@@ -150,7 +177,7 @@ export function NotesView({memory}:{memory?: React.MutableRefObject<{q:string; f
 
 function FilterChip({ on, children, onClick }: { on: boolean; children: React.ReactNode; onClick: () => void }) {
   return (
-    <button type="button" aria-pressed={on} onClick={onClick} className={cn("h-8 shrink-0 rounded-full px-3 text-subhead font-medium transition-colors", on ? "bg-[var(--plan)] text-white shadow-[0_6px_18px_-8px_var(--plan)]" : "tile text-ink-2")}>
+    <button type="button" data-note-filter aria-pressed={on} onClick={onClick} className={cn("h-8 shrink-0 rounded-full px-3 text-subhead font-medium transition-colors", on ? "bg-[var(--plan)] text-white shadow-[0_6px_18px_-8px_var(--plan)]" : "tile text-ink-2")}>
       {children}
     </button>
   );
@@ -172,7 +199,6 @@ function NoteCard({ note: n, index }: { note: Note; index: number }) {
     <motion.button
       type="button"
       data-featured={n.pinned || undefined}
-      data-trip={n.pinned && !cover && isTravel(n.title + " " + n.tags.join(" ")) || undefined}
       initial={animate ? { opacity: 0, y: 6 } : false}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: Math.min(index, 10) * 0.025, duration: 0.24 }}
@@ -181,31 +207,30 @@ function NoteCard({ note: n, index }: { note: Note; index: number }) {
       className="af-life-note panel relative mb-2.5 block w-full break-inside-avoid overflow-hidden rounded-[22px] p-3.5 text-left"
       style={tint ? ({ ["--k" as string]: tint } as React.CSSProperties) : undefined}
     >
-      {tint && <span aria-hidden className="pointer-events-none absolute inset-0" style={{ background: "radial-gradient(110% 80% at 0% 0%, color-mix(in srgb, var(--k) 16%, transparent), transparent 70%)" }} />}
+      {tint && <span aria-hidden className="note-tab" />}
       <div className="relative">
         {cover && <NoteCover id={cover} />}
-        {n.pinned && <p className="personal-kicker">{tr("Закреплено")}</p>}
+        {n.pinned && <p className="personal-kicker"><Pin aria-hidden size={13} className="fill-current"/>{tr("Закреплено")}</p>}
         {n.journal && (
           <div className="mb-1 flex items-center gap-1.5 text-caption font-medium text-[var(--plan)]">
             <BookOpen size={12} strokeWidth={2.2} />{tr("Дневник")}</div>
         )}
         <div className="flex items-start gap-1.5">
           <span className="line-clamp-2 min-w-0 flex-1 text-callout font-semibold text-ink">{n.journal ? journalTitle(n.journal) : display(n.title) || tr("Без названия")}</span>
-          {n.pinned && <Pin size={13} className="mt-0.5 shrink-0 fill-current text-[var(--plan)]" />}
         </div>
         {n.body && <p className={cn("mt-1 whitespace-pre-line text-footnote text-ink-2", cover ? "line-clamp-3" : "line-clamp-6", n.font === "serif" && "font-serif", n.font === "mono" && "font-mono")}>{display(n.body)}</p>}
         {list.length > 0 && (
-          <div className="mt-2 flex flex-col gap-1">
+          <div className="note-items mt-2 flex flex-col gap-1">
             {list.slice(0, 4).map((c) => (
               <div key={c.id} className="flex items-center gap-1.5 text-footnote">
-                <span className={cn("h-3 w-3 shrink-0 rounded-[4px] border", c.done ? "border-positive bg-positive" : "border-ink-3")} />
+                <span className={cn("note-mark shrink-0 rounded-[5px] border", c.done ? "border-positive bg-positive" : "border-ink-3")} />
                 <span className={cn("truncate", c.done ? "text-ink-3 line-through" : "text-ink-2")}>{display(c.title)}</span>
               </div>
             ))}
             {list.length > 4 && <div className="text-caption text-ink-3">{tr("и ещё")}{" "}{list.length - 4}</div>}
           </div>
         )}
-        <div className="mt-2.5 flex items-center gap-2 text-caption text-ink-3">
+        <div className="note-info mt-2.5 flex items-center gap-2 text-caption text-ink-3">
           <span>{stamp(n.updatedAt)}</span>
           {list.length > 0 && (
             <span className="flex items-center gap-1">
@@ -215,7 +240,7 @@ function NoteCard({ note: n, index }: { note: Note; index: number }) {
           )}
           {n.tags.slice(0, 2).map((t) => (
             <span key={t} className="truncate">
-              #{t}
+              #{display(t)}
             </span>
           ))}
         </div>
@@ -254,21 +279,44 @@ function useLinkLabel() {
 
 const LINK_KIND: Record<LinkType, string> = { project: tr("Список"), task: tr("Дело"), goal: tr("Цель"), plan: tr("План"), debt: tr("Долг") };
 
-export function NoteEditor({ id, isNew }: { id: ID; isNew?: boolean }) {
+function editorOpen(id: ID, day?: string) {
+  return Object.values(useUI.getState().stacks).some(stack => stack.some(route =>
+    route.name === "note" && (route.params?.id === id || (day && route.params?.draftDay === day))));
+}
+
+export function NoteEditor({ id, isNew, draftDay }: { id: ID; isNew?: boolean; draftDay?: string }) {
   const [picked, setPicked] = useState<Set<ID> | null>(null);
-  const note = useData((s) => s.notes.find((n) => n.id === id));
+  const saved = useData(s => s.notes.find(n => draftDay ? n.journal === draftDay : n.id === id));
+  const [draft] = useState<Note | undefined>(() => draftDay ? {
+    id, journal: draftDay, title: journalTitle(draftDay), body: "", tags: [], links: [],
+    pinned: false, createdAt: nowISO(), updatedAt: nowISO()
+  } : undefined);
+  const note = saved ?? draft;
+  const persisted = useRef<ID | undefined>(draftDay ? undefined : id);
+  const saveId = () => (persisted.current ??= useData.getState().journalNote(draftDay!));
   const projects = useData((s) => s.projects);
   const label = useLinkLabel();
   const allTags = useData((s) => [...new Set(s.notes.flatMap((n) => n.tags))]);
 
-  // Discard empty new notes when leaving
-  useEffect(
-    () => () => {
-      const n = useData.getState().notes.find((x) => x.id === id);
-      if (n && isNew && !n.title.trim() && !n.body.trim() && !n.links.length && !photoIdsOf(n.html).length && !(n.checklist ?? []).some((c) => c.title.trim())) useData.getState().deleteNote(id);
-    },
-    [id, isNew]
-  );
+  // A diary title is generated automatically. Opening and leaving a day
+  // should not create a blank entry, even under the dev StrictMode remount.
+  const mounted = useRef(false);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      if (!isNew) return;
+      // Wait until the route exit and the editor's last flush have committed.
+      // Updating the note list in the exit microtask can drop a reopened editor.
+      window.setTimeout(() => {
+        if (mounted.current || !persisted.current || editorOpen(persisted.current, draftDay)) return;
+        const n = useData.getState().notes.find(x => x.id === persisted.current);
+        if (!n || (!n.journal && n.title.trim()) || n.body.trim() || n.links.length || n.tags.length || n.pinned ||
+            photoIdsOf(n.html).length || n.checklist?.some(c => c.title.trim())) return;
+        useData.getState().deleteNote(n.id);
+      }, 0);
+    };
+  }, [id, isNew, draftDay]);
 
   if (!note) {
     return (
@@ -278,7 +326,7 @@ export function NoteEditor({ id, isNew }: { id: ID; isNew?: boolean }) {
     );
   }
 
-  const update = (patch: Partial<Note>) => useData.getState().updateNote(id, patch);
+  const update = (patch: Partial<Note>) => useData.getState().updateNote(saveId(), patch);
   const openLink = (l: EntityLink) => {
     if (l.type === "goal") nav.push("goal", { id: l.id });
     else if (l.type === "debt") nav.push("debt", { id: l.id });
@@ -297,7 +345,7 @@ export function NoteEditor({ id, isNew }: { id: ID; isNew?: boolean }) {
       value: linkedProject ?? "",
       options: [{ value: "", label: tr("Входящие"), sub: tr("Разберёте при планировании дня") }, ...projects.filter((p) => !p.archived).map((p) => ({ value: p.id, label: p.name, iconName: p.icon }))],
       onSelect: (v: string) => {
-        const result = moveChecklist(id, chosen, v || undefined);
+        const result = moveChecklist(saveId(), chosen, v || undefined);
         setPicked(null);
         if (!result) return nav.toast(tr("Такое дело уже есть"));
         haptic("success");
@@ -310,7 +358,7 @@ export function NoteEditor({ id, isNew }: { id: ID; isNew?: boolean }) {
 
   return (
     <Screen
-      title={tr("Заметка")}
+      title={note.journal ? tr("Дневник") : tr("Заметка")}
       actions={
         <>
           <IconButton icon={note.pinned ? PinOff : Pin} label={note.pinned ? tr("Открепить") : tr("Закрепить")} onClick={() => { haptic(); update({ pinned: !note.pinned }); }} />
@@ -318,22 +366,29 @@ export function NoteEditor({ id, isNew }: { id: ID; isNew?: boolean }) {
             icon={Trash2}
             label={tr("Удалить")}
             onClick={() => {
+              // Safari can leave the rich editor focused on a button tap.
+              // Commit any pending input and capture only this entry's ID.
+              if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+              const target = saved?.id ?? persisted.current;
               nav.pop();
-              setTimeout(() => undoable(tr("Заметка удалена"), () => useData.getState().deleteNote(id)), 380);
+              if (target) window.setTimeout(() => {
+                if (editorOpen(target, note.journal) || !useData.getState().notes.some(n => n.id === target)) return;
+                undoable(tr("Заметка удалена"), () => useData.getState().deleteNote(target));
+              }, 380);
             }}
           />
         </>
       }
     >
-      {!photoIdsOf(note.html).length && isTravel(note.title + " " + note.tags.join(" ")) && <div className="personal-note-cover" aria-hidden />}
       <div className={cn("relative px-5", note.font === "serif" && "font-note-serif", note.font === "mono" && "font-note-mono")}>
         <span aria-hidden className="pointer-events-none absolute -top-24 left-0 right-0 h-56" style={{ background: `radial-gradient(70% 100% at 20% 0%, color-mix(in srgb, ${note.color && /^#[0-9a-fA-F]{3,8}$/.test(note.color) ? note.color : "var(--plan)"} 20%, transparent), transparent 70%)` }} />
         <div className="relative">
           {note.journal ? (
             <>
-              <div className="flex items-center gap-1.5 text-footnote font-medium text-[var(--plan)]">
-                <BookOpen size={14} />{tr("Дневник")}</div>
-              <h1 className="mt-1 text-title-2 font-semibold">{formatDayHeading(note.journal) === tr("Сегодня") ? tr("Сегодня, {0} {1}", parseDay(note.journal).getDate(), MONTHS_GEN[parseDay(note.journal).getMonth()]) : journalTitle(note.journal)}</h1>
+              <div className="mt-2 flex items-center gap-3">
+                <DateMark date={note.journal} size={40}/>
+                <h1 className="diary-title text-title-2 font-semibold">{journalTitle(note.journal)}</h1>
+              </div>
             </>
           ) : (
             <>
@@ -349,7 +404,9 @@ export function NoteEditor({ id, isNew }: { id: ID; isNew?: boolean }) {
               />
             </>
           )}
-          <div className="mt-3 flex flex-wrap items-center gap-2" role="group" aria-label={tr("Оформление заметки")}>
+          <details className="note-format mt-2">
+            <summary><span>Aa</span>{tr("Оформление заметки")} <ChevronDown size={16} /></summary>
+            <div className="flex flex-wrap items-center gap-2" role="group" aria-label={tr("Оформление заметки")}>
             {NOTE_COLORS.map((c) => (
               <button key={c} type="button" aria-label={c} aria-pressed={note.color === c} onClick={() => { haptic(); update({ color: note.color === c ? undefined : c }); }} className="grid h-6 w-6 place-items-center rounded-full transition-transform active:scale-90" style={{ background: c, boxShadow: note.color === c ? `0 0 0 2px var(--bg), 0 0 0 3.5px ${c}` : "inset 0 0 0 1px rgba(255,255,255,0.18)" }} />
             ))}
@@ -359,10 +416,12 @@ export function NoteEditor({ id, isNew }: { id: ID; isNew?: boolean }) {
                 {f.label}
               </button>
             ))}
-          </div>
+            </div>
+          </details>
           <div className="mt-3">
             <RichEditor
-              noteId={note.id}
+              noteId={id}
+              saveId={saveId}
               html={note.html}
               body={note.body}
               autoFocus={isNew && !!note.journal}
@@ -416,7 +475,7 @@ export function NoteEditor({ id, isNew }: { id: ID; isNew?: boolean }) {
         <section className="mx-4 panel rounded-lg">
           <div className="flex items-center justify-between px-4 pb-1 pt-3">
             <span className="text-footnote font-medium text-ink-2">{tr("Связи")}</span>
-            <button type="button" onClick={() => nav.sheet("linkPicker", { noteId: id })} className="text-subhead font-semibold text-accent-ink">{tr("Добавить")}</button>
+            <button type="button" onClick={() => nav.sheet("linkPicker", { noteId: saveId() })} className="text-subhead font-semibold text-accent-ink">{tr("Добавить")}</button>
           </div>
           {note.links.length === 0 ? (
             <div className="px-4 pb-3 text-subhead text-ink-3">{tr("Привяжите список, дело, цель, план или долг")}</div>
@@ -439,7 +498,7 @@ export function NoteEditor({ id, isNew }: { id: ID; isNew?: boolean }) {
           )}
         </section>
         <div className="px-4">
-          <Button block variant="secondary" icon={ListPlus} onClick={() => nav.sheet("quickAdd", {noteId:id, projectId:note.links.find(l=>l.type === "project")?.id})}>{tr("Создать дело из заметки")}</Button>
+          <Button block variant="secondary" icon={ListPlus} onClick={() => nav.sheet("quickAdd", {noteId:saveId(), projectId:note.links.find(l=>l.type === "project")?.id})}>{tr("Создать дело из заметки")}</Button>
         </div>
       </div>
     </Screen>

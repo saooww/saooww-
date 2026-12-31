@@ -100,6 +100,8 @@ test("в аналитике у всех трёх сумм видны цифры 
 });
 
 test("единая сцена, переход от категории к сумме в журнале и место для навигации", async ({page}) => {
+  // The first day of a month can have no expense categories to open.
+  await page.clock.setFixedTime(new Date("2026-11-11T14:00:00+03:00"));
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.route(/cbr-xml-daily/, r => r.abort());
   await page.goto("/");
@@ -142,6 +144,7 @@ test("черновик выплат не скрывает сумму и дату
   await page.goto("/");
   await page.getByRole("button", { name: "Посмотреть на примере" }).click();
   await page.getByRole("button", { name: "Создать", exact: true }).click();
+  await page.getByRole("dialog",{name:"Создать"}).getByRole("button",{name:"Ещё",exact:true}).click();
   await page.getByRole("dialog", { name: "Создать" }).getByRole("button", { name: "Ожидаемый доход" }).click();
   const sheet = page.getByRole("dialog", { name: "Запланировать" });
   await sheet.getByPlaceholder("Например, премия").fill("Премия");

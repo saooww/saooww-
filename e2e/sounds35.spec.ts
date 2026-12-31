@@ -41,6 +41,7 @@ test("Звуки только с разрешения, сохранение це
   expect(await cues()).toBe(0);
   await button("Создать").click();
   expect(await cues()).toBe(2);
+  await page.getByRole("dialog",{name:"Создать"}).getByRole("button",{name:"Ещё",exact:true}).click();
   await page.getByRole("dialog",{name:"Создать"}).getByRole("button",{name:"Цель",exact:true}).click();
   const goal=page.getByRole("dialog",{name:"Новая цель"});
   await goal.getByPlaceholder("На что копим").fill("Тест");

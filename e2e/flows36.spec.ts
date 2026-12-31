@@ -125,6 +125,7 @@ test("Распределить доход · проверка, две запис
 const receipt = "Магнит\n10.11.2026 15:32\nМолоко 120,00\nИТОГО 1 234,56 ₽\nНДС 12,00";
 async function pasteReceipt(page: Page) {
   await button(page, "Создать").click();
+  await button(page, "Другие способы").click();
   await button(page, "Сканировать чек").click();
   const sheet = page.getByRole("dialog", { name: "Чек", exact: true });
   await sheet.getByRole("button", { name: "Вставить текст чека" }).click();
@@ -286,12 +287,17 @@ test("Потоки дохода · движение между долями то
   expect(await ledger(page)).toEqual(before);
 });
 
-test("Аналитика · сектор, знаки динамики и доля счёта", async ({ page }) => {
+test("Аналитика · категория, знаки динамики и доля счёта", async ({ page }) => {
   const tab = (name:string) => page.getByRole("tab", {name,exact:true}).click();
   await tab("Деньги");
   await tab("Аналитика");
   await page.locator(".nf-legend").filter({hasText:"Такси"}).click();
-  await expect(page.locator(".a36-center")).toContainText(/Такси.*4\s*550/);
+  await expect(page.locator(".spend37-total")).toContainText(/Такси.*4\s*550/);
+  const spend = page.locator(".spend37-line").getByRole("slider", {name:"Такси"});
+  await spend.press("Home");
+  await expect(spend).toHaveAttribute("aria-valuenow","1");
+  await spend.press("ArrowRight");
+  await expect(spend).toHaveAttribute("aria-valuenow","2");
   await tab("Итог");
   const graph = page.locator(".a36-plot .bar36");
   await graph.press("Home");

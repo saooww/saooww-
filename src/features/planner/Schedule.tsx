@@ -1,3 +1,4 @@
+import { useRoute } from "../../nav/Screen";
 import { minuteOfDay, timeColumns } from "./agenda";
 import { usePrivateText } from "../../ui/privateText";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -23,6 +24,7 @@ const toTime = (min: number) => `${String(Math.floor(min / 60)).padStart(2, "0")
  * down to move it — it snaps to a quarter of an hour; tap to open it.
  */
 export function Schedule() {
+  const { active } = useRoute();
   const today = useToday();
   const tasks = useData((s) => s.tasks);
   const timed = useMemo(() => tasks.filter((t) => t.due === today && minuteOfDay(t.time) !== undefined).sort((a, b) => a.time!.localeCompare(b.time!)), [tasks, today]);
@@ -30,11 +32,11 @@ export function Schedule() {
   const expanded = useData(s => s.settings.plannerScheduleOpen === true);
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
-    if (!expanded || !timed.length) return;
+    if (!active || !expanded || !timed.length) return;
     setNow(new Date());
     const id = window.setInterval(() => setNow(new Date()), 60_000);
     return () => window.clearInterval(id);
-  }, [expanded, timed.length]);
+  }, [active, expanded, timed.length]);
   if (!timed.length) return null;
 
   const first = toMin(timed[0].time!);

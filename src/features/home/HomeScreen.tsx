@@ -1,6 +1,9 @@
+import { GoalMark } from "../goals/GoalMark";
 import { showcase, exitShowcase } from "../../store/showcase";
 import { usePrivateText } from "../../ui/privateText";
-import { coverImage, goalCover, goalPercent } from "../goals/presentation";
+import { GoalBalance } from "../goals/GoalBalance";
+import { GoalLight } from "../goals/GoalLight";
+import { coverImage, goalCover } from "../goals/presentation";
 import { useMemo, useState } from "react";
 import { Banknote, ChevronDown, ListChecks, ReceiptText, Search, SlidersHorizontal, Sparkles, Target } from "../../ui/glyphs";
 import { formatDate } from "../../lib/dates";
@@ -11,9 +14,8 @@ import { useData } from "../../store/store";
 import { nav, useUI } from "../../store/ui";
 import { Screen } from "../../nav/Screen";
 import { Wordmark } from "../../ui/Brand";
-import { Money } from "../../ui/Money";
 import { introActive, Reveal } from "../../ui/intro";
-import { Avatar, Group, IconButton, IconChip, ProgressBar, SectionHeader, Toggle } from "../../ui/primitives";
+import { Avatar, Group, IconButton, IconChip, SectionHeader, Toggle } from "../../ui/primitives";
 import { Sheet } from "../../ui/Sheet";
 import type { HomeBlock } from "../../store/types";
 import { TxRow, usePresentCtx } from "../transactions/TxRow";
@@ -173,19 +175,20 @@ function PrimaryGoal() {
   }, [goals]);
   if (!goal) return null;
   const info = goalInfo(goal, goalSaved(goal, env, balances), today);
+  const cover = goalCover(goal);
   return (
     <div className="mt-8">
       <SectionHeader title={tr("Цель")} action={{ label: tr("Все цели"), onClick: () => nav.push("goals") }} />
-      <div className="horizon-goal home-target on-dark mx-4 rounded-[22px]">
-        <div aria-hidden className="absolute inset-0 -z-10 bg-cover bg-center" style={{ backgroundImage:
-          "linear-gradient(90deg, #020611bd, #02061134), linear-gradient(0deg,#020611ec, #02061122 95%), " + coverImage(goalCover(goal), goal.color ?? "#423872") }} />
+      <div data-art={cover} className="horizon-goal home-target target37 on-dark mx-4 rounded-[22px]">
+        {!goal.cover && cover === "none" ? <GoalLight/> : <div aria-hidden className="absolute inset-0 -z-10 bg-cover bg-center" style={{ backgroundImage:
+          "linear-gradient(90deg, #020611bd, #02061134), linear-gradient(0deg,#020611ec, #02061122 95%), " + coverImage(cover, goal.color ?? "#423872") }} />}
         <button
           type="button"
           onClick={() => nav.push("goal", { id: goal.id })}
           className="relative block w-full px-4 py-4 text-left active:opacity-80"
         >
           <div className="flex items-center gap-3">
-            <IconChip name={goal.icon} tone="accent" size={40} />
+            <GoalMark name={goal.icon} size={34} />
             <div className="min-w-0 flex-1">
               <div className="text-title-3 font-semibold leading-tight [overflow-wrap:anywhere]">{display(goal.name)}</div>
               <div className="text-footnote text-ink-2">
@@ -193,18 +196,8 @@ function PrimaryGoal() {
                 {!hidden && info.monthly && !info.done ? tr(" · {0} в месяц", formatMoney(info.monthly, { currency: goal.currency })) : ""}
               </div>
             </div>
-            {!hidden && <div className="target-percent text-right">
-
-              <div className="text-title-3 font-semibold tracking-[-0.03em] tnum">
-                {goalPercent(info.progress)}
-              </div>
-            </div>}
           </div>
-          {!hidden && <ProgressBar value={info.progress} className="horizon-target-bar !mt-10" tone={info.done ? "positive" : "ink"} color={info.done ? undefined : goal.color} />}
-          <div className="mt-2 flex flex-wrap justify-between gap-x-2 text-footnote text-ink-2">
-            <Money value={info.saved} currency={goal.currency} privacy />
-            <Money value={goal.target} currency={goal.currency} />
-          </div>
+          <GoalBalance goal={goal} info={info} />
         </button>
         {!info.done && <div className="px-4 pb-3">
           <button

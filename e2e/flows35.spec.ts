@@ -12,6 +12,7 @@ async function demo(page:Page) {
 }
 async function voice(page:Page) {
   await btn(page,"Создать").click();
+  await btn(page,"Другие способы").click();
   await tab(page,"Голосом").click();
   return page.getByLabel("Фраза для проверки");
 }

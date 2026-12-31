@@ -1,0 +1,109 @@
+/* Common icon column and text inset across profile and settings. */
+body[data-theme] :is(.profile-settings,.profile-space) {
+  --directory-inset:16px;
+  --directory-mark:32px;
+  --directory-gap:12px;
+}
+body[data-theme] :is(.profile-settings,.profile-space,.profile-identity) .ard-facet { flex-shrink:0 }
+body[data-theme] .profile-identity .profile-change { padding:8px 6px; gap:5px }
+body[data-theme=dark][data-palette=ardessa] .profile-identity .profile-change {
+  background:linear-gradient(148deg,#241923,#16161d);
+  box-shadow:inset 0 1px #ff8f9124,inset 0 0 0 1px #ff576409;
+}
+body[data-theme=dark][data-palette=ardessa] :is(.profile-identity .profile-portrait,.profile-settings .signature-settings) .tile {
+  background:linear-gradient(136deg,#57303c,#291923 52%,#181922);
+  box-shadow:inset 0 1px #ffc0c245,inset 0 0 0 1px #ff52621c;
+}
+body[data-theme=dark][data-palette=ardessa] .profile-space .profile-quick {
+  padding:0;gap:10px;margin-block:0 16px;
+}
+body[data-theme=dark][data-palette=ardessa] .profile-space .profile-quick button {
+  min-height:84px;gap:8px;font-weight:580;border-radius:20px;
+  background:linear-gradient(140deg,#23171f,#11141a 80%);
+  box-shadow:inset 0 1px #ffffff16,inset 0 0 0 1px #ffffff06;
+}
+body[data-theme=dark][data-palette=ardessa] .profile-space .profile-quick button:nth-child(2) {
+  background:linear-gradient(140deg,#171d2c,#11141a 80%);
+}
+.profile-space .red-tool-mark {
+  display:grid;place-items:center;flex:none;width:36px;height:36px;
+}
+body[data-theme][data-palette] .profile-space .p36-tools {
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-inline:12px;
+  gap:4px;padding-block:10px;
+}
+body[data-theme][data-palette] .profile-space .p36-tools button {
+  padding:3px 4px;gap:6px;min-width:0;line-height:1.28;justify-content:flex-start;
+}
+body[data-theme][data-palette] .profile-space .p36-tools button svg.ard-facet {width:30px;height:30px}
+body[data-theme][data-palette] .profile-space .p36-tools button svg.ard-date {width:36px;height:36px}
+.profile-space .p36-tools button+button::before {left:-2px;top:10%;bottom:10%}
+body[data-theme][data-palette] .profile-space .profile-modules,
+body[data-theme][data-palette] .profile-settings .personal-index {
+  padding-inline:var(--directory-inset);
+  border-radius:22px;
+  background:var(--pane37);
+  box-shadow:var(--edge37);
+}
+body[data-theme][data-palette] .profile-space .profile-modules .p36-module,
+body[data-theme][data-palette] .profile-settings .personal-index button {
+  position:relative;
+  gap:var(--directory-gap);
+  min-height:72px;
+  padding-block:14px;
+  border:0;
+}
+body[data-theme] .profile-space .p36-module {
+  grid-template-columns:var(--directory-mark) minmax(0,1fr) 16px;
+}
+body[data-theme] .profile-space .p36-module+.p36-module::before,
+body[data-theme] .profile-settings .personal-index button + button::before {
+  content:"";position:absolute;inset:0 0 auto calc(var(--directory-mark) + var(--directory-gap));
+  height:1px;background:var(--line);pointer-events:none;
+}
+body .profile-space .p36-label > span:first-child > span + span {margin-top:4px}
+body .profile-space .p36-label {column-gap:12px;line-height:1.27}
+body .profile-space .p36-label .num {max-width:100%}
+body .profile-space .personal-suggest {margin-top:16px}
+body .profile-space .personal-bar {margin-bottom:8px}
+body .profile-space .personal-list { gap:10px }
+body .profile-space .personal-list button {padding:12px;gap:9px}
+body .profile-space .personal-list button strong {margin-top:4px;line-height:1.25}
+body .profile-settings .af-life-setting-heading {display:inline-flex;gap:10px;align-items:center}
+body[data-theme][data-palette] .profile-settings .settings-find {border-radius:16px;gap:12px;min-height:50px}
+body[data-theme=dark][data-palette=ardessa] .profile-settings .signature-settings.af-life-account-row {
+  background:radial-gradient(ellipse 66% 160% at 97% 5%,#4e142344,transparent),#11141a;
+}
+body[data-theme=dark][data-palette=ardessa] .profile-settings .personal-appearance {
+  background:linear-gradient(133deg,#261820,#131721 66%);
+}
+body .profile-settings :is([role=tab],[role=radio]) { min-height:44px }
+@media (min-width:640px) {
+  body[data-theme][data-palette] .profile-space .p36-tools button {justify-content:center;gap:10px}
+}
+@media (min-width:1024px) {
+  body[data-theme] .profile-settings .personal-index button:nth-child(2)::before {content:none}
+}
+@media (max-width:380px) {
+  body[data-theme] :is(.profile-settings,.profile-space) {--directory-inset:12px;--directory-gap:10px}
+  body[data-theme][data-palette] .profile-space .profile-quick {gap:8px}
+}
+@media (max-width:640px) {
+  body[data-theme][data-palette] .profile-space .p36-tools button>span:last-child {
+    display:grid;align-items:center;min-height:2.55em;max-width:100%;
+  }
+  body[data-theme] .profile-space .p36-tools button {font-size:clamp(11.5px,calc(12px * var(--text-scale)),15px)}
+}
+@media (max-width:460px) {
+  body[data-text=xl] .profile-space .personal-list {flex-direction:column}
+  body[data-text=xl] .profile-space .personal-list button {flex-direction:row;align-items:center;min-height:60px;flex:auto}
+  body[data-text=xl][data-theme] .profile-space .p36-tools,
+  body[data-text=xl][data-theme] .profile-space .profile-quick {
+    grid-template-columns:minmax(0,1fr); grid-auto-flow:row;
+  }
+  body[data-text=xl][data-theme] .profile-space :is(.p36-tools,.profile-quick) button {
+    flex-direction:row;justify-content:flex-start;align-items:center;
+    padding:8px 12px;gap:12px;text-align:left;min-height:54px;font-size:16px
+  }
+  body[data-text=xl] .profile-space :is(.p36-tools,.profile-quick) button::before {content:none}
+}

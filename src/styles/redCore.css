@@ -1,0 +1,133 @@
+/* Every symbol uses the same optical square, independent of the text size. */
+.ard-facet,.ard-date {display:block;flex:none;pointer-events:none;overflow:visible}
+.ard-date text {font-family:"Kapital Manrope",system-ui,sans-serif}
+body[data-theme=light] .ard-facet {filter:saturate(1.13) brightness(.77)}
+body[data-theme=dark][data-palette=ardessa] .nf-dock.dock36 .nf-nav .horizon-glider::before{
+  background:linear-gradient(166deg,#44202d,#291921);box-shadow:inset 0 1px #ff9a9a33,inset 0 0 0 1px #ff364616
+}
+body[data-palette=ardessa][data-theme=dark] .nf-dock.dock36 .nf-nav [role=tab] {gap:2px;letter-spacing:-.01em}
+.nf-dock [role=tab][aria-selected=false] .ard-facet {opacity:.85}
+.ard-facet[data-tone=red],.ard-date {filter:drop-shadow(0 3px 7px #f41d351c)}
+/* Both cards share the same columns and two independent 44px hit areas.
+   The date and the sail are centred between the title and the stepper. */
+.nf-summary .money-book {
+  --slot:44px;--pad:16px;--gap:12px;
+  --cols:var(--slot) minmax(0,1.58fr) minmax(0,1fr) 12px;
+  position:relative;display:flex;flex-direction:column;
+  border-radius:24px;background:var(--surface);box-shadow:var(--edge37);
+  min-width:0;isolation:isolate;
+}
+body .nf-summary .nf-daily+.money-book {
+  border-radius:0 0 24px 24px;box-shadow:inset 0 0 0 1px #ffffff08,0 12px 26px -19px #000b
+}
+body[data-theme=dark][data-palette=ardessa] .nf-summary .money-book {background:#12151d}
+body .nf-summary .money-book>:is(.book-income,.red-schedule) {
+  background:transparent;box-shadow:none;isolation:isolate;position:relative;min-width:0;
+  color:inherit;border-radius:inherit;--ink-2:inherit;--positive:inherit;padding-block:2px 6px
+}
+body .nf-summary .money-book>.book-income:not(:first-child)::before {
+  content:"";position:absolute;inset:0 var(--pad) auto;
+  height:1px;background:linear-gradient(90deg,transparent,var(--line) 9%,var(--line) 90%,transparent)
+}
+.money-book .red-schedule {touch-action:pan-y pinch-zoom}
+body .nf-summary .money-book :is(.book-link,.book-period) {
+  min-height:44px;width:100%;margin:0;padding:0 var(--pad);display:grid;grid-template-columns:var(--cols);
+  align-items:center;gap:var(--gap);position:relative;
+  text-align:left;overflow-wrap:anywhere;letter-spacing:-.012em;
+  color:var(--ink);background:none;box-shadow:none;border:0;border-radius:inherit
+}
+body .nf-summary .money-book .book-link {padding-block:15px 3px;flex:none}
+body .nf-summary .money-book .book-link:active {opacity:.7}
+.money-book .book-symbol {display:grid;place-items:center;grid-column:1;align-self:start;position:relative;height:1px;top:10px}
+.money-book .book-symbol svg {width:var(--slot);height:var(--slot);max-width:100%}
+.money-book .book-title {
+  color:var(--ink);display:block;font-size:calc(14px * var(--text-scale));font-weight:620;
+  line-height:1.28;letter-spacing:-.022em;text-wrap:pretty;
+}
+.money-book .book-total,.money-book .income-lead .income-lead-value {
+  display:block;text-align:right;font-size:calc(16px * var(--text-scale));
+  line-height:1.26;font-weight:650;letter-spacing:-.025em;margin:0;min-width:0
+}
+.money-book .income-lead .income-lead-value {color:var(--positive)}
+.money-book .book-total .num {max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.money-book .book-note {
+  display:block;text-align:right;font-size:calc(12.5px * var(--text-scale));line-height:1.25;
+  font-weight:480;color:var(--ink-2);letter-spacing:-.008em
+}
+.money-book .book-next {color:var(--ink-3)}
+body .nf-summary .money-book :is(.income-month-nav.is-mini,.payment-nav) {
+  display:grid;align-items:center;grid-column:2;grid-template-columns:44px minmax(0,1fr) 44px;
+  margin:0 -10px 0 -12px;max-width:220px;z-index:1;border:0;color:var(--ink-2);
+}
+body .nf-summary .money-book :is(.income-month-nav.is-mini,.payment-nav) button {
+  min-height:44px;min-width:0;color:inherit;font-weight:570;display:grid;place-items:center;padding:0;
+  text-align:center;font-size:calc(12.5px * var(--text-scale));line-height:1.24;border-radius:12px
+}
+.money-book .payment-nav button:active {opacity:.63}
+.money-book .payment-merchant span {display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+body .nf-summary .money-book .payment-nav[data-single=true] {grid-template-columns:1fr;margin:0;justify-items:start}
+body .nf-summary .money-book :is(.income-month-nav.is-mini,.payment-nav) button svg {
+  background:var(--mist37);color:var(--ink);padding:3px;border-radius:50%;width:24px;height:24px
+}
+@media(min-width:1024px) {
+  body[data-theme][data-palette] .nf-summary .horizon-metric.nf-daily.cash36-hero:has(+.money-book) {border-radius:24px;align-self:stretch}
+  body .nf-summary .nf-daily+.money-book {border-radius:24px}
+}
+@media(max-width:390px) {
+  .nf-summary .money-book {--pad:13px;--slot:40px;--gap:9px}
+}
+@media(max-width:365px),(min-width:1024px) and (max-width:1210px) {
+  .nf-summary .money-book {--pad:12px;--slot:37px;--gap:8px;--cols:var(--slot) minmax(0,1.6fr) minmax(0,1fr)}
+  .money-book .book-next {display:none}
+  .money-book .book-title {font-size:calc(13px * var(--text-scale))}
+}
+body:is([data-text=xl],[data-text=l]) .nf-summary .money-book {--cols:minmax(0,1.5fr) minmax(0,1fr);--gap:10px}
+body:is([data-text=xl],[data-text=l]) .money-book .book-next {display:none}
+body:is([data-text=xl],[data-text=l]) .nf-summary .money-book .book-link {grid-template-columns:var(--slot) minmax(0,1fr);row-gap:6px;align-items:center;padding-block:14px 5px}
+body:is([data-text=xl],[data-text=l]) .money-book .book-symbol {height:auto;grid-row:span 2;align-self:center;top:0}
+body:is([data-text=xl],[data-text=l]) .money-book :is(.book-total,.income-lead-value) {text-align:left}
+body:is([data-text=xl],[data-text=l]) .nf-summary .money-book :is(.income-month-nav.is-mini,.payment-nav) {grid-column:1}
+@media (forced-colors:active) {
+  .ard-facet path {fill:ButtonText}
+  .ard-date text {fill:CanvasText}
+  .ard-date path {fill:Canvas}
+}
+.ard-day-control:focus-within {outline:2px solid var(--accent-ink);outline-offset:2px}
+body .ard-day-control svg.ard-date {width:32px;height:32px}
+.category-mark {flex:none;display:block}
+.optics-chip-material .category-mark {transform:scale(1.14)}
+body .nf-summary .money-book .book-symbol>svg {margin-top:0}
+body .nf-summary .money-book .payment-merchant span {text-wrap:balance}
+body .money36 .fin-money-tabs .fin-money-tab .ard-facet {position:relative}
+body .money36 .fin-money-tabs .fin-money-tab[aria-selected=true] .ard-facet {filter:saturate(1.3) brightness(.77)}
+body:is([data-text=xl],[data-text=l]) .nf-summary .money-book .book-symbol {top:0}
+body .ard-date text {font-variant-numeric:tabular-nums}
+
+/* Leave a clear gutter to the fixed navigation on standard phone sizes.
+   Keep the title, selectors and all three operations independently tappable. */
+@media(max-width:600px) {
+  body .nf-summary .money-book>:is(.book-income,.red-schedule) {padding-block:0 2px}
+  body .nf-summary .money-book .book-link {padding-block:12px 0}
+  body .nf-summary .money-book .book-symbol {top:10px}
+  body[data-theme=dark][data-palette=ardessa] .nf-summary .horizon-metric.nf-daily.cash36-hero {padding-block:15px 14px}
+}
+@media(max-width:600px) and (max-height:850px) {
+  body[data-theme=dark][data-palette=ardessa] .nf-head .nf-actions.grid .horizon-action {min-height:65px;padding-block:6px}
+  body[data-theme=dark][data-palette=ardessa] .nf-summary .horizon-metric.nf-daily.cash36-hero {padding-block:12px}
+  body[data-theme=dark][data-palette=ardessa] .nf-head .nf-actions.grid {margin-bottom:13px}
+}
+.income-editor .income-accounts {grid-template-columns:repeat(auto-fit,minmax(min(178px,100%),1fr));gap:10px}
+.income-editor .income-accounts button {padding:10px 12px}
+body .income-editor .income-accounts button .card-thumb {width:33px;height:22px}
+body .income-editor .income-accounts button {gap:8px;min-height:54px}
+body .income-editor .income-accounts button[aria-pressed=true]>svg {position:absolute;inset:auto auto 9px 35px;width:15px;height:15px}
+body .receipt37 .income-editor-date .tile {padding-inline:7px 13px;border-radius:15px}
+body .pulse-month .income-toolbar .income-primary {min-height:50px;gap:10px}
+body .pulse-month .income-toolbar .income-primary .ard-facet {filter:saturate(1.3) brightness(.66)}
+.red-salary-head button {flex:none}
+@media(max-width:390px) {
+  .red-salary-head {display:grid;grid-template-columns:auto minmax(0,1fr)}
+  .red-salary-head>button {grid-column:span 2;width:100%}
+}
+body:is([data-text=l],[data-text=xl]) .red-salary-head {display:grid;grid-template-columns:auto minmax(0,1fr)}
+body:is([data-text=l],[data-text=xl]) .red-salary-head>button {grid-column:span 2;width:100%}

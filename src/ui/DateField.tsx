@@ -1,4 +1,4 @@
-import { CalendarDays } from "./glyphs";
+import { DateMark } from "./Facet";
 import { cn } from "../lib/cn";
 import { formatDate, WEEKDAYS_SHORT, weekdayIndex, type DayKey } from "../lib/dates";
 
@@ -9,8 +9,8 @@ import { formatDate, WEEKDAYS_SHORT, weekdayIndex, type DayKey } from "../lib/da
  */
 export function DateField({ value, onChange, label, min, max, className }: { value: DayKey; onChange: (d: DayKey) => void; label: string; min?: DayKey; max?: DayKey; className?: string }) {
   return (
-    <span className={cn("relative flex h-9 min-w-0 items-center gap-1.5 rounded-[12px] px-2.5 tile", className)}>
-      <CalendarDays size={15} className="shrink-0 text-ink-3" />
+    <span className={cn("relative flex min-h-11 min-w-0 items-center gap-2 rounded-[14px] pl-1.5 pr-2.5 tile ard-day-control", className)}>
+      <DateMark date={value ?? ""} size={32}/>
       <span className="min-w-0 truncate text-subhead font-semibold">
         {value ? `${formatDate(value, { year: "auto" })}, ${WEEKDAYS_SHORT[weekdayIndex(value)]}` : "—"}
       </span>

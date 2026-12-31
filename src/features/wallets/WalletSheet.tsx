@@ -7,13 +7,16 @@ import { useBalances } from "../../store/hooks";
 import { useData } from "../../store/store";
 import type { ID, WalletKind } from "../../store/types";
 import { nav } from "../../store/ui";
-import { iconByName, NamedIcon } from "../../ui/icons";
+import { iconByName } from "../../ui/icons";
+import { Facet, type FacetName } from "../../ui/Facet";
 import { FormRow, Group, Toggle, inputCls } from "../../ui/primitives";
 import { Sheet, SheetAction, useSheet } from "../../ui/Sheet";
 import { BalanceSign } from "../../ui/BalanceSign";
 import { WalletCard } from "../../ui/WalletCard";
 import { EditFace } from "../../ui/cardFace";
 import { tr } from "../../i18n/i18n";
+
+const kindMarks: Record<WalletKind, FacetName> = {card:"card",cash:"money",savings:"goal",bank:"home",investment:"analytics",other:"wallet"};
 
 /** Create or edit a wallet. Editing never rewrites history: a changed balance becomes a correction entry. */
 export function WalletSheet({ editId }: { editId?: ID }) {
@@ -78,7 +81,7 @@ export function WalletSheet({ editId }: { editId?: ID }) {
           />
         </div>
 
-        <div className="-my-3 flex justify-center">
+        <div className="-my-1 flex justify-center">
           <EditFace onEdit={()=>nav.sheet("cardStudio", { draft:{...look,name,kind,ident,amount,currency}, onApply:setLook })}/>
         </div>
 
@@ -99,16 +102,16 @@ export function WalletSheet({ editId }: { editId?: ID }) {
         </Group>
 
         <Group header={tr("Тип")}>
-          <div className="grid grid-cols-3 gap-2 p-2.5">
+          <div className="red-type-grid">
             {WALLET_KINDS.map((k) => (
               <button
                 key={k.kind}
                 type="button"
                 aria-pressed={kind === k.kind}
                 onClick={() => setKind(k.kind)}
-                className={cn("flex flex-col items-center gap-1.5 rounded-md px-1 py-2.5 transition-colors", kind === k.kind ? "bg-ink text-ink-inverse" : "tile text-ink")}
+                className="flex flex-col items-center gap-2 text-ink"
               >
-                <NamedIcon name={k.icon} size={18} strokeWidth={1.9} />
+                <Facet name={kindMarks[k.kind]} size={28} tone={kind===k.kind ? "red" : "silver"}/>
                 <span className="text-caption font-medium">{k.label}</span>
               </button>
             ))}

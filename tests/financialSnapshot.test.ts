@@ -1,0 +1,25 @@
+import "./setup";
+import assert from "node:assert/strict";
+import { balancesFor, ledgerFor, envelopesFor } from "../src/store/financialSnapshot";
+import { computeBalances, buildLedger, goalEnvelopes } from "../src/lib/finance";
+import { createDemoData } from "../src/store/seed";
+
+const d=createDemoData();
+const { wallets:w, transactions:t, settings:s }=d;
+const b=balancesFor(w,t), ledger=ledgerFor(w,t,s), goals=envelopesFor(t);
+assert.equal(balancesFor(w,t),b);
+assert.equal(ledgerFor(w,t,s),ledger);
+assert.equal(envelopesFor(t),goals);
+assert.deepEqual(ledger,buildLedger(d));
+assert.deepEqual(goals,goalEnvelopes(t));
+const changed=t.map(tx=>tx===ledger.entries[0].tx ? {...tx,amount:tx.amount+3100} : tx);
+const funding=w.map((wallet,i)=> i ? wallet : {...wallet,openingBalance:wallet.openingBalance+427});
+assert.deepEqual(balancesFor(w,changed),computeBalances(w,changed));
+assert.notDeepEqual(balancesFor(funding,t),b);
+assert.deepEqual(balancesFor(funding,t),computeBalances(funding,t));
+assert.deepEqual(ledgerFor(w,changed,s),buildLedger({...d,transactions:changed}));
+assert.notEqual(ledgerFor(w,t,{...s}),ledger);
+assert.deepEqual(ledgerFor(w,[],s).entries,[]);
+assert.deepEqual(envelopesFor([]),{});
+assert.deepEqual(ledgerFor(w,t,s),ledger);
+console.log("Shared financial views refresh on edits, account changes and profile reload");

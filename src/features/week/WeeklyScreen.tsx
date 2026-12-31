@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 import { tr } from "../../i18n/i18n";
-import { formatDate, WEEKDAYS_SHORT, type DayKey } from "../../lib/dates";
+import { addDays, formatDate, WEEKDAYS_SHORT, type DayKey } from "../../lib/dates";
 import { haptic } from "../../lib/haptics";
 import { goalSaved } from "../../lib/finance";
 import { formatMoney, formatPercent } from "../../lib/money";
@@ -9,8 +9,10 @@ import { Screen } from "../../nav/Screen";
 import { useAppData, useBalances, useEnvelopes, useLedger, useSettings, useToday } from "../../store/hooks";
 import { showcase } from "../../store/showcase";
 import { nav, useUI } from "../../store/ui";
-import { CalendarClock, CalendarRange, ChevronDown, ChevronLeft, ChevronRight, EyeOff, ReceiptText, Target } from "../../ui/glyphs";
-import { CashRail } from "../../ui/CashRail";
+import { ChevronDown, ChevronLeft, ChevronRight, EyeOff } from "../../ui/glyphs";
+import { DateMark, Facet } from "../../ui/Facet";
+import { NamedIcon } from "../../ui/icons";
+import { ReviewPlot } from "../reports/ReviewPlot";
 import { Money } from "../../ui/Money";
 import { Segmented } from "../../ui/primitives";
 import { closestGoal } from "../more/personalActions";
@@ -65,7 +67,7 @@ function Review() {
   return <>
     <div className="wk36-pager">
       <button type="button" aria-label={tr("Предыдущая неделя")} onClick={()=>setOffset(offset-1)}><ChevronLeft size={19}/></button>
-      <label><CalendarRange size={19}/><span>{title}</span><ChevronDown size={16}/>
+      <label><Facet name="calendar" size={23}/><span>{title}</span><ChevronDown size={16}/>
         <select aria-label={tr("Выбрать неделю")} value={offset} onChange={e=>setOffset(Number(e.target.value))}>
           {weeks.map(w=><option key={w.value} value={w.value}>{w.value===0 && tr("Эта неделя")+" · "}{w.label}</option>)}
         </select>
@@ -73,7 +75,7 @@ function Review() {
       <button type="button" aria-label={tr("Следующая неделя")} disabled={!offset} onClick={()=>setOffset(offset+1)}><ChevronRight size={19}/></button>
     </div>
     <section className="wk36-hero" aria-live="polite">
-      <div className="wk36-date">{dates(current.start,current.end)}</div>
+      <div className="wk36-date"><Facet name="analytics" size={24}/>{dates(current.start,current.end)}</div>
       {!now ? <h2>{tr("Нужен курс валюты")}</h2> : !now.count ? <>
         <h2>{tr("Нет доходов и расходов")}</h2>
         <p>{tr("Выберите другую неделю или добавьте операцию.")}</p>
@@ -83,10 +85,9 @@ function Review() {
       </> : <>
         <div className="wk36-caption">{tr("Доходы минус расходы")}</div>
         <Money key={current.start + now.net} value={now.net} currency={currency} sign="always" variant="hero" className="wk36-net cash-figure"/>
-        <CashRail values={[now.income, now.expense]} colors={["#67e1bd","#ff8984"]}/>
         <div className="wk36-split">
-          <div>{tr("Доходы")}<Money value={now.income} currency={currency}/></div>
-          <div>{tr("Расходы")}<Money value={now.expense} currency={currency}/></div>
+          <div><span className="review-key"><Facet name="income" tone="mint" size={20}/>{tr("Доходы")}</span><Money value={now.income} currency={currency}/></div>
+          <div><span className="review-key"><Facet name="expense" size={20}/>{tr("Расходы")}</span><Money value={now.expense} currency={currency}/></div>
         </div>
       </>}
     </section>
@@ -184,7 +185,6 @@ function Comparison({review, currency}:{review:WeeklyReview; currency:string}) {
   const now = current.totals!;
   const {day, clear, scrubbing, controls} = useDayFocus(now.days.length - 1);
   const prior = previous.totals?.count ? previous.totals : undefined;
-  const peak = Math.max(1,...now.days.map(d=>d[kind]),...(prior?.days.map(d=>d[kind]) ?? []));
   const options = [{value:"expense" as const,label:tr("Расходы")},{value:"income" as const,label:tr("Доходы")}];
   const sample = (p:WeeklyReview["current"]) => {
     const selected = day === undefined ? undefined : p.totals?.days[day];
@@ -212,6 +212,10 @@ function Comparison({review, currency}:{review:WeeklyReview; currency:string}) {
     <div className="wk36-chart" role="group" aria-label={tr("Те же дни неделей ранее")}
       data-focused={day !== undefined} data-scrubbing={scrubbing}
       style={{"--wk-position":(day ?? 0)*100+"%"} as CSSProperties}>
+      <ReviewPlot columns={7} selected={day} lines={[
+        { values:prior?.days.map(d=>d[kind]) ?? [],color:"var(--prior)",dashed:true },
+        { values:now.days.map(d=>d[kind]),color:"var(--bar)" }
+      ]}/>
       {WEEKDAYS_SHORT.map((wd,i)=>{
         const d = now.days[i];
         const before = prior?.days[i];
@@ -221,10 +225,7 @@ function Comparison({review, currency}:{review:WeeklyReview; currency:string}) {
           (before ? " / " + formatDate(before.date) + " · " + formatMoney(old,{currency}) : "") : wd;
         return <button type="button" key={i} aria-label={label} disabled={!d} aria-pressed={day===i}
           {...controls(i)}>
-          <span aria-hidden>
-            <i data-empty={!amount} style={{height:amount/peak*100+"%"}}/>
-            {prior && <i data-empty={!old} style={{height:old/peak*100+"%"}}/>}
-          </span><b>{wd}</b>
+          <b>{wd}<small>{Number(addDays(current.start,i).slice(-2))}</small></b>
         </button>;
       })}
     </div>
@@ -251,7 +252,7 @@ function Hints({review, live}:{review:WeeklyReview; live:boolean}) {
   };
   return <section className="wk36-panel wk36-hints">
     <div className="wk36-row">
-      <h2>{tr("Для вас")}</h2>
+      <h2 className="review-key"><Facet name="spark" size={23}/>{tr("Для вас")}</h2>
       <button type="button" className="wk36-link" aria-expanded={enabled} onClick={toggle}>
         {enabled ? tr("Скрыть подсказки") : tr("Показать подсказки")}
       </button>
@@ -266,6 +267,7 @@ function Suggestions({review, live}:{review:WeeklyReview; live:boolean}) {
   const balances = useBalances();
   const env = useEnvelopes();
   const {current, category} = review;
+  const categoryInfo = category && data.categories.find(c=>c.id === category.id);
   const payment = useMemo(()=>live ? nextWeeklyPayment(data,today) : undefined,[data,live,today]);
   const closest = live && closestGoal(data,balances,env);
   const goal = closest && data.goals.find(g=>g.id === closest.id);
@@ -276,7 +278,9 @@ function Suggestions({review, live}:{review:WeeklyReview; live:boolean}) {
   return <>
     {category && <button type="button" data-week-action="category"
       onClick={()=>showRecords("expense",current.start,current.end,category.id)}>
-      <ReceiptText size={22}/>
+      <span className="week-spot">{categoryInfo
+        ? <NamedIcon name={categoryInfo.icon} style={{color:categoryInfo.color}} size={28}/>
+        : <Facet name="budget" size={30}/>}</span>
       <span><strong>{category.name}</strong>
         <small>{category.previous !== null && category.amount > category.previous
           ? tr("За те же дни потрачено на {0} больше. Проверьте покупки.",money(category.amount-category.previous))
@@ -288,14 +292,14 @@ function Suggestions({review, live}:{review:WeeklyReview; live:boolean}) {
       else if (payment.source === "plan") nav.sheet("planActions",{id:payment.id,slotId:payment.slotId});
       else nav.sheet("recurring",{editId:payment.id});
     }}>
-      <CalendarClock size={22}/>
+      <DateMark date={payment.date} size={40}/>
       <span><strong>{payment.source === "debt" ? tr("Вернуть долг: {0}",payment.title) : payment.title}</strong>
         <small>{tr("Ближайший платёж — {0}. Проверьте сумму {1}.",formatDate(payment.date),
           (payment.estimate ? "≈ " : "") + formatMoney(payment.amount,{currency:payment.currency}))}</small>
       </span><ChevronRight size={16}/>
     </button>}
     {goal && <button type="button" data-week-action="goal" onClick={()=>nav.push("goal",{id:goal.id})}>
-      <Target size={22}/>
+      <span className="week-spot"><Facet name="goal" size={32}/></span>
       <span><strong>{goal.name}</strong>
         <small>{tr("Эта цель ближе всего. Осталось накопить {0}.",formatMoney(goal.target-goalSaved(goal,env,balances),{currency:goal.currency}))}</small>
       </span><ChevronRight size={16}/>

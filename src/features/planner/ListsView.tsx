@@ -1,9 +1,10 @@
+import { Facet } from "../../ui/Facet";
 import { useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { Archive, CheckCheck, Plus } from "../../ui/glyphs";
-import { OpticalGlyph, type OpticalGlyphName } from "../../ui/OpticalGlyph";
+
 import { cn } from "../../lib/cn";
-import { WEEKDAYS_SHORT, formatDate, plural, pluralN, weekdayIndex } from "../../lib/dates";
+import { formatDate, plural, pluralN } from "../../lib/dates";
 import { haptic } from "../../lib/haptics";
 import { AREA_PRESETS, dayPlan, doneByDay, doneStreak, isInbox, projectStats } from "../../lib/tasks";
 import { useToday } from "../../store/hooks";
@@ -13,6 +14,7 @@ import { nav, useUI } from "../../store/ui";
 import { spring } from "../../ui/motion";
 import { Button, Group, IconChip, Row } from "../../ui/primitives";
 import { Heading } from "./bits";
+import { WeekMosaic } from "./WeekMosaic";
 import { tr } from "../../i18n/i18n";
 
 export function ListsView() {
@@ -40,10 +42,10 @@ export function ListsView() {
     <div className="flex flex-col gap-6">
       <div className="personal-lists grid grid-cols-2 gap-2.5 px-4">
         <h2 className="hidden text-headline font-semibold">{tr("Мои списки")}</h2>
-        <Tile icon="planner" tone="accent" label={tr("Входящие")} count={counts.inbox} onClick={() => nav.push("taskList", { kind: "inbox" })} />
-        <Tile icon="task" tone="warning" label={tr("Сегодня")} count={counts.today} onClick={() => useUI.getState().setPlannerView("today")} />
-        <Tile icon="calendar" tone="positive" label={tr("Скоро")} count={counts.upcoming} onClick={() => nav.push("taskList", { kind: "upcoming" })} />
-        <Tile icon="tasks" label={tr("Все дела")} count={counts.all} onClick={() => nav.push("taskList", { kind: "all" })} />
+        <Tile icon="diary" tone="red" label={tr("Входящие")} count={counts.inbox} onClick={() => nav.push("taskList", { kind: "inbox" })} />
+        <Tile icon="flag" tone="amber" label={tr("Сегодня")} count={counts.today} onClick={() => useUI.getState().setPlannerView("today")} />
+        <Tile icon="calendar" tone="red" label={tr("Скоро")} count={counts.upcoming} onClick={() => nav.push("taskList", { kind: "upcoming" })} />
+        <Tile icon="tasks" tone="silver" label={tr("Все дела")} count={counts.all} onClick={() => nav.push("taskList", { kind: "all" })} />
       </div>
 
       <section>
@@ -82,13 +84,13 @@ export function ListsView() {
   );
 }
 
-function Tile({ icon, label, count, onClick, tone }: { icon: OpticalGlyphName; label: string; count: number; onClick: () => void; tone?: "accent" | "positive" | "warning" }) {
-  const k = tone === "accent" ? "var(--accent)" : tone === "positive" ? "var(--positive)" : tone === "warning" ? "var(--warning)" : "var(--ink-2)";
+function Tile({ icon, label, count, onClick, tone }: { icon: "diary" | "flag" | "calendar" | "tasks"; label: string; count: number; onClick: () => void; tone: "red" | "amber" | "silver" }) {
+  const k = tone === "red" ? "var(--accent)" : tone === "amber" ? "var(--warning)" : "var(--ink-2)";
   return (
     <motion.button type="button" whileTap={{ scale: 0.97 }} transition={spring.press} onClick={onClick} className="af-life-list-tile panel relative flex min-h-[72px] items-center gap-3 overflow-hidden rounded-[18px] pl-3 pr-3.5 text-left" aria-label={`${label}: ${count}`} style={{ ["--k" as string]: k, ["--glyph-fill" as string]: "currentColor", ["--glyph-fill-o" as string]: 0.25 }}>
       <span aria-hidden className="pointer-events-none absolute inset-0" style={{ background: "radial-gradient(90% 130% at 0% 0%, color-mix(in srgb, var(--k) 13%, transparent), transparent 62%)" }} />
-      <span className="relative grid h-9 w-9 shrink-0 place-items-center rounded-[12px]" style={{ color: "var(--k)", background: "color-mix(in srgb, var(--k) 14%, transparent)", boxShadow: "inset 0 0 0 1px color-mix(in srgb, var(--k) 30%, transparent)" }}>
-        <OpticalGlyph name={icon} size={21} />
+      <span className="relative grid h-9 w-9 shrink-0 place-items-center">
+        <Facet name={icon} tone={tone} size={30} />
       </span>
       <span className="relative min-w-0 flex-1 text-[13px] [overflow-wrap:anywhere] font-semibold text-ink">{label}</span>
       <span className={cn("num relative text-[18px] font-semibold leading-none", count ? "text-ink" : "text-ink-4")}>{count}</span>
@@ -183,27 +185,12 @@ function WeekStats() {
   const days = useMemo(() => doneByDay(tasks, today, 7), [tasks, today]);
   const streak = useMemo(() => doneStreak(tasks, today), [tasks, today]);
   const total = days.reduce((a, d) => a + d.count, 0);
-  const max = Math.max(1, ...days.map((d) => d.count));
   if (!total) return null;
   return (
     <section>
       <Heading title={tr("Ритм")} aside={streak > 1 ? tr("{0} подряд", pluralN(streak, ["день", "дня", "дней"])) : undefined} />
       <div className="mx-4 panel rounded-lg p-4">
-        <div className="flex h-24 items-end gap-2">
-          {days.map((d) => (
-            <div key={d.day} className="flex flex-1 flex-col items-center gap-1.5">
-              <span className="num text-caption text-ink-3">{d.count || ""}</span>
-              <motion.div
-                className="w-full rounded-[6px]"
-                style={{ background: d.day === today ? "linear-gradient(180deg, var(--accent-hi), var(--accent-lo))" : "color-mix(in srgb, var(--ink) 22%, transparent)" }}
-                initial={{ height: 0 }}
-                animate={{ height: `${Math.max(4, (d.count / max) * 56)}px` }}
-                transition={spring.smooth}
-              />
-              <span className={cn("text-caption", d.day === today ? "font-semibold text-accent-ink" : "text-ink-3")}>{WEEKDAYS_SHORT[weekdayIndex(d.day)]}</span>
-            </div>
-          ))}
-        </div>
+        <WeekMosaic days={days} />
         <p className="mt-3 text-footnote text-ink-2">{tr("За неделю сделано")}{" "}{pluralN(total, ["дело", "дела", "дел"])}.</p>
       </div>
     </section>

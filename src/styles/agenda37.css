@@ -1,0 +1,251 @@
+/* The seven columns always run from six days ago to today. */
+.planner36 .planner36-summary {
+  padding:16px;
+  background:var(--pane37);
+}
+.planner36 .planner36-date h2 {
+  font-size:calc(18px * var(--text-scale));
+  font-family:var(--head37);
+  font-weight:700;
+  letter-spacing:-.03em;
+}
+.day-rhythm {
+  display:flex;
+  flex-wrap:wrap;
+  gap:14px 12px;
+  align-items:stretch;
+  margin-block:13px 15px;
+}
+.day-count {
+  flex:1 1 108px;
+  min-width:0;
+  display:flex;
+  flex-direction:column;
+  gap:5px;
+}
+.day-count > span,.day-history > span:first-child {
+  font-size:calc(13px * var(--text-scale));
+  line-height:1.28;
+  font-weight:500;
+  overflow-wrap:anywhere;
+  color:var(--ink-2);
+}
+.day-count > div {
+  display:flex;
+  align-items:baseline;
+  gap:7px;
+  flex-wrap:wrap;
+  line-height:1;
+  overflow-wrap:anywhere;
+  letter-spacing:-.03em;
+  color:var(--ink-2);
+  font-size:calc(21px * var(--text-scale));
+}
+.day-count strong {color:var(--ink);font-size:clamp(34px,calc(46px * var(--text-scale)),58px)}
+.day-history {
+  min-width:0;
+  flex:1.35 1 141px;
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  align-content:start;
+  gap:6px;
+  border-radius:8px;
+}
+.day-history:active {opacity:.68}
+.day-history > span:first-child {display:flex;align-items:center;justify-content:space-between;text-align:start}
+.day-history > span:first-child svg {flex:none}
+.week-mosaic {
+  --pixel:color-mix(in srgb,var(--ink) 8%,transparent);
+  --tone:var(--planner36-mint);
+  display:grid;
+  grid-template-columns:repeat(7,minmax(0,1fr));
+  gap:6px;
+  text-align:center;
+  font-variant-numeric:tabular-nums;
+  font-size:calc(13px * var(--text-scale));
+}
+.week-column,.week-cells {display:flex;flex-direction:column;gap:6px}
+.week-cells {flex-direction:column-reverse;gap:3px}
+.week-cells > span {
+  display:block;
+  height:12px;
+  overflow:hidden;
+  border-radius:4px;
+  background:var(--pixel);
+  box-shadow:inset 0 1px 0 var(--line);
+}
+.week-cells i {
+  display:block;
+  height:100%;
+  transform-origin:center bottom;
+  border-radius:inherit;
+  background:linear-gradient(125deg,var(--tone),color-mix(in srgb,var(--tone) 66%,#2778ab));
+  box-shadow:inset 0 1px 0 #ffffff46;
+}
+.week-column:last-child {
+  --pixel:color-mix(in srgb,var(--planner36-mint) 16%,transparent);
+  --tone:var(--planner36-mint);
+}
+.week-column:last-child .week-cells i {background:var(--tone)}
+.week-label {line-height:1.2;color:var(--ink-2);overflow-wrap:anywhere}
+.week-column:last-child .week-label {font-weight:620;color:var(--planner36-mint)}
+.week-mosaic[data-compact] {gap:4px;font-size:clamp(11px,calc(11px * var(--text-scale)),12px)}
+.week-mosaic[data-compact] .week-column {gap:4px}
+.week-mosaic[data-compact] .week-cells > span {height:9px;border-radius:3px}
+body .planner36 .planner36-summary .planner36-tools > button:first-child:not(:disabled) {
+  background:var(--ink);
+  color:var(--ink-inverse);
+  box-shadow:none;
+}
+.planner36 .planner36-summary .planner36-tools > button:first-child svg {color:currentColor}
+.planner36 .planner36-tools>button.tile {
+  flex:1 1 auto;
+  background:var(--mist37);
+  color:var(--ink);
+  box-shadow:var(--edge37);
+}
+.planner36 .planner36-tools>button:active {opacity:.81}
+.planner36 .planner36-list .planner36-row {background:none}
+.planner36 .planner36-list .planner36-row[data-next] {
+  background:linear-gradient(90deg,color-mix(in srgb,var(--planner36-mint) 7%,transparent),transparent 82%);
+}
+.planner36 .planner36-row[data-next] {--planner36-hue:var(--planner36-mint)}
+.planner36 .planner36-row .planner36-check>span {
+  border-radius:8px;
+  border-width:1.4px;
+  box-shadow:none;
+}
+.planner36 .planner36-row .planner36-title {
+  font-size:calc(16px * var(--text-scale));
+  font-weight:520;
+  letter-spacing:-.018em;
+}
+.planner36 .planner36-list .planner36-row .planner36-time {
+  font-size:calc(14px * var(--text-scale));
+  letter-spacing:-.02em;
+  padding:5px 7px;
+}
+.planner36 .planner36-row[data-next] .planner36-time::before {display:none}
+.planner36 .planner36-row .planner36-meta {margin-top:5px}
+
+/* The diary keeps the same date and entry affordances as the weekly planner. */
+.af-life .diary-days {background:var(--pane37);padding-top:12px}
+.af-life .diary-days h2 {gap:10px;font-size:calc(19px * var(--text-scale))}
+.diary-leaves,.diary-action {position:relative;display:grid;place-items:center;flex:none}
+.diary-leaves {width:32px;height:32px;isolation:isolate;margin-inline-start:3px}
+.diary-leaves::before,.diary-leaves::after {
+  content:"";
+  position:absolute;
+  inset:1px;
+  z-index:-1;
+  border-radius:8px;
+  box-shadow:inset 0 1px 0 #ffffff68;
+}
+.diary-leaves::before {background:var(--accent);transform:translate(-3px,-2px) rotate(-12deg)}
+.diary-leaves::after {
+  background:linear-gradient(140deg,color-mix(in srgb,var(--accent) 70%,white),color-mix(in srgb,var(--accent) 65%,#370823) 88%);
+  transform:translate(1px,1px);
+}
+.af-life .diary-days .diary-leaves svg {color:white;transform:translate(1px,1px)}
+.af-life .diary-week {gap:5px;padding-block:12px}
+.af-life .diary-week button {
+  min-height:69px;
+  padding-block:8px 6px;
+  background:var(--mist37);
+  box-shadow:inset 0 1px 0 var(--line);
+}
+.af-life .diary-week button b {font-weight:600;letter-spacing:-.034em;font-size:calc(18px * var(--text-scale))}
+.af-life .diary-week button[data-entry=true]:not([aria-pressed=true]) {
+  background:linear-gradient(158deg,color-mix(in srgb,var(--positive) 26%,transparent),color-mix(in srgb,var(--positive) 8%,transparent));
+  box-shadow:inset 0 1px 0 color-mix(in srgb,var(--positive) 35%,transparent);
+  color:var(--ink);
+}
+.af-life .diary-week button[data-entry=true]::after {
+  width:12px;
+  height:4px;
+  border-radius:6px;
+  background:var(--positive);
+}
+.af-life .diary-week button[aria-pressed=true] {
+  color:var(--ink-inverse);
+  background:var(--ink);
+  box-shadow:none;
+}
+.af-life .diary-week button[aria-pressed=true] b {color:inherit}
+.af-life .diary-week button[aria-pressed=true][data-entry=true]::after {background:currentColor}
+.af-life .diary-days footer .diary-open {padding-block:9px;min-height:50px}
+.af-life .diary-action {width:31px;height:31px;border-radius:50%;background:var(--mist37);color:var(--ink)}
+.af-life .diary-days footer {gap:6px}
+.af-life .diary-week button span {overflow-wrap:anywhere}
+.af-life .diary-week button:focus-visible {outline-color:var(--accent-ink)}
+body .af-life button[data-note-filter] {border-radius:24px;padding-inline:14px;min-height:44px}
+body .af-life button[data-note-filter][aria-pressed=true] {background:var(--ink);color:var(--ink-inverse);box-shadow:none}
+.personal-notes .af-life-note .personal-kicker {
+  display:flex;
+  align-items:center;
+  gap:6px;
+  color:var(--ink-2);
+  font-weight:500;
+  margin-bottom:8px;
+}
+.personal-kicker svg {color:var(--accent-ink)}
+.personal-notes .af-life-note .note-tab {
+  position:absolute;
+  top:15px;
+  bottom:15px;
+  inset-inline-start:0;
+  width:4px;
+  background:var(--k);
+  border-radius:0 6px 6px 0;
+}
+.af-life-note .note-items {gap:5px}
+.note-items .note-mark {display:grid;place-items:center;width:15px;height:15px}
+.note-items .note-mark.bg-positive::after {
+  content:"";
+  width:5px;
+  height:9px;
+  border:solid var(--ink-inverse);
+  border-width:0 1.5px 1.5px 0;
+  transform:translateY(-1px) rotate(45deg);
+}
+.af-life-note .note-info {font-variant-numeric:tabular-nums;flex-wrap:wrap;row-gap:5px}
+.af-life-note .note-info>span {max-width:100%}
+.af-life-note .note-info>span:first-child {margin-inline-end:auto}
+@media(max-width:365px) {
+  .af-life .diary-week,.week-mosaic[data-compact] {gap:3px}
+  .planner36 .planner36-summary {padding:13px}
+  .day-rhythm {column-gap:8px}
+}
+[data-text=xl] .day-rhythm {flex-direction:column}
+[data-text=xl] .day-rhythm>* {flex-basis:auto}
+.af-life :is(.agenda-cover,.planner37-next,.af-life-calendar.panel) {
+  background:var(--pane37);
+  box-shadow:var(--edge37);
+}
+.af-life .agenda-strip button,.af-life .personal-week button {min-width:0;overflow-wrap:anywhere}
+.af-life .agenda-strip button > span,.af-life .personal-week button > span {max-width:100%}
+.af-life .agenda-strip button b {font-size:calc(18px * var(--text-scale))}
+.af-life .personal-week button[aria-pressed=true],
+.af-life .agenda-strip button[aria-pressed=true],
+.af-life .agenda-filters button[aria-pressed=true] {
+  background:var(--ink)!important;
+  color:var(--ink-inverse);
+  box-shadow:none!important;
+}
+.af-life .personal-week button[aria-pressed=true]>span,.af-life .agenda-strip button[aria-pressed=true]>i {
+  color:var(--ink-inverse);
+}
+.af-life .agenda-filters button {background:var(--mist37);padding-inline:13px}
+.af-life .agenda-filters {gap:6px}
+.af-life .af-life-calendar button[aria-pressed=true]>.rounded-full.h-9 {
+  background:var(--ink);color:var(--ink-inverse);box-shadow:none;opacity:1;
+}
+.af-life .af-life-calendar button[aria-pressed=true]>.rounded-full.h-9 {border-radius:12px}
+.af-life .af-life-calendar button[aria-current=date]>.rounded-full.h-9 {border-radius:12px}
+@media(min-width:1024px) {
+  .af-life .af-life-calendar button[aria-pressed=true]>.rounded-full.h-9 {padding-inline:3px;display:inline-grid}
+}
+@media(prefers-reduced-motion:no-preference) {
+  .planner36[data-animate=true] .week-cells i {transition:transform .28s cubic-bezier(.16,.75,.32,1)}
+  .planner36[data-animate=true] .diary-week button {transition:background-color .15s,color .15s}
+}

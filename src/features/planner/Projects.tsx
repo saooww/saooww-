@@ -1,5 +1,5 @@
 import { Upcoming } from "./Upcoming";
-import { isTravel } from "./travel";
+import { usePrivateText } from "../../ui/privateText";
 import { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Archive, ArchiveRestore, CheckCheck, ChevronDown, Inbox, NotebookPen, Pencil, Plus, Sunrise, Trash2 } from "../../ui/glyphs";
@@ -28,6 +28,7 @@ import { tr } from "../../i18n/i18n";
 /* ------------------------------------------------------------------ */
 
 export function ProjectScreen({ id }: { id: ID }) {
+  const display = usePrivateText();
   const project = useData((s) => s.projects.find((p) => p.id === id));
   const tasks = useData((s) => s.tasks);
   const notes = useData((s) => s.notes);
@@ -59,11 +60,11 @@ export function ProjectScreen({ id }: { id: ID }) {
   const total = st.open + st.done;
 
   return (
-    <Screen title={project.name} ownTitle actions={<IconButton icon={Pencil} label={tr("Изменить список")} onClick={() => nav.sheet("project", { editId: id })} />}>
-      <div className={cn("px-5 pb-5 [overflow-wrap:anywhere]",isTravel(project.name) && "personal-trip")}>
+    <Screen title={display(project.name)} ownTitle actions={<IconButton icon={Pencil} label={tr("Изменить список")} onClick={() => nav.sheet("project", { editId: id })} />}>
+      <div className="planner-project mx-4 mb-5 rounded-[22px] p-4 [overflow-wrap:anywhere]">
         <IconChip name={project.icon} color={project.color} size={52} />
-        <h1 className="mt-3 text-title-1 font-display">{project.name}</h1>
-        {project.note && <p className="mt-1 text-callout text-ink-2">{project.note}</p>}
+        <h1 className="mt-3 text-title-1 font-display">{display(project.name)}</h1>
+        {project.note && <p className="mt-1 text-callout text-ink-2">{display(project.note)}</p>}
         <div className="mt-2 text-footnote text-ink-2">
           {total ? tr("Сделано {0} из {1}", st.done, total) : tr("Пока пусто")}
           {project.deadline ? tr(", срок — {0}", formatDate(project.deadline, { long: true })) : ""}
@@ -83,7 +84,7 @@ export function ProjectScreen({ id }: { id: ID }) {
             onClick={() => nav.sheet("quickAdd", { projectId: id })}
             className="flex h-12 w-full items-center gap-3 rounded-lg border border-dashed border-line-strong px-4 text-left text-body text-ink-2 active:bg-surface-3"
           >
-            <Plus size={18} className="text-ink-3" />{tr("Дело в «")}{project.name}»
+            <Plus size={18} className="text-ink-3" />{tr("Дело в «")}{display(project.name)}»
           </button>
         </div>
 

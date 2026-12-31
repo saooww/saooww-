@@ -10,7 +10,12 @@ function amountOf(text: string): number {
 // The card reads differently depending on how the demo day is going.
 const SAFE_CARD = /^(Можно потратить сегодня|Сегодня сверх нормы|До конца месяца впритык)/;
 
-async function startDemo(page: Page) {
+// The sample ledger seeds a receipt three days earlier. Use a day well
+// inside the month when an assertion needs both entries in that month.
+const MID_MONTH = "2026-11-11T14:00:00+03:00";
+
+async function startDemo(page: Page, at?: string) {
+  if (at) await page.clock.setFixedTime(new Date(at));
   await page.goto("/");
   await page.getByRole("button", { name: "Посмотреть на примере" }).click();
   await expect(page.getByRole("button", { name: SAFE_CARD })).toBeVisible();
@@ -49,6 +54,7 @@ async function safeToSpend(page: Page): Promise<number> {
 /** «+» in the tab bar, then one of the tiles of «Создать». */
 async function createNew(page: Page, what: "Расход" | "Доход" | "Перевод" | "Дело" | "Заметка" | "Цель") {
   await page.getByRole("button", { name: "Создать" }).click();
+  if (!["Расход","Доход","Перевод"].includes(what)) await page.getByRole("dialog",{name:"Создать"}).getByRole("button",{name:"Ещё",exact:true}).click();
   await page.getByRole("dialog", { name: "Создать" }).getByRole("button", { name: what, exact: true }).click();
   await expect(page.getByRole("dialog", { name: "Создать" })).toHaveCount(0);
   // the next sheet is up and listening before anything is typed
@@ -325,8 +331,27 @@ test("сон: запись ночи считает длительность че
   await expect(page.getByText("23:30 → 06:45")).toBeVisible();
 });
 
+test("1 января: аванс отделён от дохода месяца, график доступен за декабрь", async ({ page }) => {
+  // Local time before the first transaction of the day in the demo ledger.
+  await startDemo(page, "2027-01-01T00:38:00");
+  await expect(page.getByLabel("Капитал за месяц")).toHaveCount(0);
+  await page.getByRole("button", { name: "Все доходы", exact: true }).click();
+  const summary = page.getByRole("dialog", { name: "Доходы месяца" }).locator(".income-summary");
+  await expect(summary).toContainText(/Получено за месяц\s*0\s*₽/);
+  await expect(summary).toContainText(/Получено заранее\s*20\s*000/);
+  await expect(summary.locator(".income-progress")).toContainText(/Осталось\s*40\s*000\s*₽/);
+  await page.keyboard.press("Escape");
+  await openMoney(page, "Аналитика");
+  await expect(page.getByRole("button", { name: "Период: Январь" })).toHaveText("1 января");
+  await page.getByRole("tab", { name: "Тренды" }).first().click();
+  await expect(page.getByText("Доли по счетам")).toBeVisible();
+  await expect(page.getByText("Макс. просадка")).toHaveCount(0);
+  await page.getByRole("button", { name: "Предыдущий период" }).click();
+  await expect(page.getByText("Макс. просадка")).toBeVisible();
+});
+
 test("капитал: пик, минимум и просадка на вкладке «Тренды»; подписка открывается карточкой с историей", async ({ page }) => {
-  await startDemo(page);
+  await startDemo(page, MID_MONTH);
   await openMoney(page, "Аналитика");
   await page.getByRole("tab", { name: "Тренды" }).first().click();
   await expect(page.getByText("Макс. просадка")).toBeVisible();
@@ -414,7 +439,7 @@ test.describe("маленький экран", () => {
   test.use({ viewport: { width: 375, height: 667 } });
 
   test("огромный шрифт: подписи в переключателях не обрезаются", async ({ page }) => {
-    await startDemo(page);
+    await startDemo(page, MID_MONTH);
     const onView = page.locator('.app-canvas > [aria-hidden="false"]');
     // labels that don't fit their button: cut short, spilling out, wrapped, or off the screen
     const cutLabels = () =>
@@ -528,15 +553,16 @@ test("прогноз: горизонты 7/30/90 дней и год, касан�
 /* ---------------- what if, and the month's change ---------------- */
 
 test("цель: «а если откладывать больше» показывает новую дату и не меняет данные; на главной — изменение капитала", async ({ page }) => {
-  await startDemo(page);
+  await startDemo(page, MID_MONTH);
   await expect(page.getByLabel("Капитал за месяц")).toContainText("за этот месяц");
   await page.getByRole("tab", { name: "Профиль" }).click();
   const onView = page.locator('.app-canvas > [aria-hidden="false"]');
   await onView.getByText("Цели", { exact: true }).first().click();
   await onView.getByRole("button", { name: /Открыть цель/ }).click();
   const panel = onView.getByRole("region", { name: "А если откладывать больше?" });
+  await panel.getByRole("button", { name: "А если откладывать больше?" }).click();
   await expect(panel).toContainText("Сейчас вы откладываете");
-  const remainingRow = onView.getByText("Осталось накопить").locator("../..");
+  const remainingRow = onView.getByText("Осталось накопить", { exact: true }).locator("../..");
   const remainingBefore = (await remainingRow.textContent()) ?? "";
   expect(remainingBefore).toMatch(/\d/);
   const before = await panel.textContent();
@@ -551,10 +577,10 @@ test("цель: «а если откладывать больше» показы
 
 test("зарплата кусками: выплаты с названиями и датами, приблизительно и каждый месяц, приход на карту и наличные, правка и удаление", async ({ page }) => {
   test.setTimeout(120_000);
-  await startDemo(page);
-  const d = new Date();
-  const ym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+  await startDemo(page, MID_MONTH);
+  const ym = MID_MONTH.slice(0, 7);
   await page.getByRole("button", { name: "Создать" }).click();
+  await page.getByRole("dialog",{name:"Создать"}).getByRole("button",{name:"Ещё",exact:true}).click();
   await page.getByRole("dialog", { name: "Создать" }).getByRole("button", { name: "Ожидаемый доход" }).click();
   const sheet = page.getByRole("dialog", { name: "Запланировать" });
   await sheet.getByPlaceholder("Например, премия").fill("Зарплата");
