@@ -25,7 +25,7 @@ const server = createServer(async (req, res) => {
     res.end();
   }
 });
-const browser = await chromium.launch();
+const browser = await chromium.launch({executablePath: process.env.PW_CHROMIUM || undefined});
 try {
   server.listen(0, "127.0.0.1");
   await once(server, "listening");

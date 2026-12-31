@@ -1,44 +1,44 @@
 import { useId } from "react";
+import { MARK } from "./brandPaths";
 
 type Move = "expense" | "income" | "transfer" | "history";
 
-// Raised facets use the same light direction even when the arrow reverses.
-const finishes = {
-  expense: ["#ffe1d1","#ff7762","#e71c29","#830e21"],
-  income: ["#e3fff6","#72ffdc","#1bb490","#04564e"],
-  transfer: ["#edf7ff","#8dceff","#4384eb","#1b3d89"],
-  history: ["#fff6dc","#ffdc92","#ce8b40","#723816"]
-};
-
+/** The exact ARDESSA sail. Its two longest tips lie at 57 degrees, so a mirrored
+ * pair fits close to horizontal with the cut ends facing out. */
 export function MoneyMark({ kind }: { kind: Move }) {
-  const id = "mark" + useId().replace(/:/g, "");
-  const [light, top, side, base] = finishes[kind];
-  const move = kind === "transfer";
-  const history = kind === "history";
-  const face = history
-    ? "M9 19A17 17 0 1 1 8 30L14 28A11 11 0 1 0 15 20L20 21L6 26L4 13ZM22 16H26V23L31 26L29 30L22 26Z"
-    : move
-      ? "M5 11H31L30 5L44 15L30 25L31 19H5ZM43 29V37H17L18 43L4 33L18 23L17 29Z"
-      : "M6 34L26 14L14 14L14 5L42 5L42 33L33 33L33 21L13 41Z";
-  const plane = move
-    ? "M6 12H32L31 7L42 15H6ZM42 30H16L17 25L6 33H42Z"
-    : "M7 34L28 13H15V6H41L10 37Z";
-  return <svg className="money-mark" viewBox="0 0 48 52" aria-hidden="true" focusable="false">
-    <defs>
-      <linearGradient id={id} x1="0" x2=".82" y1="0" y2="1">
-        <stop stopColor={light}/><stop offset=".31" stopColor={top}/><stop offset=".66" stopColor={side}/><stop offset="1" stopColor={top}/>
-      </linearGradient>
-      <linearGradient id={id + "edge"} x1="0" x2="1" y1="0" y2=".22">
-        <stop stopColor={base}/><stop offset=".24" stopColor={side}/><stop offset=".42" stopColor={light}/><stop offset=".57" stopColor={side}/><stop offset="1" stopColor={base}/>
-      </linearGradient>
-      <path d={face} id={id + "face"} transform={kind === "income" ? "rotate(180 24 24)" : undefined}/>
-    </defs>
-    <g strokeLinejoin="round" strokeWidth="1.5">
-      <use href={"#"+id+"face"} y="4" fill={base} stroke={base}/>
-      <use href={"#"+id+"face"} y="2.4" fill={`url(#${id}edge)`} stroke={`url(#${id}edge)`}/>
-      <use href={"#"+id+"face"} fill={`url(#${id})`} stroke={top}/>
-      {!history && <path transform={kind === "income" ? "rotate(180 24 24)" : undefined} d={plane} fill={light} opacity=".42"/>}
-      <use href={"#"+id+"face"} fill="none" stroke={light} strokeWidth=".92" opacity=".8"/>
+  const id = "sail" + useId().replace(/:/g, "");
+  if (kind === "history") {
+    return <svg className="money-mark" data-kind={kind} aria-hidden="true" focusable="false" viewBox="0 0 48 48"
+      stroke="currentColor" fill="none" strokeLinecap="round" strokeLinejoin="round" strokeWidth="4">
+      <path d="M7 20a17.5 17.5 0 1 1 3 14M6 9v12h12" />
+      <path d="M24 13v12l7 5" />
+    </svg>;
+  }
+  const transfer = kind === "transfer";
+  const sail = (turn:number, reverse=false) => (
+    <g transform={`rotate(${turn} 24 24)`}>
+      <path d={MARK.d} transform={transfer ? "translate(0 24) scale(1 -.91) translate(29 -16) scale(.33) rotate(55)" : "translate(7.43 2) scale(.44)"}
+        fill={`url(#${id}${reverse ? "b" : "a"})`} />
     </g>
+  );
+  return <svg className="money-mark" data-kind={kind} viewBox="0 0 48 48" aria-hidden="true" focusable="false" fill="none">
+    <defs>
+      <linearGradient id={id+"a"} x1="0" x2=".95" y1=".9" y2=".08">
+        <stop stopColor="var(--fold-far,currentColor)" />
+        <stop offset=".26" stopColor="var(--fold-low,currentColor)" />
+        <stop offset=".49" stopColor="var(--move)" />
+        <stop offset=".62" stopColor="var(--fold-high,currentColor)" />
+        <stop offset=".82" stopColor="var(--move)" />
+        <stop offset="1" stopColor="var(--fold-high,currentColor)" />
+      </linearGradient>
+      {transfer && <linearGradient id={id+"b"} x1=".1" x2="1" y1="1" y2="0">
+        <stop stopColor="var(--fold-low,currentColor)" />
+        <stop offset=".4" stopColor="var(--move)" />
+        <stop offset=".7" stopColor="var(--fold-high,currentColor)" />
+        <stop offset="1" stopColor="var(--move)" />
+      </linearGradient>}
+    </defs>
+    {sail(kind === "expense" ? 180 : 0)}
+    {transfer && sail(180,true)}
   </svg>;
 }

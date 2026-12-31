@@ -1,0 +1,238 @@
+/* ARDESSA • surfaces used below the skyline and inside dialogs.
+   Colour follows the user's palette, including high-contrast pearl. */
+body {
+  --pane37: linear-gradient(132deg,color-mix(in srgb,var(--ink) 4%,var(--surface-2)),var(--surface) 74%);
+  --edge37: inset 0 1px 0 color-mix(in srgb,var(--ink) 7%,transparent),inset 0 0 0 1px var(--line),0 7px 22px -15px #0006;
+  --mist37: color-mix(in srgb,var(--ink-2) 8%,transparent);
+}
+body[data-theme=dark] {
+  --pane37:linear-gradient(136deg,color-mix(in srgb,#263449 42%,var(--surface)),color-mix(in srgb,#0b1524 62%,var(--surface)) 90%);
+}
+body .sheet-surface.optics-sheet {
+  --form-surface:var(--pane37);
+  background: radial-gradient(ellipse 96% 200px at 96% 0%,color-mix(in srgb,var(--optic,var(--accent)) 6%,transparent),transparent),
+              linear-gradient(166deg,color-mix(in srgb,var(--surface) 65%,var(--bg)),var(--bg) 67%);
+  box-shadow:inset 0 1px 0 var(--line-strong),0 -24px 72px -40px #0008;
+}
+body .optics-button-material:is([data-variant=primary],[data-variant=secondary]):not(:disabled) {
+  box-shadow:var(--edge37);background-image:linear-gradient(159deg,#ffffff12,transparent 58%,#0000000c);
+}
+body .optics-button-material[data-variant=secondary]:not(:disabled) {background:var(--pane37);border:0}
+body .money36 .fin-money-tabs {background:var(--mist37);box-shadow:inset 0 0 0 1px var(--line)}
+body .money36 .fin-pill::before {
+  background:radial-gradient(ellipse at 60% 140%,color-mix(in srgb,var(--accent) 12%,transparent),transparent 80%),var(--pane37);
+  border:0;box-shadow:var(--edge37)
+}
+body .money36 .fin-pill::after {width:27%;left:36.5%;bottom:3px;height:2px;box-shadow:none;background:var(--accent-ink)}
+/* One tap target per operation, with the same symbol at all three entry points. */
+[data-action-tone=expense] {--move:var(--negative)}
+[data-action-tone=income] {--move:var(--positive)}
+[data-action-tone=transfer] {--move:var(--transfer)}
+[data-action-tone=history] {--move:var(--ink-2)}
+[data-theme=dark] [data-action-tone=transfer] {--move:color-mix(in srgb,var(--transfer) 50%,#b1e6ff)}
+.money-mark {display:block;flex:none;width:29px;height:29px;color:var(--move)}
+body .nf-head .nf-actions.grid {
+  gap:7px; padding:0; background:none;box-shadow:none;border:0;overflow:visible;
+}
+body .nf-head .nf-actions.grid .horizon-action,
+body .sheet-surface.nf-create .horizon-choices .optics-panel[data-optic],
+body .nf-card-pager .fin-mini-actions .fin-control {
+  --wash:color-mix(in srgb,var(--move) 15%,transparent);
+  min-width:0;gap:6px;isolation:isolate;border-radius:18px;border:0;position:relative;
+  background:radial-gradient(ellipse 82% 95% at 2% 2%,var(--wash),transparent),var(--pane37);
+  box-shadow:var(--edge37);
+}
+body .nf-head .nf-actions.grid .horizon-action {min-height:54px;border-radius:16px}
+body .nf-actions.grid .horizon-action::before,body .nf-card-pager .fin-mini-actions .fin-control::after {content:none}
+body .nf-head .nf-actions.grid .nf-arrow {display:grid;place-items:center;flex:none;background:none;box-shadow:none;width:auto;height:auto}
+body .nf-head .nf-actions.grid .money-mark {width:23px;height:23px}
+body .nf-head .nf-actions.grid .text-footnote {color:var(--ink);font-size:clamp(12px,calc(14px * var(--text-scale)),17px)}
+body .nf-card-pager .fin-mini-actions {gap:8px}
+body .nf-card-pager .fin-mini-actions .fin-control {min-height:74px;color:var(--ink);flex-direction:column;gap:3px}
+body .nf-card-pager .fin-mini-actions .fin-control .text-caption {max-width:100%;text-align:center;font-weight:600;white-space:normal;overflow-wrap:anywhere}
+body .nf-card-pager .face-edit {min-height:44px;font-size:calc(14px * var(--text-scale));color:var(--ink-2)}
+body .account36-tools {background:var(--pane37);box-shadow:var(--edge37);border:0}
+body .sheet-surface.nf-create .horizon-choices .optics-panel[data-optic] {min-height:103px;gap:9px}
+body .sheet-surface.nf-create .horizon-choices .optics-badge {
+  width:40px;height:40px;border-radius:15px;background:color-mix(in srgb,var(--move) 11%,transparent);
+  box-shadow:inset 0 1px 0 color-mix(in srgb,var(--move) 18%,transparent)
+}
+body .sheet-surface.nf-create .horizon-choices .optics-panel::after {content:none}
+.launch37.nf-create .create-wallet {
+  background:var(--pane37);box-shadow:var(--edge37);color:var(--ink);border-radius:18px;
+  min-height:72px;margin-block:6px 12px;gap:11px;padding-inline:14px;
+}
+.launch37 .create-wallet .card-thumb {flex:none;width:44px;height:29px;border-radius:6px}
+.launch37 .create-wallet .text-caption {color:var(--ink-2)}
+.launch37 .create-wallet strong {font-size:calc(15px * var(--text-scale))}
+.launch37 .create-wallet .create-balance .num {color:var(--ink)}
+.launch-rows {margin:16px;border-radius:20px;overflow:hidden;background:var(--pane37);box-shadow:var(--edge37)}
+.launch-more,.launch-scan {display:flex;align-items:center;text-align:left;gap:14px;width:100%;padding:12px 16px;min-height:60px}
+.launch-more>svg {flex:none;color:var(--ink-2)}
+.launch-more>span {flex:1;min-width:0;overflow-wrap:anywhere}
+.launch-more b {font-weight:620;font-size:calc(16px * var(--text-scale));letter-spacing:-.02em}
+.launch-more small {display:block;margin-top:3px;color:var(--ink-2);font-size:calc(12px * var(--text-scale))}
+.launch-more[aria-expanded=true]>svg:last-child {transform:rotate(180deg)}
+.launch-more[aria-expanded=true] small {display:none}
+.launch-more+.launch-more,.launch-methods {border-top:1px solid var(--line)}
+.launch-methods {padding:0 10px 10px}
+.launch-scan {min-height:50px;color:var(--ink);font-weight:560;padding-inline:8px}
+.launch-scan svg {color:var(--positive)}
+.launch-rows button:active {background-color:var(--mist37)}
+@media(max-width:365px) {
+  body .nf-head .nf-actions.grid {gap:4px}
+  body .nf-head .nf-actions.grid .horizon-action {gap:3px}
+  body .nf-head .nf-actions.grid .text-footnote {font-size:calc(12px * var(--text-scale))}
+  body .nf-head .nf-actions.grid .money-mark {width:19px;height:21px}
+}
+[data-text=xl] .nf-head .nf-actions.grid .horizon-action {flex-direction:column;gap:4px}
+@media(max-width:390px) {
+  .launch37.nf-create .create-wallet {gap:7px;padding-inline:11px}
+  .launch37 .create-wallet .card-thumb {width:35px;height:23px}
+  .launch37 .create-wallet .text-caption {font-size:calc(11px * var(--text-scale))}
+}
+@media(max-width:346px) { .launch37 .create-wallet .card-thumb {display:none} }
+[data-text=xl] .launch37 .create-wallet .card-thumb {display:none}
+/* Composer. Keep the amount, source and destination stable while typing. */
+body .sheet-surface.optics-composer .nf-entry .optics-composer-well {
+  background:radial-gradient(ellipse at 94% -12%,color-mix(in srgb,var(--optic) 15%,transparent),transparent 74%),var(--pane37);
+  box-shadow:var(--edge37);margin:10px 16px 12px;border-radius:23px
+}
+body .nf-entry .entry-change {height:4px}
+body .nf-entry .nf-flow {margin:0 16px;background:var(--pane37);box-shadow:var(--edge37);position:relative}
+body .optics-composer .nf-entry .nf-flow>button:not(.entry-swap) {
+  min-height:54px;background:none;border:0;box-shadow:none;border-radius:0;padding:8px 14px;gap:11px;
+}
+body .optics-composer .nf-entry .nf-flow>button:not(:first-child,.entry-swap) {box-shadow:inset 0 1px var(--line)}
+body .optics-composer .nf-entry .nf-flow>button:active {background:var(--mist37)}
+body .nf-entry .nf-flow:has(.entry-swap)>button:not(.entry-swap) {padding-right:62px}
+body .nf-entry .nf-flow .entry-swap {
+  display:grid;place-items:center;position:absolute;right:9px;top:calc(50% - 22px);
+  width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;background:var(--surface-2);
+  box-shadow:var(--edge37);z-index:1;
+}
+body .nf-flow .entry-swap::after {content:none}
+.entry-when {display:flex;align-items:stretch;justify-content:space-between;gap:8px}
+.entry-when :is(label,button) {
+  position:relative;display:flex;align-items:center;gap:7px;padding:0 12px;min-height:44px;min-width:0;
+  color:var(--ink);font-size:calc(14px * var(--text-scale));font-weight:560;overflow-wrap:anywhere;
+}
+.entry-when input {position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.entry-when label:focus-within {outline:2px solid var(--accent-ink);border-radius:12px}
+body .optics-composer .nf-entry .horizon-pad button.text-ink {background:var(--pane37);box-shadow:var(--edge37)}
+body .optics-composer .nf-entry .horizon-pad button:active {background:var(--surface-press)}
+@media(max-height:760px) {
+  body .sheet-surface.optics-composer .nf-entry .optics-composer-well {margin-block:4px 8px;padding-block:6px}
+  body .optics-composer .nf-entry .nf-flow>button:not(.entry-swap) {min-height:46px;padding-block:5px}
+}
+
+body .nf-entry .nf-flow .card-thumb {width:35px;height:23px;border-radius:4px}
+body .nf-entry .nf-flow > button > span:last-child>span:first-child {color:var(--ink-2)}
+body .nf-card-pager .fin-mini-actions button.fin-control svg.money-mark {width:26px;height:26px;color:var(--move)}
+body .home-bento-blocks .home-reminders {background:var(--pane37);box-shadow:var(--edge37);border-radius:20px}
+body .home-bento-blocks .target37 {background:var(--pane37);box-shadow:var(--edge37);isolation:isolate;overflow:hidden}
+body .target37 .horizon-deposit {background:#ffffff14;box-shadow:inset 0 0 0 1px #ffffff1a}
+body .nf-summary .nf-forecast {background:var(--pane37);box-shadow:var(--edge37)}
+body .income-plan,body .nf-recent .optics-group-material {background:var(--pane37);box-shadow:var(--edge37)}
+body .fin-filter-lane button:not([aria-pressed=true]) {background:var(--pane37);border:0;box-shadow:inset 0 0 0 1px var(--line)}
+
+/* Use the cooler shade of the tower glass as the shared neutral. */
+body[data-palette=ardessa][data-theme=dark] {
+  --bg:#080a0f; --hz-night:#080b11; --surface:#14181f; --surface-2:#20262f; --surface-3:#2b323e;
+  --surface-press:#292f39; --sheet-bg:#0d1016; --sheet-panel:#191e26;
+  --ink:#f7f8fb; --ink-2:#b2baca; --ink-3:#969fb0; --positive:#6ee6be;
+  --line:#ffffff10; --line-strong:#ffffff20;
+  --panel36-base:var(--bg); --panel36-warm:var(--accent); --panel36-cool:#969cb2;
+  --panel36-wash:0%; --panel36-return:0%; --panel36-satin:0%;
+  --pane37:linear-gradient(116deg,#ffffff05,transparent 58%),var(--surface);
+  --edge37:inset 0 1px 0 #ffffff10,0 6px 16px -12px #0007;
+  --mist37:#ffffff0e;
+  --key36-edge:inset 0 1px 0 #ffffff0f;
+  --key36-frame:linear-gradient(#ffffff0a,#ffffff04);
+  --key36-well:none; --key36-engrave:linear-gradient(130deg,#ffffff08,transparent);
+}
+body[data-theme=dark][data-palette=ardessa] .sheet-surface.optics-sheet {
+  background:linear-gradient(180deg,#12161d 0,var(--sheet-bg) 145px);
+  color:var(--ink);box-shadow:inset 0 1px 0 #ffffff21,0 -10px 60px -28px #000a;
+  --surface:#181d25; --surface-2:#232a34; --surface-3:#323a48;
+}
+body[data-theme=dark][data-palette=ardessa] :is(.diary-days,.planner36 .planner36-summary,.planner36 .agenda-cover.agenda-week,
+  .journal-hero.fin33-panel,.a36 .fin33-analysis.overview37,.allowance-fold,.allowance-sheet .try-purchase) {
+  background:var(--pane37);box-shadow:var(--edge37)
+}
+body[data-theme=dark][data-palette=ardessa] :is(.income-surface.cash36-hero,.allowance-hero.cash36-hero,.optics-composer .nf-entry .optics-composer-well) {
+  background:transparent;box-shadow:none;
+}
+body[data-theme=dark][data-palette=ardessa] .cash36-hero:is(.nf-daily,.allowance-hero)::before {content:none}
+body[data-theme=dark][data-palette=ardessa] .nf-summary .horizon-metric.nf-daily.cash36-hero {
+  background:radial-gradient(ellipse 62% 150% at 91% -72%,color-mix(in srgb,var(--accent) 25%,transparent),transparent),
+             linear-gradient(117deg,#212125,#141416 70%);
+  box-shadow:var(--edge37);padding-block:18px;border-radius:22px;
+}
+body[data-theme=dark][data-palette=ardessa] .nf-summary .nf-daily.cash36-hero .horizon-caption {
+  font-size:calc(15px * var(--text-scale));font-weight:520;color:#e3e3e8;letter-spacing:-.012em;
+}
+body[data-theme=dark][data-palette=ardessa] .nf-summary .nf-daily.cash36-hero .horizon-caption svg {color:var(--ink-2)}
+body[data-theme=dark][data-palette=ardessa] .daily-track {height:4px;box-shadow:none;background:#ffffff1a}
+body[data-theme=dark][data-palette=ardessa] .daily-track>span {box-shadow:none;background:linear-gradient(90deg,color-mix(in srgb,currentColor 73%,transparent),currentColor)}
+body[data-theme=dark][data-palette=ardessa] .nf-daily .daily-progress {margin-top:12px}
+body[data-theme=dark][data-palette=ardessa] .daily-progress .num {font-weight:500;letter-spacing:0}
+
+
+@media(max-width:1023px) {body[data-theme=dark][data-palette=ardessa] .nf-summary .nf-forecast {margin-top:10px}}
+body[data-theme=dark][data-palette=ardessa] .nf-entry .horizon-pad button.text-ink {background:#ffffff09;box-shadow:none}
+body[data-theme=dark][data-palette=ardessa] .nf-entry .horizon-pad button.text-ink:active {background:#ffffff24}
+body[data-theme=dark][data-palette=ardessa] .nf-head .nf-actions.grid .horizon-action,
+body[data-theme=dark][data-palette=ardessa] .nf-card-pager .fin-mini-actions .fin-control,
+body[data-theme=dark][data-palette=ardessa] .sheet-surface.nf-create .horizon-choices .optics-panel[data-optic] {
+  background:linear-gradient(130deg,color-mix(in srgb,var(--move) 8%,#222225),#18181bf5 84%);
+  box-shadow:inset 0 1px #ffffff18,0 4px 18px -8px #0008;
+}
+body[data-theme=dark][data-palette=ardessa] .sheet-surface.nf-create .horizon-choices .optics-badge {
+  background:none;box-shadow:none;width:36px;height:34px;
+}
+body[data-theme=dark][data-palette=ardessa] .launch37 .create-wallet {
+  background:none;box-shadow:none;margin-block:0 10px;padding-inline:5px
+}
+body[data-theme=dark][data-palette=ardessa] .launch37 .create-wallet .card-thumb {width:52px;height:34px;border-radius:8px}
+body[data-theme=dark][data-palette=ardessa] .launch-rows {margin-top:13px}
+body[data-theme=dark][data-palette=ardessa] .income-toolbar .income-primary {
+  background:#e9f4f0;box-shadow:none;color:#101514;
+}
+body[data-theme=dark][data-palette=ardessa] .income-surface.cash36-hero .income-amount {font-size:clamp(31px,13cqw,49px);margin-top:8px}
+body[data-theme=dark][data-palette=ardessa] .income-surface.cash36-hero {--income-line:#ffffff16;--ink-2:#c3c4cc}
+body[data-theme=dark][data-palette=ardessa] .income-surface.cash36-hero .income-progress {margin-top:10px}
+body[data-theme=dark][data-palette=ardessa] .income-plan.panel {border:0}
+body[data-theme=dark][data-palette=ardessa] :is(.income-plan .income-secondary,.income-surface .tile) {
+  background:#ffffff0d;box-shadow:none
+}
+body[data-theme=dark][data-palette=ardessa] .profile-space .profile-quick {
+  background:none;box-shadow:none;margin-block:0 12px;
+}
+body[data-theme=dark][data-palette=ardessa] .profile-space :is(.profile-quick,.p36-tools) button svg {
+  color:var(--ink);filter:none
+}
+body[data-theme=dark][data-palette=ardessa] .profile-space :is(.profile-quick,.p36-tools) button {
+  gap:9px;color:#dedee5;font-weight:500;
+}
+body[data-theme=dark][data-palette=ardessa] .profile-identity .profile-portrait .tile {background:#262629;box-shadow:none}
+body[data-theme=dark][data-palette=ardessa] [data-root-tab=more] .nf-banner.personal-profile.profile-identity::before,
+body[data-theme=dark][data-palette=ardessa] [data-root-tab=more] .nf-banner.personal-profile.profile-identity {
+  background:transparent;box-shadow:none
+}
+body[data-theme=dark][data-palette=ardessa] .profile-identity .p36-person {color:var(--ink-2)}
+body[data-theme=dark][data-palette=ardessa] .profile-identity .profile-change {background:#ffffff0b;box-shadow:none}
+body[data-theme=dark][data-palette=ardessa] .optics-pressable.tile.rounded-full {background:#ffffff0c;box-shadow:none}
+body[data-theme=dark][data-palette=ardessa] .nf-nav .horizon-create {box-shadow:inset 0 1px 0 #ffffff2a,0 5px 15px -7px var(--accent)}
+body[data-theme=dark][data-palette=ardessa] .nf-dock.dock36 {--dock-rim:#ffffff0e;--dock-face:#101012}
+body[data-theme=dark][data-palette=ardessa] .profile-space .p36-tools {padding-block:9px}
+body[data-theme=dark][data-palette=ardessa] .profile-space .p36-module .p36-glyph {background:#ffffff08}
+body[data-theme=dark][data-palette=ardessa] .profile-space .p36-module {--p36-icon:#dedee4}
+body[data-theme=dark][data-palette=ardessa] :is(.p36-goal,.goal-card) .num-display {letter-spacing:var(--num-display-tracking)}
+body[data-theme=dark][data-palette=ardessa][data-num=bold] :is(.p36-saved,.goal-card,.cash36-hero,.nf-entry,.journal-hero,.spend37) .num-display {
+  --num-display-weight:600;--num-display-tracking:-.036em;font-family:"Kapital Manrope",var(--font-num-display)
+}
+@media (prefers-contrast:more),(forced-colors:active),(prefers-reduced-transparency:reduce) {
+  body[data-theme=dark][data-palette=ardessa] {--pane37:var(--surface);--edge37:inset 0 0 0 1px var(--line-strong)}
+  body[data-theme=dark][data-palette=ardessa] .sheet-surface.optics-sheet {background:var(--sheet-bg)}
+}

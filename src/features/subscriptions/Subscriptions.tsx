@@ -1,4 +1,5 @@
-import { FinanceKicker } from "../../ui/FinanceOptics";
+import { Facet, DateMark } from "../../ui/Facet";
+import { DateField } from "../../ui/DateField";
 import { useMemo, useState } from "react";
 import { Pause, Play, Plus, Repeat, SkipForward, Trash2, Zap } from "../../ui/glyphs";
 import { cn } from "../../lib/cn";
@@ -7,14 +8,13 @@ import { activeWallets, toBase } from "../../lib/finance";
 import { haptic } from "../../lib/haptics";
 import { amountToInput, formatMoney, parseAmount } from "../../lib/money";
 import { anchorOf, freqLabel, freqShort, monthlyEquivalent } from "../../lib/recurrence";
-import { useCategoryMap } from "../../store/hooks";
 import { useData } from "../../store/store";
 import type { Frequency, ID, Recurring } from "../../store/types";
 import { nav } from "../../store/ui";
 import { confirmDelete, undoable } from "../../store/undo";
 import { Screen } from "../../nav/Screen";
 import { Money } from "../../ui/Money";
-import { ProgressBar, Badge, Button, EmptyState, FormRow, Group, IconButton, IconChip, Row, Segmented, Toggle, inputCls } from "../../ui/primitives";
+import { ProgressBar, Badge, Button, EmptyState, FormRow, Group, IconButton, Row, Segmented, Toggle, inputCls } from "../../ui/primitives";
 import { Sheet, SheetAction, useSheet } from "../../ui/Sheet";
 import { HeroCard } from "../../ui/HeroCard";
 import { materialOf } from "../../store/catalog";
@@ -23,7 +23,6 @@ import { tr } from "../../i18n/i18n";
 export function SubscriptionsScreen() {
   const recurring = useData((s) => s.recurring);
   const wallets = useData((s) => s.wallets);
-  const cats = useCategoryMap();
   const settings = useData((s) => s.settings);
   const base = settings.baseCurrency;
   const defaultWalletId = settings.defaultWalletId;
@@ -49,12 +48,12 @@ export function SubscriptionsScreen() {
 
   const row = (r: Recurring) => {
     const w = wallets.find((x) => x.id === r.walletId);
-    const c = r.categoryId ? cats.get(r.categoryId) : undefined;
     const flagged = r.isSubscription && r.active && (r.usage === "never" || r.usage === "rarely");
     return (
       <Row
         key={r.id}
-        leading={<IconChip name={r.kind === "transfer" ? "ArrowLeftRight" : c?.icon ?? "Repeat"} size={36} />}
+        className="red-event-row"
+        leading={r.active ? <DateMark date={r.nextDate} size={40}/> : <Facet name="repeat" tone="silver" size={36}/>}
         title={
           <span className={cn("flex items-center gap-2", !r.active && "text-ink-3")}>
             <span className="truncate">{r.title}</span>
@@ -74,7 +73,7 @@ export function SubscriptionsScreen() {
   };
 
   return (
-    <Screen title={tr("Подписки и платежи")} className="optics-view fin-view" large actions={<IconButton icon={Plus} label={tr("Добавить")} onClick={() => nav.sheet("recurring", { isSubscription: true })} />}>
+    <Screen title={tr("Подписки и платежи")} className="optics-view fin-view red-subscriptions" large actions={<IconButton icon={Plus} label={tr("Добавить")} onClick={() => nav.sheet("recurring", { isSubscription: true })} />}>
       {recurring.length === 0 ? (
         <EmptyState icon={Repeat} title={tr("Нет регулярных платежей")} text={tr("Добавьте подписки, связь, кредит или зарплату — они будут записываться сами и попадут в прогнозы.")} action={<Button size="md" icon={Plus} onClick={() => nav.sheet("recurring", { isSubscription: true })}>{tr("Добавить")}</Button>} />
       ) : (
@@ -82,12 +81,12 @@ export function SubscriptionsScreen() {
           <HeroCard material={materialOf("obsidian")} className="nf-studio" tilt={false} style={{ ["--ink" as string]: "#f5f3f0", ["--ink-2" as string]: "rgba(245,243,240,0.72)", ["--ink-3" as string]: "rgba(245,243,240,0.55)", ["--line" as string]: "rgba(255,255,255,0.12)" }}>
             <div className="px-5 pb-4 pt-4">
               <div className="flex items-center justify-between gap-2">
-                <FinanceKicker icon="recurring">{tr("Все регулярные списания")}</FinanceKicker>
+                <span className="red-sub-caption"><Facet name="repeat" size={27}/>{tr("Все регулярные списания")}</span>
                 <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-caption font-semibold text-ink-2">{tr("в месяц")}</span>
               </div>
               <Money value={monthlyAll} currency={base} variant="hero" privacy className="fin-money-display mt-2 block text-[34px] leading-none" />
               {missingRates && <p className="mt-2 text-footnote text-warning">{tr("Без платежей, для которых нет курса валюты")}</p>}
-              {monthlyAll > 0 && monthlySubs < monthlyAll && <ProgressBar value={monthlySubs / monthlyAll} height={3} className="mt-3.5" />}
+              {!settings.hideAmounts && !missingRates && monthlySubs > 0 && monthlySubs < monthlyAll && <ProgressBar value={monthlySubs / monthlyAll} height={3} className="mt-3.5" />}
               <div className="mt-3.5 grid grid-cols-2 gap-3 border-t border-white/10 pt-3">
                 <div>
                   <div className="text-caption text-ink-3">{tr("Подписки в месяц")}</div>
@@ -101,7 +100,8 @@ export function SubscriptionsScreen() {
             </div>
           </HeroCard>
 
-          {next && <button type="button" className="nf-next" onClick={() => nav.sheet("subscription", {id:next.id})}>
+          {next && <button type="button" className="nf-next red-next" onClick={() => nav.sheet("subscription", {id:next.id})}>
+            <DateMark date={next.nextDate} size={42}/>
             <span className="min-w-0">
               <span className="mb-1 block text-caption text-ink-2">{tr("Ближайшее списание")} · {formatDate(next.nextDate)}</span>
               <span className="block truncate text-callout font-semibold">{next.title}</span>
@@ -181,7 +181,7 @@ export function RecurringSheet({ editId, isSubscription: sub0 }: { editId?: ID; 
 
   return (
     <Sheet tall title={existing ? existing.title : isSubscription ? tr("Новая подписка") : tr("Регулярный платёж")} left={<SheetAction onClick={close}>{tr("Отмена")}</SheetAction>} right={<SheetAction strong disabled={!valid} onClick={save}>{tr("Готово")}</SheetAction>}>
-      <div className="flex flex-col gap-5 pt-1">
+      <div className="red-repeat-form flex flex-col gap-5 pt-1">
         {existing && (
           <div className="grid grid-cols-3 gap-2 px-4">
             <QuickBtn icon={Zap} label={tr("Записать сейчас")} disabled={!existing.active} onClick={() => { undoable(tr("Платёж записан"), () => useData.getState().postRecurringNow(existing.id)); close(); }} />
@@ -199,8 +199,8 @@ export function RecurringSheet({ editId, isSubscription: sub0 }: { editId?: ID; 
           <FormRow label={tr("Сумма")}>
             <input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^\d.,]/g, ""))} placeholder="0" className={cn(inputCls, "text-right tnum")} />
           </FormRow>
-          <FormRow label={tr("Следующий раз")}>
-            <input type="date" value={nextDate} onChange={(e) => e.target.value && setNextDate(e.target.value)} className={cn(inputCls, "text-right")} />
+          <FormRow className="red-next-edit" label={<span className="red-sub-caption"><DateMark date={nextDate} size={36}/>{tr("Следующий раз")}</span>}>
+            <DateField label={tr("Следующий раз")} value={nextDate} onChange={setNextDate}/>
           </FormRow>
         </Group>
         <Group header={tr("Периодичность")} footer={freqLabel(freq, interval)}>
@@ -209,9 +209,9 @@ export function RecurringSheet({ editId, isSubscription: sub0 }: { editId?: ID; 
           </div>
           <FormRow label={tr("Интервал")}>
             <div className="flex items-center gap-3">
-              <button type="button" aria-label={tr("Меньше")} onClick={() => setInterval_((v) => Math.max(1, v - 1))} className="grid h-8 w-8 place-items-center rounded-full tile text-headline">−</button>
+              <button type="button" aria-label={tr("Меньше")} onClick={() => setInterval_((v) => Math.max(1, v - 1))} className="grid h-11 w-11 place-items-center rounded-full tile text-headline">−</button>
               <span className="w-6 text-center tnum">{interval}</span>
-              <button type="button" aria-label={tr("Больше")} onClick={() => setInterval_((v) => Math.min(24, v + 1))} className="grid h-8 w-8 place-items-center rounded-full tile text-headline">+</button>
+              <button type="button" aria-label={tr("Больше")} onClick={() => setInterval_((v) => Math.min(24, v + 1))} className="grid h-11 w-11 place-items-center rounded-full tile text-headline">+</button>
             </div>
           </FormRow>
         </Group>
@@ -279,7 +279,7 @@ export function RecurringSheet({ editId, isSubscription: sub0 }: { editId?: ID; 
 
 function QuickBtn({ icon: Icon, label, onClick, disabled }: { icon: typeof Zap; label: string; onClick: () => void; disabled?: boolean }) {
   return (
-    <button type="button" disabled={disabled} onClick={onClick} className="flex flex-col items-center gap-1.5 panel rounded-md py-3 text-caption font-medium active:bg-surface-press disabled:opacity-40">
+    <button type="button" disabled={disabled} onClick={onClick} className="flex min-w-0 flex-col items-center gap-2 panel rounded-[16px] px-1 py-3 text-caption font-semibold [overflow-wrap:anywhere] active:bg-surface-press disabled:opacity-40">
       <Icon size={18} strokeWidth={2} />
       {label}
     </button>

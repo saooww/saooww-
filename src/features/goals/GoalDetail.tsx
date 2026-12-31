@@ -12,6 +12,7 @@ import type { ID } from "../../store/types";
 import { nav } from "../../store/ui";
 import { confirmDelete, undoable } from "../../store/undo";
 import { Screen } from "../../nav/Screen";
+import { Facet } from "../../ui/Facet";
 import { GoalVisual } from "./GoalVisual";
 import { GoalPaceChart } from "./GoalPace";
 import { GoalWhatIf } from "./GoalWhatIf";
@@ -19,7 +20,7 @@ import { GoalTasks } from "./GoalTasks";
 import { TripPreparation } from "./TripPreparation";
 import { TravelLesson } from "../english/TravelLesson";
 import { Money } from "../../ui/Money";
-import { Button, EmptyState, Group, IconChip, Row } from "../../ui/primitives";
+import { Button, EmptyState, Group, Row } from "../../ui/primitives";
 import { tr } from "../../i18n/i18n";
 
 export function GoalDetail({ id }: { id: ID }) {
@@ -56,23 +57,23 @@ export function GoalDetail({ id }: { id: ID }) {
   const shown = allHistory ? history : history.slice(0, 5);
 
   return (
-    <Screen title={display(goal.name)} className="optics-view fin-view fin-tone-gold" actions={<button type="button" className="h-9 px-1 text-body text-accent-ink" onClick={() => nav.sheet("goal", { editId: goal.id })}>{tr("Изменить")}</button>}>
+    <Screen title={tr("Цель")} className="optics-view fin-view fin-tone-gold goal-detail" actions={<button type="button" className="h-9 px-1 text-body text-accent-ink" onClick={() => nav.sheet("goal", { editId: goal.id })}>{tr("Изменить")}</button>}>
       <div className="px-4 pt-1">
         <GoalVisual goal={goal} info={info} status={status} />
       </div>
 
-      <div className="mx-4 mt-3 flex gap-2.5 [&>*]:min-w-0 [&>*]:flex-1">
+      <div className="goal-detail-actions mx-4 mt-3 flex gap-3 [&>*]:min-w-0 [&>*]:flex-1">
           {!info.done && <Button icon={ArrowDownToLine} onClick={() => nav.sheet("goalMoney", { goalId: goal.id, direction: "deposit" })}>{tr("Пополнить")}</Button>}
           <Button variant="secondary" icon={ArrowUpFromLine} disabled={info.saved <= 0} onClick={() => nav.sheet("goalMoney", { goalId: goal.id, direction: "withdraw" })}>{tr("Снять")}</Button>
       </div>
 
       {!hidden && <>
-        <div className="panel mx-4 mt-3 rounded-[22px] px-4 pb-3 pt-4">
-          <div className="mb-2 text-footnote font-medium text-ink-2">{tr("Темп накоплений")}</div>
+        <div className="g36-pace-card mx-4 mt-3 px-4 pb-3 pt-4">
+          <h2 className="goal-title mb-2 text-headline font-semibold"><Facet name="analytics" size={24}/>{tr("Темп накоплений")}</h2>
           <GoalPaceChart goal={goal} info={info} />
         </div>
 
-        <GoalWhatIf goal={goal} info={info} />
+        <GoalWhatIf key={goal.id} goal={goal} info={info} pace={pace} />
       </>}
 
       <div className="mt-6 flex flex-col gap-5">
@@ -100,7 +101,7 @@ export function GoalDetail({ id }: { id: ID }) {
                 return (
                   <Row
                     key={t.id}
-                    leading={<IconChip icon={deposit ? ArrowDownToLine : ArrowUpFromLine} size={34} />}
+                    leading={<Facet name={deposit ? "income" : "expense"} tone={deposit ? "mint" : "red"} size={30}/>}
                     title={deposit ? tr("Пополнение") : tr("Снятие")}
                     subtitle={`${formatDayHeading(dayOf(t.date))}${w ? ` · ${deposit ? tr("из") : tr("в")} «${display(w.name)}»` : ""}`}
                     value={<Money value={deposit ? t.toAmount ?? t.amount : -t.amount} sign="always" tone={deposit ? "positive" : "default"} currency={goal.currency} />}

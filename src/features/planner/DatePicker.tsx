@@ -82,7 +82,7 @@ export function DatePickerSheet({ title = tr("Когда"), value, time: time0, 
           )}
         </div>
 
-        <div className="mx-4 panel rounded-xl p-3">
+        <div className="red-date-picker mx-4 panel rounded-xl p-3">
           <div className="flex items-center justify-between px-1">
             <IconButton icon={ChevronLeft} label={tr("Предыдущий месяц")} variant="plain" onClick={() => { setDir(-1); setMonth(addMonths(month, -1, 1)); }} />
             <div className="text-headline font-semibold">{monthTitle(month)}</div>
@@ -117,6 +117,7 @@ export function DatePickerSheet({ title = tr("Когда"), value, time: time0, 
                     onClick={() => commit(d)}
                     aria-label={`${formatDayHeading(d)}${n ? tr(", дел: {0}", n) : ""}`}
                     aria-pressed={sel}
+                    aria-current={d === today ? "date" : undefined}
                     className="flex h-11 flex-col items-center justify-center gap-[3px] disabled:opacity-30"
                   >
                     <span className={cn("grid h-8 w-8 place-items-center rounded-full text-callout tnum transition-colors", sel ? "bg-ink font-semibold text-ink-inverse" : d === today ? "font-semibold text-accent-ink" : inMonth ? "text-ink" : "text-ink-4")}>

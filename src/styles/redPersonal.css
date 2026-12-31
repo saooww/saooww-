@@ -1,0 +1,64 @@
+/* Personal tools keep the same tactile alignment as the money screens. */
+.red-sky-heading {display:flex;align-items:center;gap:12px;min-width:0;line-height:1.28;overflow-wrap:anywhere}
+body :is(.personal-assistant .personal-brief,.personal-sleep .personal-sleep-sky,.en-practice .en-art) {
+  --ink:inherit;--ink-2:inherit;
+  position:relative;isolation:isolate;overflow:hidden;
+  color:var(--ink);background:var(--pane37,var(--surface));
+  border-radius:22px;box-shadow:var(--edge37);padding:18px 16px;
+}
+body :is(.personal-assistant .personal-brief,.personal-sleep .personal-sleep-sky) {width:calc(100% - 32px);margin-inline:16px}
+body :is(.personal-assistant .personal-brief,.personal-sleep .personal-sleep-sky,.en-practice .en-art)::after {
+  content:"";pointer-events:none;position:absolute;z-index:-1;
+  width:82%;height:92%;right:-18%;top:12%;border-radius:0 100% 0 0;
+  transform-origin:right bottom;transform:rotate(-29deg);
+  border-top:1px solid color-mix(in srgb,var(--accent-ink) 44%,transparent);
+  background:linear-gradient(112deg,transparent 23%,color-mix(in srgb,var(--accent) 15%,transparent) 63%,transparent 84%);
+}
+.personal-assistant .personal-brief > .text-footnote,
+.personal-sleep .personal-sleep-sky > .text-footnote {color:var(--ink-2)}
+body .personal-assistant .personal-brief>span:last-child {color:var(--accent-ink);font-weight:620}
+body .personal-assistant .aux-assist-prompt {gap:12px;line-height:1.3}
+body .personal-assistant .aux-answer.panel,
+body .personal-assistant .aux-ask.panel,
+body .personal-search .aux-search-results.panel,
+body .aux-sleep.personal-sleep .personal-last-night.panel,
+body .personal-night .panel {
+  background:var(--pane37,var(--surface));box-shadow:var(--edge37);border-radius:20px;
+}
+body .personal-assistant .aux-ask.panel {padding:5px 5px 5px 16px;border-radius:26px}
+body .personal-assistant .aux-answer.panel {max-width:100%;overflow-wrap:anywhere}
+.assist-amount>.num {max-width:46%;overflow-wrap:anywhere;white-space:normal;text-align:right}
+body .personal-search .aux-search-lens {
+  display:grid;place-items:center;transform:none;width:62px;height:62px;
+  background:none;box-shadow:none;border:0;
+}
+body .personal-search .aux-search-lens::before,
+body .personal-search .aux-search-lens::after {content:none}
+body .personal-search .aux-search-lens svg {transform:none}
+body .personal-search .personal-scope button {min-height:44px}
+body .personal-search .aux-search-results>button {min-height:62px;gap:12px}
+body .personal-search .aux-search-field {min-height:52px;gap:12px}
+body .aux-sleep.personal-sleep .personal-last-night.panel {padding:16px}
+.rest-score {display:grid;justify-items:center;gap:7px;flex-shrink:0}
+.rest-score .num {font-size:calc(13px * var(--text-scale));color:var(--ink-2);white-space:nowrap}
+.rest-score b {font-weight:640;font-size:calc(21px * var(--text-scale));color:var(--ink)}
+.personal-sleep .personal-last-night .num-display {font-size:clamp(25px,8vw,34px);white-space:normal}
+.personal-night .aux-sleep-hero .red-sky-heading {color:var(--ink)}
+body .en-practice {--en-tint:color-mix(in srgb,var(--accent) 10%,var(--surface))}
+body .en-practice .en-art {min-height:0;border-radius:0;box-shadow:none;border-bottom:1px solid var(--line)}
+body .en-practice .en-art h2 {width:auto;color:inherit;line-height:1.2;letter-spacing:-.02em}
+body .en-practice .en-practice-body {padding:16px}
+body .en-practice .en-line {padding:12px 14px;gap:12px}
+body .en-practice .en-lines li {margin-bottom:14px}
+body .en-practice .en-answer {padding-block:12px}
+body .en-practice .en-line[aria-pressed=true] {box-shadow:inset 0 0 0 2px var(--accent-ink)}
+body .en-practice .en-transcript {border-left-color:var(--accent-ink)}
+body .en-practice .optics-button-material {min-width:0;max-width:100%;overflow-wrap:anywhere}
+@media (max-width:360px) {
+  body .en-practice .en-practice-body {padding:12px}
+  .personal-sleep .personal-last-night .relative.flex {gap:12px}
+  .personal-sleep .panel.grid.grid-cols-3 > div {padding-inline:8px;overflow-wrap:anywhere}
+}
+body:is([data-text=l],[data-text=xl]) .personal-sleep .panel.grid.grid-cols-3 {grid-template-columns:1fr;gap:12px}
+body:is([data-text=l],[data-text=xl]) .personal-sleep .panel.grid.grid-cols-3>div {display:flex;align-items:center;justify-content:space-between;gap:12px}
+body:is([data-text=l],[data-text=xl]) .personal-sleep .panel.grid.grid-cols-3 .num {text-align:right}

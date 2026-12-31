@@ -1,3 +1,4 @@
+import { DateMark, Facet } from "../../ui/Facet";
 import { useMemo, useState } from "react";
 import { WEEKDAYS_SHORT, addDays, formatDate, formatDayHeading, parseDay, weekdayIndex } from "../../lib/dates";
 import { useToday } from "../../store/hooks";
@@ -34,7 +35,7 @@ export function Upcoming() {
   const action = filter === "payments" ? tr("Запланировать") : filter === "goals" ? tr("Новая цель") : tr("Новое дело");
   return <Screen title={tr("Скоро")} large actions={<IconButton icon={Plus} label={action} onClick={()=>add(selected?.day ?? tomorrow)} />}>
     <div className="agenda-cover mx-4">
-      <div className="text-footnote font-medium">{tr("Ближайшие 7 дней")}</div>
+      <div className="flex items-center gap-2 text-footnote font-medium"><Facet name="calendar" size={26} />{tr("Ближайшие 7 дней")}</div>
       <div className="mt-1 text-title-2 font-semibold">{formatDate(tomorrow, {year:"never"})} — {formatDate(week[6].day,{year:"auto"})}</div>
       <div className="mb-5 text-subhead">{tr("В расписании") + " · " + count}</div>
       <div className="agenda-strip">
@@ -58,7 +59,7 @@ export function Upcoming() {
       : filter!=="tasks" && <p className="mx-5 mb-5 text-footnote text-ink-2">{tr("Платежи и сроки целей на 30 дней. Дела без ограничения по сроку.")}</p>}
     <div className="flex flex-col gap-6 pb-12">
       {rows.map(d=><section key={d.day}>
-        <Heading title={formatDayHeading(d.day)} action={filter==="goals" ? undefined : {label:tr("Добавить"),onClick:()=>add(d.day)}} />
+        <Heading className="upcoming-title" title={<><DateMark date={d.day} size={36}/>{formatDayHeading(d.day)}</>} action={filter==="goals" ? undefined : {label:tr("Добавить"),onClick:()=>add(d.day)}} />
         <TaskList tasks={d.tasks} showDate={false} />
         {d.events.length>0 && <Group className={d.tasks.length ? "mt-2" : undefined}>{d.events.map(e=><EventRow key={e.key} e={e} hideDate/>)}</Group>}
         {!d.tasks.length && !d.events.length && <Invite text={filter==="all" ? tr("Свободно") : tr("Здесь пусто")} />}

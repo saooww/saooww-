@@ -7,7 +7,7 @@ import { addDays, formatDate, pluralN, type DayKey } from "../../lib/dates";
 import { haptic } from "../../lib/haptics";
 import { parseTask } from "../../lib/quickParse";
 import { compareByDue, compareTasks, dayPlan, doneStreak, dueLabel, isInbox, projectName, quickDate } from "../../lib/tasks";
-import { photoIdsOf, textToHtml } from "../../lib/richText";
+import { htmlToText, textToHtml } from "../../lib/richText";
 import { forecastMovements } from "../../lib/analytics";
 import { useAppData, useLedger, useToday } from "../../store/hooks";
 import { useData } from "../../store/store";
@@ -18,7 +18,8 @@ import { Money } from "../../ui/Money";
 import { Button } from "../../ui/primitives";
 import { Sheet, useSheet } from "../../ui/Sheet";
 import { MAX_FOCUS, deleteTask, moveTasks, toggleDone, toggleFocus } from "./actions";
-import { Enso } from "./Enso";
+import { useOpticalMotion } from "../../ui/useOpticalMotion";
+import { LogoMark } from "../../ui/Brand";
 import { tr } from "../../i18n/i18n";
 
 type Step = "overdue" | "inbox" | "focus" | "done";
@@ -228,7 +229,7 @@ function FocusStep({ today }: { today: DayKey }) {
       <StepHeader title={tr("Главное на сегодня")} text={tr("Выберите до трёх дел, чтобы начать с главного.")} />
       <div className="flex items-center gap-2 px-5 pb-3">
         {Array.from({ length: MAX_FOCUS }, (_, k) => (
-          <motion.span key={k} className="grid h-7 w-7 place-items-center rounded-[8px] border-[1.5px]" style={{ rotate: -4 }} animate={{ borderColor: k < picked ? "rgba(0,0,0,0)" : "var(--line-strong)", background: k < picked ? "var(--accent)" : "rgba(0,0,0,0)" }} transition={spring.snappy}>
+          <motion.span key={k} className="grid h-7 w-7 place-items-center rounded-[8px] border-[1.5px]" animate={{ borderColor: k < picked ? "rgba(0,0,0,0)" : "var(--line-strong)", background: k < picked ? "var(--accent)" : "rgba(0,0,0,0)" }} transition={spring.snappy}>
             {k < picked && <Check size={14} strokeWidth={3} className="text-[var(--accent-on)]" />}
           </motion.span>
         ))}
@@ -279,7 +280,7 @@ function PickRow({ task, on, today, showDue }: { task: Task; on: boolean; today:
   const display = usePrivateText();
   return (
     <button type="button" aria-pressed={on} onClick={() => toggleFocus(task, today)} className="flex min-h-[54px] w-full items-center gap-3 px-4 py-2.5 text-left active:bg-surface-press">
-      <span className={cn("grid h-6 w-6 shrink-0 place-items-center rounded-[7px] border-[1.6px] transition-colors", on ? "fill-accent border-transparent text-[var(--accent-on)]" : "border-ink-3")} style={{ transform: "rotate(-4deg)" }}>
+      <span className={cn("grid h-6 w-6 shrink-0 place-items-center rounded-[7px] border-[1.6px] transition-colors", on ? "fill-accent border-transparent text-[var(--accent-on)]" : "border-ink-3")}>
         {on && <Check size={14} strokeWidth={3} />}
       </span>
       <span className="min-w-0 flex-1">
@@ -296,23 +297,19 @@ function DoneStep({ today }: { today: DayKey }) {
   const tasks = useData((s) => s.tasks);
   const focus = tasks.filter((t) => t.focus === today && !t.done).sort(compareTasks);
   const plan = dayPlan(tasks, today);
-  const [drawn, setDrawn] = useState(0);
-  useEffect(() => {
-    const t = window.setTimeout(() => setDrawn(1), 120);
-    return () => window.clearTimeout(t);
-  }, []);
+  const animate = useOpticalMotion();
   return (
     <div className="flex flex-col items-center px-6 pt-4 text-center">
-      <Enso value={drawn} complete={drawn === 1} size={132} />
+      <LogoMark size={42}/>
       <h2 className="mt-5 text-title-2 font-semibold">{tr("План на день готов")}</h2>
       {focus.length ? (
         <>
-          <p className="mt-2 max-w-[300px] text-callout text-ink-2">{tr("Начните с «")}{focus[0].title}». {focus.length > 1 ? tr("Потом — остальное главное.") : ""}
+          <p className="mt-2 max-w-[300px] text-callout text-ink-2">{tr("Начните с «")}{display(focus[0].title)}». {focus.length > 1 ? tr("Потом — остальное главное.") : ""}
           </p>
           <div className="mt-5 flex w-full flex-col gap-2">
             {focus.map((t, k) => (
-              <motion.div key={t.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.5 + k * 0.08 }} className="panel flex items-center gap-3 rounded-lg px-4 py-3 text-left">
-                <span className="fill-accent grid h-6 w-6 shrink-0 place-items-center rounded-[7px] text-caption font-bold text-[var(--accent-on)]" style={{ transform: "rotate(-4deg)" }}>
+              <motion.div key={t.id} initial={animate ? { opacity: 0, y: 8 } : false} animate={{ opacity: 1, y: 0 }} transition={{ delay: animate ? k * 0.05 : 0 }} className="panel flex items-center gap-3 rounded-lg px-4 py-3 text-left">
+                <span className="fill-accent grid h-6 w-6 shrink-0 place-items-center rounded-[7px] text-caption font-bold text-[var(--accent-on)]">
                   {k + 1}
                 </span>
                 <span className="min-w-0 flex-1 truncate text-body">{display(t.title)}</span>
@@ -363,22 +360,25 @@ export function ReviewDaySheet() {
   const streak = useMemo(() => doneStreak(tasks, today), [tasks, today]);
   const leftRows = tasks.filter(t => !t.done && (t.focus === today || (t.due && t.due <= today))).sort(compareByDue);
   const journal = useData((s) => s.notes.find((n) => n.journal === today));
-  const [text, setText] = useState(journal?.body ?? "");
+  // A plain textarea cannot round-trip inline styling or image positions.
+  // For a rich entry the evening text is an addition to the existing journal.
+  const append = !!journal?.html;
+  const [text, setText] = useState(append ? "" : journal?.body ?? "");
   const allDone = plan.total > 0 && plan.completed === plan.total;
 
   const finish = () => {
     const st = useData.getState();
     const trimmed = text.trim();
-    if (trimmed !== (journal?.body ?? "").trim()) {
-      const id = st.journalNote(today);
-      const existing = st.notes.find((n) => n.id === id);
-      const photos = existing?.html ? photoIdsOf(existing.html) : [];
-      if (photos.length) {
-        const figures = photos.map((pid) => `<figure data-photo="${pid}"></figure>`).join("");
-        st.updateNote(id, { body: trimmed, html: `${textToHtml(trimmed)}${figures}` });
-      } else {
-        st.updateNote(id, { body: trimmed });
-      }
+    if (append && trimmed) {
+      const current = st.notes.find(n => n.journal === today);
+      const base = (current?.html ?? textToHtml(current?.body ?? "")).trimEnd();
+      // Contenteditable can leave bare text outside a paragraph. Keep the
+      // review on its own line in both rendered HTML and search previews.
+      const breakLine = base && !/<\/(p|div|h[1-6]|[ou]l|blockquote|figure)>$|<br\s*\/?>$/i.test(base);
+      const html = base + (breakLine ? "<br>" : "") + textToHtml(trimmed);
+      st.updateNote(st.journalNote(today), { body:htmlToText(html), html });
+    } else if (!append && trimmed !== (journal?.body ?? "").trim()) {
+      st.updateNote(st.journalNote(today), { body:trimmed });
     }
     st.updateSettings({ dayReviewedOn: today });
     haptic("success");
@@ -395,12 +395,7 @@ export function ReviewDaySheet() {
       }
     >
       <div className="flex flex-col items-center px-6 pt-2 text-center">
-        <Enso value={plan.total ? plan.completed / plan.total : 0} complete={allDone} size={124}>
-          <div className="flex items-baseline">
-            <span className="num-display text-[34px] leading-none">{plan.completed}</span>
-            <span className="num text-callout text-ink-3">/{plan.total}</span>
-          </div>
-        </Enso>
+        <LogoMark size={38}/>
         <h2 className="mt-4 text-title-2 font-semibold">{tr("Итоги дня")}</h2>
         <p className="mt-1.5 max-w-[300px] text-callout text-ink-2">
           {plan.total === 0
@@ -460,7 +455,11 @@ export function ReviewDaySheet() {
       )}
 
       <div className="mt-6 px-4">
-        <div className="px-1 pb-2.5 text-subhead font-medium text-ink-2">{tr("Пара строк о дне")}</div>
+        {append && <div className="mb-3 px-1">
+          <h3 className="text-headline font-semibold">{tr("Дневник")}</h3>
+          <p className="mt-1 whitespace-pre-line text-subhead text-ink-2 [overflow-wrap:anywhere]">{display(journal?.body ?? "")}</p>
+        </div>}
+        <div className="px-1 pb-2.5 text-subhead font-medium text-ink-2">{append ? tr("Добавить") : tr("Пара строк о дне")}</div>
         <textarea
           value={text}
           onChange={(e) => setText(e.target.value)}

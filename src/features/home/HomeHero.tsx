@@ -1,12 +1,14 @@
-import { useMemo } from "react";
+import { useMemo, useRef, useState } from "react";
 import { IncomeMonthNav, useMonthIncomes } from "./Incomes";
-import { CalendarDays, ChevronRight } from "../../ui/glyphs";
+import { ChevronLeft, ChevronRight } from "../../ui/glyphs";
 import { forecastMovements } from "../../lib/analytics";
-import { addDays, formatDate, startOfMonth } from "../../lib/dates";
+import { addDays, capitalize, formatDate, formatRelative, startOfMonth } from "../../lib/dates";
 import { useAppData, useToday } from "../../store/hooks";
 import { Money } from "../../ui/Money";
+import { usePrivateText } from "../../ui/privateText";
 import { motion, useReducedMotion } from "framer-motion";
 import { useData } from "../../store/store";
+import { DateMark, Facet } from "../../ui/Facet";
 import { MoneyMark } from "../../ui/MoneyMark";
 import { haptic } from "../../lib/haptics";
 import { nav } from "../../store/ui";
@@ -32,65 +34,89 @@ export function HomeHero() {
 function NextPayment() {
   const data = useAppData();
   const today = useToday();
-  const next = useMemo(() => forecastMovements(data, today, addDays(today, 90))
-    .cash.events.find(e => e.kind === "expense" && e.amount > 0), [data, today]);
+  const payments = useMemo(() => forecastMovements(data, today, addDays(today, 90))
+    .cash.events.filter(e => e.kind === "expense" && e.amount > 0), [data, today]);
+  const [picked, setPicked] = useState<{day:string; index:number}>();
+  const index = picked?.day === today && picked.index < payments.length ? picked.index : 0;
+  const next = payments[index];
+  const touch = useRef<{x:number;y:number}>();
+  const cycle = (by:number) => {
+    if (payments.length < 2) return;
+    haptic();
+    setPicked({ day:today, index:(index+by+payments.length)%payments.length });
+  };
   const month = useMonthIncomes();
+  const display = usePrivateText();
   const showIncome = !data.settings.homeHidden?.includes("income");
-  const due = month.next;
-  const full = month.expected > 0 && !month.overflow && !month.left;
   const date = month.month === startOfMonth(today) ? today : month.month;
+  const showPosted = month.received > 0;
+  const showLeft = !showPosted && month.advance > 0;
+  const value = showPosted ? month.received : showLeft ? month.left : month.expected;
+  const showAmount = (value > 0 || showLeft) && !month.overflow && !month.missing.length;
   if (!next && !showIncome) return null;
+  const receiptStatus = showPosted ? tr("Получено") : showLeft ? tr("Осталось получить") : tr("План на месяц");
   const upcoming = showIncome && (
-    <div className="ard-receipt">
-      <button type="button" className="income-lead" onClick={()=>{
+    <div className="ard-receipt book-income">
+      <button type="button" className="income-lead book-link" onClick={()=>{
         haptic();
         if (month.list.length) nav.sheet("incomes");
         else nav.sheet("plan", { kind:"income", date });
       }}>
-        <span className="flex items-center justify-between gap-1">
-          <span>{tr("Ожидаемый доход")}</span>
-          <ChevronRight className="shrink-0 opacity-60" size={14}/>
+        <span className="book-symbol" aria-hidden="true"><Facet name="money" size={44} tone="mint"/></span>
+        <span className="book-title">{tr("Ожидаемый доход")}</span>
+        <span className="book-total">
+          {showAmount ? <>
+            <span className="income-lead-value">{!showPosted && month.estimate && !data.settings.hideAmounts ? "≈ " : ""}
+              <Money value={value} currency={data.settings.baseCurrency}/></span>
+            <span className="sr-only">{receiptStatus}</span>
+          </> : <span className="text-positive">{month.list.length ? tr("Все доходы") : <><span aria-hidden>+ </span>{tr("Запланировать")}</>}</span>}
         </span>
-        {due ? <>
-          <span className="income-lead-value">{due.plan.estimate && !data.settings.hideAmounts ? "≈ " : ""}<Money value={due.slot.left} currency={due.currency}/></span>
-          <span className="block text-ink-2">{due.slot.date < today ? tr("ещё не пришло") : due.slot.date === today ? tr("Сегодня") : formatDate(due.slot.date,{long:true})}</span>
-        </> : full ? <>
-          <span className="income-lead-value"><Money value={month.received} currency={data.settings.baseCurrency}/></span>
-          <span className="block text-ink-2">{tr("Получено")}</span>
-        </> : <span className="block mt-1 text-positive">{month.list.length ? tr("Все доходы") : <><span aria-hidden>+ </span>{tr("Запланировать")}</>}</span>}
+        <ChevronRight className="book-next" size={16}/>
       </button>
-      <IncomeMonthNav compact />
+      <div className="book-period">
+        <IncomeMonthNav compact />
+        {showAmount && <span className="book-note" aria-hidden="true">{receiptStatus}</span>}
+      </div>
     </div>
   );
-  if (!next) return <div className="ard-dates">{upcoming}</div>;
+  if (!next) return <div className="ard-dates money-book">{upcoming}</div>;
   const open = () => {
     haptic();
     if (next.source === "debt") nav.push("debts");
     else if (next.source === "recurring") nav.push("subscriptions");
-    else nav.push("plans", { calendarFirst: true });
+    else nav.push("plans", { calendarFirst: true, day:next.date });
   };
   return (
-    <div className="ard-dates">
-    <button type="button" className="ard-upcoming" onClick={open}>
-      {showIncome ? <>
-        <span className="flex items-center justify-between gap-1">
-          <CalendarDays size={17} className="shrink-0 text-[#fb5153]"/>
-          <span className="min-w-0 flex-1">{tr("Ближайший платёж")}</span>
-          <ChevronRight className="shrink-0 opacity-60" size={14}/>
-        </span>
-        <Money value={next.amount} currency={data.settings.baseCurrency} className="mt-1.5 block"/>
-        <span className="mt-1 block text-ink-2">{next.date === today ? tr("Сегодня") : formatDate(next.date, { long:true })}</span>
-      </> : <>
-      <CalendarDays size={25} className="shrink-0" strokeWidth={1.8} />
-      <span className="min-w-0 flex-1">
-        <span className="block font-semibold">{tr("Ближайший платёж")}</span>
-        <span className="mt-1 block text-ink-2">{next.date === today ? tr("Сегодня") : formatDate(next.date, { long:true })}</span>
-      </span>
-      <Money value={next.amount} currency={data.settings.baseCurrency} className="font-semibold" />
-      <ChevronRight className="shrink-0" size={17} />
-      </>}
-    </button>
-    {upcoming}
+    <div className="ard-dates money-book">
+      <div className="red-schedule" role="group" aria-label={tr("Ближайшие платежи")}
+        onTouchStart={e => { const p=e.touches[0]; touch.current=e.touches.length===1 ? {x:p.clientX,y:p.clientY} : undefined; }}
+        onTouchCancel={()=>{ touch.current=undefined; }}
+        onTouchEnd={e => {
+          const start=touch.current; touch.current=undefined;
+          if (!start || e.touches.length || !e.changedTouches.length) return;
+          const dx=e.changedTouches[0].clientX-start.x, dy=e.changedTouches[0].clientY-start.y;
+          if (Math.abs(dx)>44 && Math.abs(dx)>2*Math.abs(dy)) cycle(dx<0 ? 1 : -1);
+        }}>
+        <button type="button" className="ard-upcoming book-link" onClick={open} aria-live="polite">
+          <span className="book-symbol" key={next.date}><DateMark date={next.date} size={44}/></span>
+          <span className="book-title">{index===0 ? tr("Ближайший платёж") : tr("Ближайшие платежи")}
+            <span className="sr-only"> · {formatDate(next.date,{long:true})} {data.settings.hideAmounts ? "" : display(next.title)}</span>
+          </span>
+          <span className="book-total"><Money value={next.amount} currency={data.settings.baseCurrency}/></span>
+          <ChevronRight className="book-next" size={16}/>
+        </button>
+        <div className="book-period">
+          <div className="payment-nav" data-single={payments.length===1}>
+            {payments.length>1 && <button type="button" aria-label={tr("Предыдущий платёж")} onClick={()=>cycle(-1)}><ChevronLeft size={17}/></button>}
+            <button type="button" className="payment-merchant" onClick={open}>
+              <span>{data.settings.hideAmounts || !next.title ? formatDate(next.date) : display(next.title)}</span>
+            </button>
+            {payments.length>1 && <button type="button" aria-label={tr("Следующий платёж")} onClick={()=>cycle(1)}><ChevronRight size={17}/></button>}
+          </div>
+          <span className="book-note">{capitalize(formatRelative(next.date))}</span>
+        </div>
+      </div>
+      {upcoming}
     </div>
   );
 }

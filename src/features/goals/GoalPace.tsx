@@ -37,7 +37,13 @@ export function GoalPaceChart({ goal, info }: { goal: Goal; info: GoalInfo }) {
   const left = 10, right = W - 10;
   const x = (d: string) => left + (diffDays(d, start) / span) * (right-left);
   const y = (v: number) => 14 + (1 - v / top) * (H - 27);
-  const actual = hist.map((p, i) => `${i ? "L" : "M"}${x(p.day).toFixed(2)} ${y(Math.max(0,p.value)).toFixed(2)}`).join(" ");
+  // Balances only change on transaction days. Connecting monthly deposits
+  // with a diagonal would imply that money arrived gradually between them.
+  const actual = hist.map((p, i) => {
+    const px = x(p.day).toFixed(2);
+    const py = y(Math.max(0,p.value)).toFixed(2);
+    return i ? `H${px} V${py}` : `M${px} ${py}`;
+  }).join(" ");
   const nowX = x(today), nowY = y(info.saved);
   const targetY = y(goal.target), paceY = y(paceEnd);
   // Clip a fast rise or withdrawal at the chart boundary without flattening its slope.
@@ -88,7 +94,8 @@ export function GoalPaceChart({ goal, info }: { goal: Goal; info: GoalInfo }) {
           <circle cx={nowX} cy={nowY} r="4.25" fill="var(--goal-mint)" stroke="var(--surface)" strokeWidth="2"/>
         </svg>
         <div className="g36-dates" aria-hidden>
-          <span>{formatDate(start, { year: "auto" })}</span>
+          <span>{start === today ? tr("Сегодня") : formatDate(start, { year: "auto" })}</span>
+          {nowX > 92 && right - nowX > 88 && <span className="g36-today" style={{left:(nowX/W)*100+"%"}}>{tr("Сегодня")}</span>}
           <span>{formatDate(end, { year: "auto" })}</span>
         </div>
       </div>

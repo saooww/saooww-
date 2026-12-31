@@ -17,6 +17,7 @@ import type { ID } from "../../store/types";
 import { nav, useUI } from "../../store/ui";
 import { undoable } from "../../store/undo";
 import { Screen } from "../../nav/Screen";
+import { Facet } from "../../ui/Facet";
 import { NamedIcon } from "../../ui/icons";
 import { Money } from "../../ui/Money";
 import { usePrivateText } from "../../ui/privateText";
@@ -101,8 +102,8 @@ export function BudgetsScreen({focusId,scenarioId}:{focusId?:ID;scenarioId?:ID})
   if (scenario?.categoryId && !hidden && !missing && available(scenario) > 0) {
     const category = cats.get(scenario.categoryId);
     return <Screen title={category?.name ?? tr("Бюджет")} className="optics-view fin-view" actions={<IconButton icon={Pencil} label={tr("Изменить лимит")} onClick={()=>nav.sheet("budget",{editId:scenario.id})} />}>
-      <section className="flow-summary a34-scenario mt-3">
-        <p className="flow-caption">{tr("Остаток на {0}",pluralN(daysLeft,["день","дня","дней"]))}</p>
+      <section className="flow-summary a34-scenario red-budget-scenario mt-3">
+        <p className="flow-caption red-budget-label"><Facet name="budget" size={25}/>{tr("Остаток на {0}",pluralN(daysLeft,["день","дня","дней"]))}</p>
         <Money value={available(scenario)} currency={base} variant="hero" className="flow-value" />
         <BudgetMeter state={scenario} monthShare={monthShare}/>
         <div className="flow-pair">
@@ -116,7 +117,7 @@ export function BudgetsScreen({focusId,scenarioId}:{focusId?:ID;scenarioId?:ID})
   }
   return (
     <Screen title={tr("Бюджеты")} className="optics-view fin-view" large actions={<IconButton icon={Plus} label={tr("Новый бюджет")} onClick={() => nav.sheet("budget")} />}>
-      <div className="-mt-2 px-5 pb-4 text-subhead text-ink-2">
+      <div className="px-4 pb-4 text-subhead text-ink-2">
         {monthTitle(today)}{" "}{tr("· осталось")}{" "}{pluralN(daysLeft, ["день", "дня", "дней"])}
         {!hidden && !missing && items.length > 0 && <>{" "}{tr("· в норме")}{" "}{calm}{" "}{tr("из")}{" "}{items.length}</>}
       </div>
@@ -127,10 +128,10 @@ export function BudgetsScreen({focusId,scenarioId}:{focusId?:ID;scenarioId?:ID})
       {states.length === 0 ? (
         <EmptyState icon={Gauge} title={tr("Бюджетов пока нет")} text={display(tr("Задайте месячный лимит для категории — например, «Продукты — 30 000 ₽». Мы подскажем, когда он будет близок."))} action={<Button size="md" icon={Plus} onClick={() => nav.sheet("budget")}>{tr("Создать бюджет")}</Button>} />
       ) : (
-        <div className="a34-budget flex flex-col gap-3 px-4">
+        <div className="a34-budget red-budget flex flex-col gap-3 px-4">
           {overall && (
             <button type="button" className="a34-hero on-dark flow-main" onClick={() => nav.sheet("budget",{editId:overall.id})}>
-              <span className="flow-caption">{missing ? tr("Общий лимит") : !hidden && overall.remaining < 0 ? tr("Превышение общего бюджета") : tr("Осталось в бюджете")}</span>
+              <span className="flow-caption red-budget-label"><Facet name="budget" size={29}/>{missing ? tr("Общий лимит") : !hidden && overall.remaining < 0 ? tr("Превышение общего бюджета") : tr("Осталось в бюджете")}</span>
               <Money value={missing?overall.limit:Math.abs(overall.remaining)} currency={base} variant="hero" tone={!missing && !hidden && overall.remaining < 0 ? "negative" : "inherit"} className="flow-value" />
               {!missing && <span className="flow-caption">{tr("из")} <Money value={overall.limit} currency={base} /></span>}
               {!hidden && !missing && <>
@@ -145,9 +146,9 @@ export function BudgetsScreen({focusId,scenarioId}:{focusId?:ID;scenarioId?:ID})
               </>}
             </button>
           )}
-          {!hidden && !missing && overall && <div className="flex flex-wrap items-center justify-between gap-x-3 px-1">
-            <button type="button" className="fin33-link" onClick={()=>inspect(null)}>{tr("Операции за месяц")} ›</button>
-            <button type="button" className="fin33-link" onClick={()=>nav.push("plans")}>{tr("Планы")} ›</button>
+          {!hidden && !missing && overall && <div className="red-budget-links">
+            <button type="button" className="fin33-link" onClick={()=>inspect(null)}><Facet name="diary" size={23}/>{tr("Операции за месяц")}</button>
+            <button type="button" className="fin33-link" onClick={()=>nav.push("plans")}><Facet name="plans" size={23}/>{tr("Планы")}</button>
           </div>}
           {!overall && <button type="button" className="fin33-link" onClick={()=>nav.sheet("budget",{categoryId:"__all"})}>＋ {tr("Общий лимит")}</button>}
           {!hidden && !missing && items.length>1 && calm<items.length && <div className="a34-switch">
@@ -164,8 +165,8 @@ export function BudgetsScreen({focusId,scenarioId}:{focusId?:ID;scenarioId?:ID})
                 transition={{ duration: animated ? 0.3 : 0, ease: [0.22, 1, 0.36, 1], delay: animated ? Math.min(i * 0.035, 0.16) : 0 }}
                 className="fin33-budget fin33-panel text-left" data-focus={b.id === focusId} data-budget-id={b.id}>
                 <button type="button" onClick={() => nav.sheet("budget", { editId:b.id })} className="flow-main">
-                  <div className="flex items-center gap-2">
-                    <IconChip name={c?.icon} color={c?.color} size={29} />
+                  <div className="flex items-center gap-3">
+                    <IconChip name={c?.icon} color={c?.color} size={36} />
                     <span className="min-w-0 flex-1 text-body font-medium [overflow-wrap:anywhere]">{display(c?.name ?? tr("Категория"))}</span>
                     {!hidden && !missing && <span className={cn("text-subhead font-semibold tnum", st.cls)}>{Math.round(b.progress*100)}%</span>}
                   </div>
@@ -173,12 +174,12 @@ export function BudgetsScreen({focusId,scenarioId}:{focusId?:ID;scenarioId?:ID})
                   {missing ? <div className="flow-pair">{tr("Лимит")} <Money value={b.limit} currency={base}/></div> :
                   <div className="flow-pair">
                     <span><Money value={b.spent} currency={base} /> {tr("из")} <Money value={b.limit} currency={base} /></span>
-                    <span>{!hidden && b.remaining < 0 ? tr("Сверх") : tr("Ещё")} <Money value={Math.abs(b.remaining)} currency={base} /></span>
+                    <span className={cn(!hidden && b.remaining < 0 && "text-negative")}>{!hidden && b.remaining < 0 ? tr("Сверх") : tr("Ещё")} <Money value={Math.abs(b.remaining)} currency={base} /></span>
                   </div>}
                   {!hidden && !missing && !!reserved.get(b.categoryId) && <div className="flow-pair"><span>{tr("Запланировано")}</span><Money value={reserved.get(b.categoryId)!} currency={base} /></div>}
-                  {!hidden && !missing && <p className={cn("text-footnote",st.cls)}>{free < 0 && b.remaining >= 0 ? tr("Не хватает на планы") + " · " + formatMoney(-free,{currency:base}) : st.text}</p>}
+                  {!hidden && !missing && b.remaining >= 0 && <p className={cn("text-footnote",st.cls)}>{free < 0 && b.remaining >= 0 ? tr("Не хватает на планы") + " · " + formatMoney(-free,{currency:base}) : st.text}</p>}
                 </button>
-                <div className="flex flex-wrap justify-between gap-x-3">
+                <div className="red-category-links">
                   <button type="button" className="fin33-link" onClick={() => inspect(b.categoryId)}>{tr("Операции")} ›</button>
                   {!hidden && !missing && free > 0 && <button type="button" className="fin33-link" onClick={() => nav.push("budgets",{scenarioId:b.id})}>
                     {tr("Как уложиться в лимит")} ›
@@ -235,7 +236,7 @@ function WhatIf({travel,budget,currency,onClose}: {travel:boolean;budget:BudgetS
   return <section className="flow-divider">
     <h3 className="flow-heading">{travel ? tr("Сколько поездок осталось?") : tr("Сколько покупок осталось?")}</h3>
     <div className="flow-pair"><span>{label}</span><Money value={price} currency={currency} /></div>
-    <input className="h-10 w-full accent-[var(--warning)]" type="range" min={min} max={max} step={typical % step === 0 ? step : 1} value={price}
+    <input className="min-h-11 w-full accent-[var(--accent)]" type="range" min={min} max={max} step={typical % step === 0 ? step : 1} value={price}
       aria-label={label} aria-valuetext={formatMoney(price,{currency})}
       onChange={e => setPrice(Number(e.currentTarget.value))} />
     <div className="flex justify-between text-caption text-ink-2"><Money value={min} currency={currency} /><Money value={max} currency={currency} /></div>
@@ -308,13 +309,13 @@ export function BudgetSheet({ editId, categoryId: presetCategory }: { editId?: I
           {!!limit && amount <= 0 && <p className="px-4 pb-3 text-footnote text-negative" role="alert">{tr("Укажите положительную сумму с точностью до двух знаков.")}</p>}
           {typical > 0 && typical !== amount && (
             <div className="px-4 pb-3">
-              <button type="button" onClick={() => setLimit(amountToInput(typical))} className="text-subhead font-medium text-accent-ink">{tr("Подставить")}{" "}{formatMoney(typical, { currency: base })}
+              <button type="button" onClick={() => setLimit(amountToInput(typical))} className="min-h-11 text-subhead font-medium text-accent-ink">{tr("Подставить")}{" "}{formatMoney(typical, { currency: base })}
               </button>
             </div>
           )}
         </Group>
-        {draft && <section className="fin33-panel a34-scenario mx-4" aria-live="polite">
-          <div className="text-headline font-semibold">{tr("Если сохранить лимит")}</div>
+        {draft && <section className="fin33-panel a34-scenario red-budget-scenario mx-4" aria-live="polite">
+          <div className="text-headline font-semibold red-budget-label"><Facet name="budget" size={25}/>{tr("Если сохранить лимит")}</div>
           <div className="flow-pair"><span>{tr("Потрачено")}</span><Money value={draft.spent} currency={base} /></div>
           <div className="flow-pair"><span>{draft.remaining<0 ? tr("Сверх лимита") : tr("Осталось в бюджете")}</span>
             <Money value={Math.abs(draft.remaining)} tone={draft.remaining<0?"negative":"positive"} currency={base} /></div>
@@ -322,17 +323,17 @@ export function BudgetSheet({ editId, categoryId: presetCategory }: { editId?: I
             <Money value={draft.projected} currency={base} tone={draft.projected>draft.limit?"negative":"inherit"}/></div>
         </section>}
         <Group header={tr("Категория")}>
-          <div className="grid grid-cols-2 gap-1.5 p-2">
+          <div className="red-type-grid red-category-grid">
             {(existing ? [...options, ...(existing.categoryId ? categories.filter((c) => c.id === existing.categoryId) : [{ id: "__all", name: tr("Все расходы"), icon: "Gauge" }])].filter((v, i, a) => a.findIndex((x) => x.id === v.id) === i) : options).map((c) => (
               <button
                 key={c.id}
                 type="button"
                 aria-pressed={categoryId === c.id}
                 onClick={() => setCategoryId(c.id)}
-                className={cn("flex h-11 items-center gap-2 rounded-md px-3 text-left text-subhead transition-colors", categoryId === c.id ? "bg-ink text-ink-inverse" : "tile")}
+                className="flex items-center gap-2 text-left text-subhead text-ink"
               >
-                <NamedIcon name={c.icon} size={16} strokeWidth={1.9} className="shrink-0" />
-                <span className="truncate">{display(c.name)}</span>
+                {c.id==="__all" ? <Facet name="budget" size={22}/> : <NamedIcon name={c.icon} size={19} strokeWidth={1.9} className="shrink-0" />}
+                <span>{display(c.name)}</span>
               </button>
             ))}
           </div>

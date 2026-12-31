@@ -3,7 +3,7 @@ import "../../styles/nightfall-personal.css";
 import { confirmDelete } from "../../store/undo";
 import { usePhone } from "../home/nightfall/City";
 import { useMemo, useState } from "react";
-import { motion } from "framer-motion";
+import { DateMark, Facet } from "../../ui/Facet";
 import { ChevronLeft, ChevronRight, Moon, Sunrise, Trash2 } from "../../ui/glyphs";
 import { cn } from "../../lib/cn";
 import { MONTHS_NOM, pluralN, WEEKDAYS_SHORT, addDays, addMonths, capitalize, endOfMonth, formatDate, parseDay, startOfMonth, startOfWeek, weekdayIndex, type DayKey } from "../../lib/dates";
@@ -14,7 +14,6 @@ import { useData } from "../../store/store";
 import type { SleepEntry } from "../../store/types";
 import { nav } from "../../store/ui";
 import { Screen } from "../../nav/Screen";
-import { spring } from "../../ui/motion";
 import { Button, EmptyState, IconButton, Segmented, Toggle } from "../../ui/primitives";
 import { Sheet, SheetAction, useSheet } from "../../ui/Sheet";
 import { tr } from "../../i18n/i18n";
@@ -38,16 +37,11 @@ function useGoal() {
 /*  Pieces                                                             */
 /* ------------------------------------------------------------------ */
 
-function ScoreRing({ score, size = 76 }: { score: number; size?: number }) {
-  const R = size / 2 - 6;
-  const C = 2 * Math.PI * R;
+function SleepScore({ score }: { score: number }) {
   return (
-    <div className="relative shrink-0" style={{ width: size, height: size }} role="img" aria-label={tr("Оценка сна: {0} из 100", score)}>
-      <svg viewBox={`0 0 ${size} ${size}`} className="-rotate-90">
-        <circle cx={size / 2} cy={size / 2} r={R} fill="none" stroke="var(--line)" strokeWidth="6" />
-        <motion.circle cx={size / 2} cy={size / 2} r={R} fill="none" stroke="var(--sleep)" strokeWidth="6" strokeLinecap="round" strokeDasharray={C} initial={{ strokeDashoffset: C }} animate={{ strokeDashoffset: C * (1 - score / 100) }} transition={spring.smooth} style={{ filter: "drop-shadow(0 0 6px var(--sleep))" }} />
-      </svg>
-      <span className="absolute inset-0 grid place-items-center text-[20px] font-bold tabular-nums">{score}</span>
+    <div className="rest-score" role="img" aria-label={tr("Оценка сна: {0} из 100", score)}>
+      <Facet name="moon" size={32} tone="ice"/>
+      <span className="num"><b>{score}</b> / 100</span>
     </div>
   );
 }
@@ -230,7 +224,7 @@ export function SleepScreen() {
       ) : (
         <div className="flex flex-col gap-4 pb-6">
           {mobile && <section className="personal-sleep-sky">
-            <div className="text-subhead">{tr("В среднем")} · {formatDate(days[0].day)} – {formatDate(today)}</div>
+            <div className="red-sky-heading text-subhead"><Facet name="moon" size={31}/><span>{tr("В среднем")} · {formatDate(days[0].day)} – {formatDate(today)}</span></div>
             <h2 className="num-display my-2 text-[36px] leading-tight">{st.nights ? dur(st.avgMin) : tr("Нет записей")}</h2>
             <div className="text-footnote">{pluralN(st.nights,["ночь", "ночи", "ночей"])} {tr("из")} {days.length} · {tr("цель {0}",dur(goal))}</div>
           </section>}
@@ -241,9 +235,9 @@ export function SleepScreen() {
                 <div className="text-footnote text-ink-2">{last.day === today ? tr("Эта ночь") : tr("Последняя запись · {0}", formatDate(last.day))}</div>
                 <div className="num-display mt-1 text-[34px] leading-none">{dur(sleepMinutes(last.bed, last.wake))}</div>
                 <div className="num mt-1.5 text-subhead text-ink-2">{last.bed} → {last.wake}</div>
-                <div className="mt-2.5 flex items-center gap-2 text-footnote text-ink-2"><Dots value={last.quality} />{QUALITY[last.quality - 1]}</div>
+                <div className="mt-2.5 flex flex-wrap items-center gap-2 text-footnote text-ink-2"><Dots value={last.quality} />{QUALITY[last.quality - 1]}</div>
               </div>
-              <ScoreRing score={sleepScore(last, goal)} />
+              <SleepScore score={sleepScore(last, goal)} />
             </div>
             {!hasToday && (
               <Button size="md" variant="secondary" block icon={Sunrise} className="relative mt-3.5" onClick={() => open(today)}>{tr("Записать эту ночь")}</Button>
@@ -330,8 +324,8 @@ export function SleepScreen() {
             </section>
           )}
 
-          <div className="flex items-baseline justify-between px-5">
-            <h2 className="text-headline font-semibold">{tr("Календарь сна")}</h2>
+          <div className="flex flex-wrap items-center justify-between gap-3 px-4">
+            <h2 className="red-sky-heading text-headline font-semibold"><Facet name="calendar" size={25}/>{tr("Календарь сна")}</h2>
             {streak > 1 && <span className="text-footnote text-ink-3">{tr("{0} подряд", pluralN(streak, ["ночь", "ночи", "ночей"]))}</span>}
           </div>
           <MonthHeat month={month} onMonth={setMonth} entries={all} goal={goal} onPick={open} />
@@ -352,7 +346,7 @@ export function SleepScreen() {
 function Scale({ label, value, onChange, hints }: { label: string; value?: number; onChange: (v: 1 | 2 | 3 | 4 | 5) => void; hints?: string[] }) {
   return (
     <div className="px-4 py-3">
-      <div className="flex items-baseline justify-between">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <span className="text-callout">{label}</span>
         <span className="text-footnote text-ink-3">{value && hints ? hints[value - 1] + " · " + tr("{0} из {1}",value,5) : "—"}</span>
       </div>
@@ -397,7 +391,7 @@ export function SleepSheet({ day: dayProp }: { day?: DayKey }) {
         <section className="aux-sleep-hero panel relative mx-4 overflow-hidden rounded-[22px] p-4">
           <span aria-hidden className="pointer-events-none absolute inset-0" style={{ background: "radial-gradient(90% 130% at 50% 0%, color-mix(in srgb, var(--sleep) 18%, transparent), transparent 70%)" }} />
           <div className="relative text-center">
-            <div className="mb-2 text-footnote text-ink-2">{formatDate(day,{long:true})}</div>
+            <div className="red-sky-heading mb-3 justify-center text-subhead text-ink-2"><DateMark date={day} size={40}/>{formatDate(day,{long:true})}</div>
             <div className={cn("num-display text-[40px] leading-none", odd && "text-warning")}>{minutes ? dur(minutes) : "—"}</div>
             <div role="status" className="mt-1.5 text-footnote text-ink-2">{!minutes ? tr("Укажите разное время сна и подъёма") : odd ? tr("Проверьте время") : gap > 15 ? tr("Не хватило {0}", dur(gap)) : gap < -15 ? tr("Больше цели на {0}", dur(-gap)) : tr("Ровно по цели")}</div>
           </div>

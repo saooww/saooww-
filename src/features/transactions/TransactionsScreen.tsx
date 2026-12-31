@@ -7,8 +7,8 @@ import { KIND_LABEL as TYPE } from "../../lib/present";
 import "./journal.css";
 import { journalSummary } from "../../lib/analytics";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowDownLeft, ArrowUpRight, ArrowUpDown, CalendarRange, Plus, Search, SearchX, Shapes, Wallet as WalletIcon, X, ReceiptText, ListFilter } from "../../ui/glyphs";
-import { WEEKDAYS_LONG, addDays, addMonths, capitalize, dayOf, diffDays, endOfMonth, formatDate, parseDay, startOfMonth, startOfWeek, weekdayIndex } from "../../lib/dates";
+import { ArrowUpDown, CalendarRange, Plus, Search, SearchX, Shapes, Wallet as WalletIcon, X, ReceiptText, ListFilter } from "../../ui/glyphs";
+import { WEEKDAYS_LONG, addDays, addMonths, capitalize, dayOf, diffDays, endOfMonth, formatDate, startOfMonth, startOfWeek, weekdayIndex } from "../../lib/dates";
 import { haptic } from "../../lib/haptics";
 import { pluralN } from "../../lib/dates";
 import { useData } from "../../store/store";
@@ -21,10 +21,12 @@ import { Button, Chip, EmptyState, IconButton } from "../../ui/primitives";
 import { TxRow, usePresentCtx } from "./TxRow";
 import { MoneyHeader } from "../../nav/MoneySwitch";
 import { BarChart } from "../../charts/BarChart";
+import { monotonePath } from "../../charts/util";
+import { MoneyMark } from "../../ui/MoneyMark";
 import { motion } from "framer-motion";
 import { dur, ease } from "../../ui/motion";
 import { useOpticalMotion } from "../../ui/useOpticalMotion";
-import { cn } from "../../lib/cn";
+import { DateMark, Facet } from "../../ui/Facet";
 import { formatMoney } from "../../lib/money";
 import { useEnvelopes, useLedger, useToday } from "../../store/hooks";
 import { tr } from "../../i18n/i18n";
@@ -73,7 +75,7 @@ export function TransactionsScreen() {
   const [searching, setSearching] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const query = useMemo(()=>journalQuery(filter.query,settings.hideAmounts),[filter.query,settings.hideAmounts]);
-  const [compact, setCompact] = useState(false);
+  const [compact, setCompact] = useState(true);
   const tags = useMemo(()=>[...new Set(transactions.flatMap(t=>t.tags))].slice(0,8),[transactions]);
   const reset = () => { setSearching(false); setFilter(DEFAULT_FILTER,true); };
 
@@ -123,7 +125,7 @@ export function TransactionsScreen() {
 
   const period = shown ?? totals;
   const compare = filter.kind === "all" && !filter.categoryId && !incomeOnly && !settings.hideAmounts;
-  const movement = period.income + period.expense;
+
   // Animate proportions, never count through intermediate money values when filtering.
   const transition = { duration: animated && !searching ? dur.slow : 0, ease: ease.out };
   const seriesKey = [filter.period, bounds.from, bounds.to, filter.kind, filter.walletId, filter.source].join("|");
@@ -212,7 +214,7 @@ export function TransactionsScreen() {
           <input ref={input} value={display(filter.query)} type="text"
             onChange={e=>setFilter({query:e.target.value})} onFocus={()=>setSearching(true)}
             onKeyDown={e=>{ if(e.key==="Enter" || e.key==="Escape") {e.currentTarget.blur();setSearching(false);} }}
-            aria-label={tr("Поиск по названию, сумме, тегу")} placeholder={tr("Поиск по названию, сумме, тегу")}
+            aria-label={tr("Поиск по названию, сумме, тегу")} placeholder={tr("Поиск")}
             enterKeyHint="search" autoComplete="off"
             className="h-11 min-w-0 flex-1 bg-transparent text-body outline-none placeholder:text-ink-3"/>
           {(filter.query || searching) && <button type="button" aria-label={tr("Очистить")} className="grid size-11 shrink-0 place-items-center text-ink-2"
@@ -300,16 +302,17 @@ export function TransactionsScreen() {
         </Chip>
       </div>
 
-      {filtered.length > 0 && <section className="fin33-panel fin33-ledger journal-hero on-dark mx-4 mt-2" data-side={incomeOnly ? "income" : "expense"}>
+      {filtered.length > 0 && <section className="fin33-panel fin33-ledger journal-hero mx-4 mt-2" data-compact={compact} data-side={incomeOnly ? "income" : "expense"}>
         {missing > 0 && <button type="button" className="mb-1 min-h-11 text-left text-footnote text-warning" onClick={()=>nav.push("currencies")}>
           {pluralN(missing, ["операция не учтена", "операции не учтены", "операций не учтено"])} {tr("— нет курса валюты →")}
         </button>}
         {!totals.count && !missing && <p className="flow-caption">{filter.kind === "transfer" ? tr("Переводы между счетами не меняют итог доходов и расходов.") : tr("В итог входят только доходы и расходы.")}</p>}
         {totals.count > 0 && !missing && <>
           <div className="journal-head">
-            <div className="flow-caption">
-              {compare ? tr("Доходы минус расходы") : cat ? display(cat.name) : incomeOnly ? tr("Доходы за период") : tr("Расходы за период")}
-              {shown && <span> · {shown.tip}</span>}
+            <div className="flow-caption red-chart-title">
+              <Facet name={compare ? "analytics" : incomeOnly ? "income" : "expense"} tone={!compare && incomeOnly ? "mint" : "red"} size={24}/>
+              <span>{compare ? tr("Доходы минус расходы") : cat ? display(cat.name) : incomeOnly ? tr("Доходы за период") : tr("Расходы за период")}
+              {shown && <span> · {shown.tip}</span>}</span>
             </div>
             <Money value={compare ? period.income - period.expense : incomeOnly ? period.income : period.expense}
               currency={base} sign={compare ? "always" : "auto"} variant={cat ? "plain" : "hero"} className="flow-value" />
@@ -317,20 +320,15 @@ export function TransactionsScreen() {
           {compare && <>
             <div className="journal-compare">
               <div>
-                <span><ArrowUpRight size={15} aria-hidden />{tr("Расходы за период")}</span>
+                <span data-action-tone="expense"><MoneyMark kind="expense" />{tr("Расходы за период")}</span>
                 <Money value={period.expense} currency={base} />
               </div>
               <div>
-                <span><ArrowDownLeft size={15} aria-hidden />{tr("Доходы")}</span>
+                <span data-action-tone="income"><MoneyMark kind="income" />{tr("Доходы")}</span>
                 <Money value={period.income} currency={base} sign="always" tone="positive" />
               </div>
             </div>
-            <div className="journal-ratio" aria-hidden="true">
-              <motion.i initial={animated && !searching ? { scaleX: 0 } : false}
-                animate={{ scaleX: movement ? period.expense / movement : 0 }} transition={transition}/>
-              <motion.i initial={animated && !searching ? { scaleX: 0 } : false}
-                animate={{ scaleX: movement ? period.income / movement : 0 }} transition={transition}/>
-            </div>
+
           </>}
           {cap ? <button type="button" className="flow-main" onClick={() => nav.push("budgets",{focusId:budget?.id})}>
             {!settings.hideAmounts && <div className="flow-meter"><motion.span initial={animated && !searching ? { scaleX: 0 } : false}
@@ -338,11 +336,11 @@ export function TransactionsScreen() {
               style={{ transformOrigin: "left", background:totals.expense > cap ? "var(--negative)" : totals.expense >= .85 * cap ? "var(--warning)" : "var(--ard-chart)" }} /></div>}
             <div className="flow-pair"><span>{settings.hideAmounts ? tr("Лимит") : tr("{0}% бюджета", Math.round(totals.expense/cap*100))}</span><Money value={cap} currency={base}/></div>
             <div className="flow-pair"><span>{!settings.hideAmounts && totals.expense > cap ? tr("Сверх лимита") : tr("Осталось в бюджете")} ›</span><Money value={Math.abs(cap-totals.expense)} currency={base} tone={!settings.hideAmounts && totals.expense > cap ? "negative" : "inherit"} /></div>
-          </button> : !settings.hideAmounts && !compact && !cat && totals.bars.length > 1 && <BarChart
-            data={totals.bars.map((bar,i) => ({label: totals.step === 1 || i%4 === 0 ? bar.label : "",value: incomeOnly ? bar.income : bar.expense,value2: !incomeOnly && filter.kind==="all" && totals.income>0 ? bar.income : undefined}))}
-            animKey={seriesKey} height={105} selected={picked} onSelect={i => setPicked(i === picked ? null : i)}
+          </button> : !settings.hideAmounts && !compact && !cat && totals.bars.length > 1 && <BarChart curves
+            data={totals.bars.map(bar => ({label: bar.label,value: incomeOnly ? bar.income : bar.expense,value2: !incomeOnly && filter.kind==="all" && totals.income>0 ? bar.income : undefined}))}
+            animKey={seriesKey} height={137} selected={picked} onSelect={setPicked}
             emphasis={totals.bars.length-1} color={incomeOnly ? "var(--positive)" : "var(--ard-chart)"}
-            formatValue={v => formatMoney(v,{currency:base})} ariaLabel={incomeOnly ? tr("Доходы за период") : tr("Расходы за период")}
+            formatValue={v => formatMoney(v,{currency:base})} ariaLabel={compare ? tr("Доходы и расходы") : incomeOnly ? tr("Доходы за период") : tr("Расходы за период")}
           />}
           {shown && !settings.hideAmounts && <button className="fin33-link" type="button" onClick={()=>setFilter({period:"custom",from:shown.day,to:shown.last})}>
             {tr("Операции за {0}",shown.tip)} ›
@@ -354,7 +352,11 @@ export function TransactionsScreen() {
         </>}
         <div className="flow-pair flow-total">
           <span aria-live="polite">{pluralN(filtered.length, ["операция", "операции", "операций"])}</span>
-          {!settings.hideAmounts && !missing && !cap && !cat && totals.bars.length>1 && totals.count>0 && <button type="button" className="min-h-11" aria-expanded={!compact} onClick={()=>{setPicked(null); setCompact(!compact);}}>{compact ? tr("Показать график") : tr("Скрыть график")}</button>}
+          {!settings.hideAmounts && !missing && !cap && !cat && totals.bars.length>1 && totals.count>0 &&
+            <button type="button" className="flow-peek min-h-11" aria-expanded={!compact} onClick={()=>{setPicked(null); setCompact(!compact);}}>
+              {compact && <FlowPreview bars={totals.bars} income={incomeOnly || (compare && totals.income>0)} expense={!incomeOnly} />}
+              <span>{compact ? tr("Показать график") : tr("Скрыть график")}</span>
+            </button>}
           {(active || filter.query) && <button className="min-h-11 text-accent-ink" type="button" onClick={reset}>{tr("Сбросить фильтры")}</button>}
         </div>
       </section>}
@@ -380,7 +382,7 @@ export function TransactionsScreen() {
       ) : (
         <div className="journal-days pt-1">
           {groups.map((g) => (
-            <section key={g.day || "all"} className="mt-4">
+            <section key={g.day || "all"} className="mt-5">
               {g.day && <DayHeader day={g.day} net={missing ? undefined : totals.net.get(g.day)} today={today} currency={settings.baseCurrency} />}
               <div className="fin-group mx-4 overflow-hidden [&>*+*]:hairline-t">
                 {g.items.map((t) => (
@@ -397,6 +399,30 @@ export function TransactionsScreen() {
   );
 }
 
+/** A small preview on the chart toggle. Both series use the same zero,
+ * scale and date buckets as the full chart. Never mounted in private mode. */
+function FlowPreview({bars, income, expense}: {
+  bars: ReturnType<typeof journalSummary>["bars"];
+  income: boolean;
+  expense: boolean;
+}) {
+  const values = useMemo(() => {
+    const keys = (["expense", "income"] as const).filter(k => k === "income" ? income : expense);
+    const max = Math.max(1, ...keys.flatMap(k => bars.map(b => b[k])));
+    return keys.map(k => ({
+      key: k,
+      path: monotonePath(bars.map((bar,i) => [2 + 72 * i / (bars.length - 1), 27 - 24 * bar[k] / max]))
+    }));
+  }, [bars, income, expense]);
+
+  return <svg className="flow-preview" viewBox="0 0 76 30" aria-hidden="true" focusable="false" fill="none">
+    {values.map(({key, path}) =>
+      <path key={key} d={path} stroke={key === "income" ? "var(--positive)" : "var(--ard-chart)"}
+        strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+    )}
+  </svg>;
+}
+
 /** The day as a large figure, its name beside it and what it brought in or took. */
 function DayHeader({ day, net, today, currency }: { day: string; net?: number; today: string; currency: string }) {
   const delta = diffDays(day, today);
@@ -404,8 +430,9 @@ function DayHeader({ day, net, today, currency }: { day: string; net?: number; t
   const title = delta === 0 ? tr("Сегодня") : delta === -1 ? tr("Вчера") : wd;
   const sub = delta === 0 || delta === -1 ? WEEKDAYS_LONG[weekdayIndex(day)] : formatDate(day, { year: "auto" });
   return (
-    <div className="flex items-center gap-2.5 px-5 pb-2.5">
-      <span className={cn("fin-day-card num-display text-[27px] leading-none", delta === 0 && "!text-accent-ink")}>{parseDay(day).getDate()}</span>
+    <div className="journal-date flex items-center gap-2.5 px-5 pb-2.5" data-today={delta===0}>
+      <DateMark date={day} size={40}/>
+      {(delta===0 || delta===-1) && <span className="sr-only">{formatDate(day)}</span>}
       <span className="min-w-0 flex-1">
         <span className="block truncate text-headline font-semibold">{title}</span>
         <span className="block truncate text-caption text-ink-2">{sub}</span>

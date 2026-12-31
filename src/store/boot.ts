@@ -39,7 +39,7 @@ export function startBoot() {
   const finish = () => {
     if (showcase) {
       const sample = createDemoData();
-      sample.settings = { ...sample.settings, autoBackup: false, autoRates: false, palette:"aurora", accent:"theme" };
+      sample.settings = { ...sample.settings, autoBackup: false, autoRates: false };
       useData.getState().replaceAll(sample);
       useUI.setState({ booted:true, onboarding:false, locked:false });
       return;

@@ -1,8 +1,7 @@
 import { FinanceLink } from "../../ui/FinanceLink";
 import "../../styles/optics-aux.css";
-import { OpticalGlyph } from "../../ui/OpticalGlyph";
+import { DateMark, Facet } from "../../ui/Facet";
 import { useOpticalMotion } from "../../ui/useOpticalMotion";
-import { LogoMark } from "../../ui/Brand";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowUp, ChevronDown } from "../../ui/glyphs";
@@ -112,14 +111,16 @@ export function AssistantScreen({ ask }: { ask?: number }) {
       )}
       {!turns.length && <>
         <button type="button" className="personal-brief" onClick={()=>nav.push("plans")}>
-          <LogoMark size={24} />
-          <span className="mt-4 block text-title-2 font-semibold">{capitalize(WEEKDAYS_LONG[weekdayIndex(today)])}, {formatDate(today,{long:true,year:"never"})}</span>
+          <span className="red-sky-heading text-headline font-semibold">
+            <DateMark date={today} size={42}/>
+            <span>{capitalize(WEEKDAYS_LONG[weekdayIndex(today)])}, {formatDate(today,{long:true,year:"never"})}</span>
+          </span>
           <span className="mb-1 mt-4 block text-footnote">{tr("Без новых поступлений к концу месяца")}</span>
           <Money value={cautious} currency={base} className="text-title-1" />
           <span className="mt-3 block text-subhead">{tr("Как получилась эта сумма?")} →</span>
         </button>
         {!!upcoming.length && <section className="mx-4 mb-5 border-b border-line">
-          <h2 className="mb-1 mt-3 px-1 text-headline font-semibold">{tr("Ближайшие платежи")}</h2>
+          <h2 className="red-sky-heading mb-2 mt-4 text-headline font-semibold"><Facet name="plans" size={26}/>{tr("Ближайшие платежи")}</h2>
           {upcoming.map(event => <EventRow key={event.key} e={{ ...event, title: privateText(event.title) }} />)}
         </section>}
         <div className="mx-4 mb-4"><FinanceLink to="weekly" onClick={() => nav.push("weekly")} /></div>
@@ -130,7 +131,7 @@ export function AssistantScreen({ ask }: { ask?: number }) {
         <div className="aux-assist-prompts mx-4" data-aux-motion={motionOK ? "on" : "off"}>
           {QUESTIONS.map((q, i) => (
             <button key={q} type="button" onClick={() => askQ(q, ORDER[i])} data-prompt={ORDER[i]} className="aux-assist-prompt text-left">
-              <OpticalGlyph name={([ "categories", "analytics", "target", "calendar" ] as const)[i]} size={23} />
+              <Facet name={([ "budget", "analytics", "goal", "calendar" ] as const)[i]} size={28} />
               <span className="text-callout">{q}</span>
             </button>
           ))}
@@ -152,9 +153,9 @@ export function AssistantScreen({ ask }: { ask?: number }) {
       </div>
 
       {turns.length > 0 && (
-        <div className="scroll-x mt-4 flex gap-1.5 px-4">
+        <div className="scroll-x mt-4 flex gap-2 px-4">
           {QUESTIONS.map((q, i) => (
-            <button key={q} type="button" onClick={() => askQ(q, ORDER[i])} className="tile shrink-0 rounded-full px-3 py-1.5 text-footnote">
+            <button key={q} type="button" onClick={() => askQ(q, ORDER[i])} className="tile min-h-11 shrink-0 rounded-full px-3 py-1.5 text-footnote">
               {q}
             </button>
           ))}
@@ -187,7 +188,7 @@ function AnswerCard({ a }: { a: Answer }) {
       {a.rows.length > 0 && (
         <div className="mt-3 flex flex-col gap-2.5">
           {a.rows.map((r, i) => (
-            <div key={i} className="flex items-center gap-3">
+            <div key={i} className="assist-amount flex items-center gap-3">
               <span className="tile grid h-9 w-9 shrink-0 place-items-center rounded-[12px]" style={r.color ? { color: r.color } : undefined}>
                 <NamedIcon name={r.icon} size={17} />
               </span>

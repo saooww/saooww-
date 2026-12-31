@@ -3,7 +3,7 @@ import { tr } from "../i18n/i18n";
 import { haptic } from "../lib/haptics";
 import { formatMoney } from "../lib/money";
 import { useSettings } from "../store/hooks";
-import { niceMax, useWidth } from "./util";
+import { monotonePath, niceMax, useWidth } from "./util";
 import "./bar36.css";
 
 export interface BarDatum {
@@ -15,6 +15,8 @@ export interface BarDatum {
 
 export interface BarChartProps {
   data: BarDatum[];
+  /** Display one or two positive flows with the same bucket selection and scale. */
+  curves?: boolean;
   height?: number;
   color?: string;
   color2?: string;
@@ -59,7 +61,7 @@ interface Drag {
 }
 
 export function BarChart({
-  data, height = 176, color = "var(--b36-gold)", color2 = "var(--b36-mint)", signed = false,
+  data, curves = false, height = 176, color = "var(--b36-gold)", color2 = "var(--b36-mint)", signed = false,
   selected, onSelect, average, averageLabel, formatAxis, animKey, emphasis, ariaLabel, formatValue
 }: BarChartProps) {
   const [ref,width] = useWidth<HTMLDivElement>();
@@ -78,7 +80,8 @@ export function BarChart({
   const net = signed || low < 0;
   // A single linear scale on both sides of zero. No minimum bar height:
   // a kopeck stays a kopeck even beside a salary.
-  const ceiling = high ? niceMax(high) : low ? 0 : 1;
+  const trace = curves && n > 1 && !net;
+  const ceiling = trace ? high || 1 : high ? niceMax(high) : low ? 0 : 1;
   const floor = low ? -niceMax(-low) : 0;
   const top = 25;
   const plotH = Math.max(1,height-top-23);
@@ -198,23 +201,41 @@ export function BarChart({
     {width>0 && <svg width={width} height={height} aria-hidden="true">
       <defs>
         {colors.map((c,i)=><linearGradient key={i} id={gid+"face"+i} x1="0" x2="0" y1="1" y2="0">
-          <stop stopColor={c}/><stop offset=".46" stopColor={c} stopOpacity=".93"/>
-          <stop offset="1" stopColor={c} stopOpacity=".54"/>
+          <stop stopColor={c} stopOpacity=".46"/>
+          <stop offset="1" stopColor={c}/>
         </linearGradient>)}
-        <linearGradient id={gid+"satin"}>
-          <stop stopColor="white" stopOpacity=".06"/><stop offset=".2" stopColor="white" stopOpacity=".34"/>
-          <stop offset=".5" stopColor="white" stopOpacity=".02"/><stop offset=".86" stopColor="black" stopOpacity=".19"/>
-          <stop offset="1" stopColor="white" stopOpacity=".09"/>
-        </linearGradient>
       </defs>
       {ticks.map(t=><g key={t.v}>
         {t.v!==0 && <line className="bar36-grid" x1={0} x2={plotW} y1={y(t.v)} y2={y(t.v)}/>}
         <text className="bar36-scale" x={width} y={y(t.v)+3} textAnchor="end">{t.text}</text>
       </g>)}
       <line className="bar36-zero" x1={0} x2={plotW} y1={zero} y2={zero}/>
-      {focus!==null && <rect className="bar36-rail" x={clamp(cursor-railW/2,0,plotW-railW)} y={top-4}
+      {trace && <g key={animKey}>
+        {[1,2,3].map(grid=><line key={grid} className="bar36-grid" x2={plotW}
+          y1={y(grid*ceiling/3)} y2={y(grid*ceiling/3)}/>)}
+        {active!==null && <line x1={cursor} x2={cursor} y1={top} y2={zero} stroke="var(--ink-2)" strokeDasharray="3 4"/>}
+        {(dual ? [1,0] : [0]).map(j=>{
+          const values = data.map(d=>amount(j ? d.value2 : d.value));
+          const path = monotonePath(values.map((v,i): [number,number] => [center(i),y(v)]));
+          const ink = colors[j];
+          const id=gid+"shade"+j;
+          return <g key={id}>
+            <defs><linearGradient gradientUnits="userSpaceOnUse" id={id} x1={0} x2={0} y1={top} y2={zero}>
+              <stop stopColor={ink} stopOpacity=".27"/>
+              <stop offset="1" stopColor={ink} stopOpacity=".015"/>
+            </linearGradient></defs>
+            <path d={path+" V"+zero+" H"+center(0)+" Z"} fill={"url(#"+id+")"}/>
+            <path d={path} fill="none" stroke={ink} strokeWidth="2.1" strokeLinecap="round"/>
+            {focus!==null && <g>
+              <circle cx={cursor} cy={y(values[focus])} r={active===null?6:8} fill={ink} opacity=".2"/>
+              <circle cx={cursor} cy={y(values[focus])} r={active===null?3:4} fill={ink} stroke="var(--surface)" strokeWidth="1.5"/>
+            </g>}
+          </g>;
+        })}
+      </g>}
+      {!trace && focus!==null && <rect className="bar36-rail" x={clamp(cursor-railW/2,0,plotW-railW)} y={top-4}
         width={Math.min(railW,plotW)} height={plotH+8} rx={Math.min(11,railW/2)} fill={colors[tone(a,0)]}/>}
-      <g key={animKey}>
+      {!trace && <g key={animKey}>
         {data.map((d,i)=>{
           const cx = center(i);
           const bars = dual ? [amount(d.value2),amount(d.value)] : [amount(d.value)];
@@ -223,29 +244,26 @@ export function BarChart({
               if (!v) return null;
               const x = dual ? cx+(j ? gap/2 : -gap/2-barW) : cx-barW/2;
               const h = Math.abs(v)/(ceiling-floor)*plotH;
-              const r = Math.min(barW/2,h/2,6);
+              const r = Math.min(barW/3,h/2,3);
               const tint = tone(v,dual && !j ? 1 : 0);
               // Draw outwards from the baseline on both sides. A separate
               // transform for reveal keeps the actual SVG geometry exact.
               return <g key={j} transform={`translate(${x} ${zero}) scale(1 ${v<0 ? 1 : -1})`}>
                 <g className="bar36-metal" style={{animationDelay:i/n*120+"ms"}}>
                   <rect width={barW} height={h} rx={r} fill={`url(#${gid}face${tint})`}/>
-                  <rect width={barW} height={h} rx={r} fill={`url(#${gid}satin)`}/>
-                  {h>4 && barW>3 && <path d={`M${barW*.18} ${h-r*.42} Q${barW/2} ${h+r*.08} ${barW*.82} ${h-r*.42}`}
-                    stroke="white" strokeWidth={i===focus ? 1.4 : 1} opacity={i===focus ? .9 : .55} fill="none"/>}
                 </g>
               </g>;
             })}
           </g>;
         })}
-      </g>
+      </g>}
       {mean!==0 && <g>
         <line x1={0} x2={plotW} y1={y(mean)} y2={y(mean)} className="bar36-average"/>
         {averageLabel && <text x={2} y={y(mean)-5} className="bar36-scale">{averageLabel}</text>}
       </g>}
       {labels(data,slot,plotW,focus).map(t=><text key={t.index} x={t.x} y={height-4} textAnchor="middle"
         className="bar36-label" data-focus={t.index===focus}>{data[t.index].label}</text>)}
-      {focus!==null && <circle cx={cursor} cy={zero} r={2.6} className="bar36-pin"/>}
+      {!trace && focus!==null && <circle cx={cursor} cy={zero} r={2.6} className="bar36-pin"/>}
     </svg>}
     {showValue && width>0 && <span className="bar36-value num" aria-hidden="true" style={{
       "--center":cursor+"px","--total":width+"px"

@@ -1,7 +1,8 @@
 import "../../styles/optics-finance.css";
 import { useMemo, useState } from "react";
 import { motion } from "framer-motion";
-import { Pause, Pencil, Play, Repeat, TrendingUp } from "../../ui/glyphs";
+import { Facet, DateMark } from "../../ui/Facet";
+import { Pause, Pencil, Play } from "../../ui/glyphs";
 import { cn } from "../../lib/cn";
 import { addDays, diffDays, formatDate, pluralN, todayKey } from "../../lib/dates";
 import { haptic } from "../../lib/haptics";
@@ -12,7 +13,7 @@ import type { ID } from "../../store/types";
 import { nav } from "../../store/ui";
 import { confirmDelete, undoable } from "../../store/undo";
 import { Money } from "../../ui/Money";
-import { Badge, Button, Group, IconChip, Row } from "../../ui/primitives";
+import { Badge, Button, Group, Row } from "../../ui/primitives";
 import { Sheet, useSheet } from "../../ui/Sheet";
 import { tr } from "../../i18n/i18n";
 
@@ -47,26 +48,27 @@ export function SubscriptionDetailSheet({ id }: { id: ID }) {
   const edit = () => nav.sheet("recurring", { editId: r.id });
 
   return (
-    <Sheet tall title={tr("Подписка")} right={<button type="button" onClick={edit} aria-label={tr("Изменить")} className="grid h-9 w-9 place-items-center rounded-full text-ink-2 active:bg-surface-press"><Pencil size={18} /></button>}>
-      <div className="flex flex-col gap-3 pb-2">
+    <Sheet tall title={tr("Подписка")} right={<button type="button" onClick={edit} aria-label={tr("Изменить")} className="grid h-11 w-11 place-items-center rounded-full text-ink-2 active:bg-surface-press"><Pencil size={18} /></button>}>
+      <div className="red-sub-detail flex flex-col gap-4 pb-2">
         <div className="fin-detail fin-rim mx-4 flex flex-col items-center px-5 py-4 text-center">
-          <IconChip name={cat?.icon ?? "Repeat"} icon={cat ? undefined : Repeat} size={56} />
+          <Facet name={r.kind==="transfer" ? "transfer" : r.kind==="income" ? "income" : "repeat"} size={42} tone={r.kind==="transfer" ? "ice" : r.kind==="income" ? "mint" : "red"}/>
           <div className="mt-3 text-title-3 font-semibold">{r.title}</div>
-          <div className="mt-1 flex items-baseline gap-1.5">
+          <div className="mt-2 flex flex-wrap items-baseline justify-center gap-2">
             <Money value={r.amount} currency={cur} variant="hero" privacy className="text-[30px] leading-none" />
             <span className="text-subhead text-ink-2">{freqLabel(r.freq, r.interval).toLowerCase()}</span>
           </div>
         </div>
 
-        <section className="tile-pastel mx-4 rounded-[22px] p-4" style={{ ["--tp" as string]: overdue ? "var(--pastel-peach)" : r.active ? "var(--pastel-mint)" : "var(--pastel-butter)" }}>
-          <div className="flex items-center justify-between gap-2">
+        <section className="panel mx-4 rounded-[22px] p-4">
+          <div className="flex items-center justify-between gap-3">
+            <DateMark date={stats.next} size={42} tone={overdue ? "amber" : "red"}/>
             <div className="text-callout font-semibold">{r.active ? left : tr("На паузе")}</div>
             <Badge tone={r.active ? (overdue ? "negative" : "positive") : "warning"}>{r.active ? (overdue ? tr("Просрочена") : tr("Активна")) : tr("Пауза")}</Badge>
           </div>
-          <div className="fin-meter relative mt-3 h-[8px] overflow-hidden rounded-full bg-[color-mix(in_srgb,var(--pastel-ink)_14%,transparent)]" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(stats.progress * 100)}>
+          <div className="relative my-3 h-[4px] overflow-hidden rounded-full bg-[var(--line)]" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(stats.progress * 100)}>
             <motion.div className="h-full origin-left rounded-full" style={{ background: overdue ? "var(--negative)" : "var(--positive)" }} initial={{ scaleX: 0 }} animate={{ scaleX: r.active ? stats.progress : 0 }} transition={{ type: "spring", stiffness: 140, damping: 26 }} />
           </div>
-          <div className="mt-2 flex items-center justify-between text-caption text-ink-2">
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-caption text-ink-2">
             <span>{stats.lastPaid ? tr("Последний платёж {0}", formatDate(stats.lastPaid, { year: "auto" })) : tr("Платежей ещё не было")}</span>
             <span className="num">{tr("День {0} из {1}", Math.min(stats.cycleDays, Math.max(0, stats.cycleDays - stats.daysLeft)), stats.cycleDays)}</span>
           </div>
@@ -74,9 +76,7 @@ export function SubscriptionDetailSheet({ id }: { id: ID }) {
         </section>
 
         <section className="panel mx-4 flex items-center gap-3 rounded-[22px] px-4 py-3.5">
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[12px] text-negative" style={{ background: "color-mix(in srgb, var(--negative) 14%, transparent)" }}>
-            <TrendingUp size={20} />
-          </span>
+          <Facet name="analytics" size={32}/>
           <div className="min-w-0 flex-1">
             <div className="text-callout font-medium">{tr("Потрачено всего")}</div>
             <div className="truncate text-footnote text-ink-2">{stats.since ? tr("с {0} · {1}", formatDate(stats.since, { year: "auto" }), pluralN(stats.payments, ["платёж", "платежа", "платежей"])) : tr("пока ничего")}</div>
@@ -91,6 +91,8 @@ export function SubscriptionDetailSheet({ id }: { id: ID }) {
             shown.map((t) => (
               <Row
                 key={t.id}
+                className="red-event-row"
+                leading={<DateMark date={t.date} size={40}/>}
                 title={formatDate(t.date.slice(0, 10), { year: "auto" })}
                 subtitle={wallets.find((x) => x.id === t.walletId)?.name}
                 value={

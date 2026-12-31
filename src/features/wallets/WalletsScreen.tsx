@@ -27,15 +27,15 @@ import { spring } from "../../ui/motion";
 import { Button, EmptyState, Group, IconButton, Row } from "../../ui/primitives";
 import { MoneyHeader } from "../../nav/MoneySwitch";
 import { CARD_RATIO, WalletCard } from "../../ui/WalletCard";
-import { OpticalGlyph } from "../../ui/OpticalGlyph";
+import { Facet } from "../../ui/Facet";
 import { tr } from "../../i18n/i18n";
 
 const SHORTCUTS = [
-  { route: "budgets", icon: "analytics", label: tr("Бюджеты") },
-  { route: "plans", icon: "forecast", label: tr("Планы") },
-  { route: "goals", icon: "target", label: tr("Цели") },
+  { route: "budgets", icon: "budget", label: tr("Бюджеты") },
+  { route: "plans", icon: "plans", label: tr("Планы") },
+  { route: "goals", icon: "goal", label: tr("Цели") },
   { route: "debts", icon: "debt", label: tr("Долги") },
-  { route: "subscriptions", icon: "recurring", label: tr("Подписки") },
+  { route: "subscriptions", icon: "repeat", label: tr("Подписки") },
 ] as const;
 
 export function WalletsScreen() {
@@ -56,11 +56,11 @@ export function WalletsScreen() {
         <CardPager wallets={live} base={base} hidden={hidden} />
       )}
 
-      <nav aria-label={tr("Финансы")} className="account36-tools mx-4 mt-3 flex flex-wrap gap-1 rounded-[16px] border border-line p-1">
+      <nav aria-label={tr("Финансы")} className="account36-tools red-account-tools mx-4">
         {SHORTCUTS.map(({ route, icon, label }) => (
           <button key={route} type="button" onClick={() => { haptic(); nav.push(route); }}
-            className="flex min-h-11 min-w-11 grow items-center justify-center gap-1.5 rounded-xl px-1 text-footnote font-medium hover:bg-surface-press active:bg-surface-press max-[359px]:basis-[29%]">
-            <span className="hidden text-accent-ink sm:block"><OpticalGlyph name={icon} size={18} /></span>
+            className="flex min-w-0 items-center justify-center hover:bg-surface-press active:bg-surface-press">
+            <Facet name={icon} size={29} />
             {label}
           </button>
         ))}
@@ -156,7 +156,7 @@ function CardPager({ wallets, base, hidden }: { wallets: Wallet[]; base: string;
 
   return (
     <section className="nf-card-pager mt-5">
-      <div ref={ref} className="relative mx-5 lg:mx-auto lg:max-w-[520px]" style={{ height: cardH ? cardH + behind.length * 14 : undefined }}>
+      <div ref={ref} className="relative mx-4 lg:mx-auto lg:max-w-[520px]" style={{ height: cardH ? cardH + behind.length * 14 : undefined }}>
         {width > 0 &&
           behind
             .map((b, k) => (
@@ -242,9 +242,9 @@ function CardPager({ wallets, base, hidden }: { wallets: Wallet[]; base: string;
               haptic();
               a.run();
             }}
-            className={cn("fin-control flex flex-col items-center justify-center rounded-[17px]", a.tone)}
+            data-action-tone={a.icon} className={cn("fin-control flex flex-col items-center justify-center rounded-[17px]", a.tone)}
           >
-            <MoneyMark kind={a.icon} />
+            {a.icon === "history" ? <Facet name="diary" size={26}/> : <MoneyMark kind={a.icon} />}
             <span className="text-caption font-medium">{a.label}</span>
           </motion.button>
         ))}
@@ -280,7 +280,7 @@ function Overview() {
           />
         ))}
       </Group>
-      <div className="grid grid-cols-3 gap-2 px-4">
+      <div className="red-account-stats px-4">
         <Stat label={tr("В целях")} value={nw.goals} currency={base} onClick={() => nav.push("goals")} />
         <Stat label={tr("Вам должны")} value={nw.receivables} currency={base} onClick={() => nav.push("debts")} />
         <Stat label={tr("Вы должны")} value={-nw.liabilities} currency={base} onClick={() => nav.push("debts")} />
@@ -292,7 +292,7 @@ function Overview() {
 function Stat({ label, value, currency, onClick }: { label: string; value: number; currency: string; onClick?: () => void }) {
   return (
     <button type="button" onClick={onClick} disabled={!onClick} className="fin-rim fin-quiet min-w-0 rounded-[18px] px-3 py-3 text-left active:bg-surface-press">
-      <div className="truncate text-caption font-medium text-ink-2">{label}</div>
+      <div className="text-caption font-medium text-ink-2">{label}</div>
       <Money value={value} currency={currency} privacy className="fin-money-display mt-0.5 block text-subhead font-semibold" />
     </button>
   );

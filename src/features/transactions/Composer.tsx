@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion, useAnimationControls } from "framer-motion";
 import "../create/composer.css";
 import { usePrivateText } from "../../ui/privateText";
-import { ArrowLeftRight, ArrowRight, ChevronDown, ChevronRight, LayoutGrid, Plus, Split, Star, X } from "../../ui/glyphs";
+import { ArrowRight, ChevronDown, ChevronRight, Plus, Split, X } from "../../ui/glyphs";
 import { applyCalcKey, evaluate, formatExpression, hasOperator, type CalcKey } from "../../lib/calc";
 import { cn } from "../../lib/cn";
 import { dayOf, formatDate, formatDayHeading, nowISO, timeOf, todayKey, addDays } from "../../lib/dates";
@@ -16,11 +16,12 @@ import { uid } from "../../lib/id";
 import { walletKindInfo } from "../../store/catalog";
 import { useAppData, useLedger, useToday, useBalances, useCategoryUsage } from "../../store/hooks";
 import { useData } from "../../store/store";
-import type { Category, Favorite, Frequency, ID, Transaction } from "../../store/types";
+import type { Category, Favorite, Frequency, ID, Transaction, Wallet } from "../../store/types";
 import { photosSupported } from "../../store/photos";
 import { PhotoStrip } from "./Photos";
 import { nav, useUI } from "../../store/ui";
 import { undoable } from "../../store/undo";
+import { CardThumb } from "../../ui/cardFace";
 import { Keypad } from "../../ui/Keypad";
 import { Money } from "../../ui/Money";
 import { ease, spring } from "../../ui/motion";
@@ -31,7 +32,8 @@ import { TagInput } from "../../ui/TagInput";
 import { AmountDisplay } from "./AmountDisplay";
 import { tr } from "../../i18n/i18n";
 import { useOpticalMotion } from "../../ui/useOpticalMotion";
-import { OpticalGlyph } from "../../ui/OpticalGlyph";
+import { DateMark, Facet } from "../../ui/Facet";
+import { MoneyMark } from "../../ui/MoneyMark";
 
 type FlowKind = "expense" | "income" | "transfer";
 type View = "main" | "from" | "to" | "categories" | "details" | "split";
@@ -422,7 +424,7 @@ export function ComposerSheet(props: ComposerProps) {
         {view === "main" && (
           <motion.div
             key="main"
-            className="nf-entry flex min-h-full flex-1 flex-col"
+            data-flow-kind={kind} className="nf-entry flex min-h-full flex-1 flex-col"
             initial={animated ? { opacity: 0, x: -14 } : false}
             animate={{ opacity: 1, x: 0 }}
             exit={animated ? { opacity: 0, x: -14 } : { opacity: 0 }}
@@ -478,10 +480,14 @@ export function ComposerSheet(props: ComposerProps) {
                     </motion.span>
                   ) : from && amount > 0 && !settings.hideAmounts ? (
                     <motion.span key="after" className="text-ink-3" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-                      {incoming ? tr("Станет") : tr("Останется")} <Money value={balanceAfter} currency={from.currency} className="text-ink-2" />{" "}{tr("на «")}{from.name}»
-                      {recipientAfter !== null && to && <span className="block">
-                        {tr("Станет")} <Money value={recipientAfter} currency={to.currency} className="text-ink-2" />{" "}{tr("на «")}{to.name}»
-                      </span>}
+                      {recipientAfter !== null && to ? <span className="entry-pair">
+                        <span className="entry-account">{display(from.name)}</span>
+                        <span>{tr("Останется")} <Money value={balanceAfter} currency={from.currency} /></span>
+                        <span className="entry-account">{display(to.name)}</span>
+                        <span>{tr("Станет")} <Money value={recipientAfter} currency={to.currency} /></span>
+                      </span> : <>
+                        {incoming ? tr("Станет") : tr("Останется")} <Money value={balanceAfter} currency={from.currency} className="text-ink-2" />{" "}{tr("на «")}{display(from.name)}»
+                      </>}
                     </motion.span>
                   ) : note ? (
                     <motion.span key="note" className="text-ink-3" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
@@ -490,12 +496,9 @@ export function ComposerSheet(props: ComposerProps) {
                   ) : null}
                 </AnimatePresence>
               </div>
-              {!hint && from && !settings.hideAmounts && amount > 0 && before(from.id) >= 0 &&
-                <div className="entry-change" aria-hidden="true" data-flow={incoming ? "in" : balanceAfter < 0 ? "over" : "out"}>
-                  <i style={{width:100 * (incoming
-                    ? before(from.id) / balanceAfter
-                    : balanceAfter < 0 ? before(from.id) / amount
-                    : balanceAfter / before(from.id)) + "%"}}/>
+              {after !== null && !hint && limit && limit.allowance > 0 &&
+                <div className="entry-change" aria-hidden="true" data-flow={after < 0 ? "over" : "out"}>
+                  <i style={{width:Math.max(0, Math.min(1, after / limit.allowance)) * 100 + "%"}}/>
                 </div>}
               {after !== null && !hint && (
                 <div className={cn("relative mt-1 text-center text-footnote", after < 0 ? "text-warning" : "text-ink-2")} aria-live="polite">
@@ -510,14 +513,14 @@ export function ComposerSheet(props: ComposerProps) {
                 <>
                   <CategoryTile ctl={catCtl} caption={tr("Откуда")} category={categoryId ? catMap.get(categoryId) : undefined} onClick={() => {setQuery(""); setView("categories");}} />
                   <FlowArrow kind={kind} />
-                  <WalletTile caption={tr("Куда")} name={from?.name} icon={from ? walletKindInfo(from.kind).icon : "Wallet"} onClick={() => setView("from")} />
+                  <WalletTile caption={tr("Куда")} wallet={from} onClick={() => setView("from")} />
                 </>
               ) : (
                 <>
-                  <WalletTile caption={kind === "expense" ? tr("Оплата") : tr("Откуда")} name={from?.name} icon={from ? walletKindInfo(from.kind).icon : "Wallet"} onClick={() => setView("from")} />
-                  {!lockedKind && (kind === "transfer" && from && to ? <button type="button" className="entry-swap" onClick={swap} aria-label={tr("Поменять счета местами")}><ArrowLeftRight size={19}/></button> : <FlowArrow kind={kind} />)}
+                  <WalletTile caption={kind === "expense" ? tr("Оплата") : tr("Откуда")} wallet={from} onClick={() => setView("from")} />
+                  {!lockedKind && (kind === "transfer" && from && to ? <button type="button" className="entry-swap" onClick={swap} aria-label={tr("Поменять счета местами")}><Facet name="transfer" tone="ice" size={26}/></button> : <FlowArrow kind={kind} />)}
                   {kind === "transfer" && !lockedKind ? (
-                    <WalletTile caption={tr("Куда")} name={to?.name} icon={to ? walletKindInfo(to.kind).icon : "Wallet"} onClick={() => setView("to")} />
+                    <WalletTile caption={tr("Куда")} wallet={to} onClick={() => setView("to")} />
                   ) : !lockedKind ? (
                     <CategoryTile ctl={catCtl} caption={tr("Категория")} category={categoryId ? catMap.get(categoryId) : undefined} onClick={() => {setQuery(""); setView("categories");}} />
                   ) : null}
@@ -527,13 +530,13 @@ export function ComposerSheet(props: ComposerProps) {
 
             {/* one row of quick picks: templates (until you type), then the usual categories */}
             {kind !== "transfer" && !lockedKind && (
-              <div className="nf-favorites scroll-x mt-3 flex shrink-0 gap-1.5 px-4">
+              <div className="nf-favorites scroll-x mt-3 flex shrink-0 gap-2 px-4">
                 <AnimatePresence initial={false}>
                   {!editing &&
                     !buf &&
                     kindFavorites.map((f) => (
                       <motion.span key={f.id} layout initial={{ opacity: 0, width: 0 }} animate={{ opacity: 1, width: "auto" }} exit={{ opacity: 0, width: 0 }} transition={{ duration: 0.2 }} className="shrink-0 overflow-hidden">
-                        <QuickChip icon={<Star size={14} className="fill-current text-accent-ink" />} onClick={() => applyFavorite(f)}>
+                        <QuickChip icon={<Facet name="spark" size={17} />} onClick={() => applyFavorite(f)}>
                           {display(f.title)}
                           {f.amount && !settings.hideAmounts ? <span className="num ml-1 text-ink-3">{formatMoney(f.amount, { currency: walletOf(f.walletId)?.currency ?? settings.baseCurrency })}</span> : null}
                         </QuickChip>
@@ -554,7 +557,7 @@ export function ComposerSheet(props: ComposerProps) {
                     {c.name}
                   </QuickChip>
                 ))}
-                <QuickChip icon={<LayoutGrid size={15} strokeWidth={2} />} onClick={() => {setQuery(""); setView("categories");}}>{tr("Все")}</QuickChip>
+                <QuickChip icon={<Facet name="widgets" size={17} />} onClick={() => {setQuery(""); setView("categories");}}>{tr("Все")}</QuickChip>
               </div>
             )}
 
@@ -581,12 +584,19 @@ export function ComposerSheet(props: ComposerProps) {
               </div>
             )}
 
-            <div className="mt-2 shrink-0 px-4">
-              <button type="button" onClick={() => setView("details")} className="tile optics-control flex min-h-11 w-full items-center gap-2 rounded-[14px] px-3 text-left">
-                <OpticalGlyph name="calendar" size={17} className="shrink-0 text-ink-2" />
-                <span className="min-w-0 text-subhead font-medium">{tr("Подробности")}</span>
-                <span className="ml-auto min-w-0 truncate text-footnote text-ink-2">{dateLabel}</span>
-                <ChevronRight size={15} className="shrink-0 text-ink-3" />
+            <div className="entry-when mt-2 shrink-0 px-4">
+              <label>
+                <DateMark date={dayOf(date)} size={36} />
+                <span className="truncate">{dateLabel}</span>
+                <input type="date" aria-label={tr("Дата операции")} value={dayOf(date)} max={linkedIncome ? today : addDays(today,366)}
+                  aria-invalid={futureReceipt} onChange={event => {
+                    const d = event.target.value;
+                    if (d) setDate(d+"T"+(timeOf(date)||"12:00"));
+                  }}/>
+              </label>
+              <button type="button" aria-label={tr("Подробности")+" "+dateLabel} onClick={() => setView("details")}>
+                <span>{tr("Подробности")}</span>
+                <ChevronRight size={16} className="shrink-0 text-ink-3" />
               </button>
             </div>
 
@@ -909,7 +919,7 @@ function KindSwitch({ value, onChange, animated }: { value: FlowKind; onChange: 
             }}
             className="relative flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1 rounded-full text-[min(calc(14px*var(--text-scale)),15px)] font-semibold"
           >
-            <OpticalGlyph name={k} size={16} active={on} className={cn("relative shrink-0 max-[389px]:hidden", on ? m.on : m.tint)} />
+            <span aria-hidden="true" data-action-tone={k} className="flow-sign"><MoneyMark kind={k} /></span>
             <span className={cn("relative truncate transition-colors duration-200", on ? m.on : "text-ink-2")}>{m.label}</span>
           </button>
         );
@@ -926,10 +936,12 @@ function FlowArrow({ kind }: { kind: FlowKind }) {
   );
 }
 
-function WalletTile({ caption, name, icon, onClick }: { caption: string; name?: string; icon: string; onClick: () => void }) {
+function WalletTile({ caption, wallet, onClick }: { caption: string; wallet?: Wallet; onClick: () => void }) {
+  const display = usePrivateText();
+  const name = wallet ? display(wallet.name) : undefined;
   return (
     <motion.button type="button" whileTap={{ scale: 0.97 }} transition={spring.press} onClick={onClick} aria-label={`${caption}: ${name ?? tr("выберите кошелёк")}`} className="panel optics-panel optics-composer-field-edge flex h-[60px] min-w-0 flex-1 items-center gap-2.5 rounded-[18px] px-2.5 text-left">
-      <IconChip name={icon} size={34} />
+      {wallet ? <CardThumb look={wallet}/> : <IconChip name="Wallet" size={34} />}
       <span className="min-w-0 flex-1">
         <span className="block text-caption text-ink-3">{caption}</span>
         <span className={cn("block text-[13px] leading-tight [overflow-wrap:anywhere] font-semibold", name ? "text-ink" : "text-ink-3")}>{name ?? tr("Кошелёк")}</span>
@@ -948,7 +960,7 @@ function CategoryTile({ caption, category, onClick, ctl }: { caption: string; ca
       aria-label={`${caption}: ${category?.name ?? tr("выберите категорию")}`}
       className={cn("flex h-[60px] min-w-0 flex-1 items-center gap-2.5 rounded-[18px] px-2.5 text-left", category ? "panel optics-panel optics-composer-field-edge" : "border border-dashed border-line-strong")}
     >
-      {category ? <IconChip name={category.icon} color={category.color} size={34} /> : <span className="grid h-[34px] w-[34px] shrink-0 place-items-center rounded-[12px] border border-dashed border-ink-4 text-ink-3"><LayoutGrid size={16} /></span>}
+      {category ? <IconChip name={category.icon} color={category.color} size={34} /> : <span className="grid h-[34px] w-[34px] shrink-0 place-items-center"><Facet name="widgets" size={25} tone="silver" /></span>}
       <span className="min-w-0 flex-1">
         <span className="block text-caption text-ink-3">{caption}</span>
         <span className={cn("block text-[13px] leading-tight [overflow-wrap:anywhere] font-semibold", category ? "text-ink" : "text-ink-3")}>{category?.name ?? tr("Выбрать")}</span>

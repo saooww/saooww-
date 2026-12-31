@@ -1,5 +1,14 @@
 .allowance-sheet .num, .allowance-sheet .num-display {white-space:normal;overflow-wrap:anywhere}
-.allowance-fold{border-bottom:1px solid var(--line);padding-inline:3px}
+.allowance-fold {
+  margin-top:9px;
+  border-radius:17px;
+  padding-inline:14px;
+  background:linear-gradient(155deg,color-mix(in srgb,var(--ink) 3%,var(--surface)),var(--surface) 75%);
+  box-shadow:inset 0 1px 0 var(--line-strong),inset 0 0 0 1px var(--line);
+}
+.allowance-fold[open] {padding-bottom:10px}
+.allowance-fold[open] summary {border-bottom:1px solid var(--line);margin-bottom:9px}
+.allowance-fold summary:active {opacity:.76}
 .allowance-fold summary{display:flex;align-items:center;gap:10px;min-height:54px;font-size:calc(15px * var(--text-scale));font-weight:550;letter-spacing:-.02em;cursor:pointer;list-style:none;padding-block:9px}
 .allowance-fold summary>span:first-of-type{flex:1;overflow-wrap:anywhere}
 .allowance-fold summary .num{max-width:42%;text-align:right}
@@ -27,20 +36,41 @@
   display:flex; align-items:center; justify-content:space-between; gap:7px;
 }
 .allowance-readout > :first-child {flex:1; min-width:0}
-.cash36-hero .allowance-ring {
-  display:block; flex:none; width:clamp(72px,26%,98px); height:auto; aspect-ratio:1;
-  margin-block:-7px; pointer-events:none; font-family:-apple-system,BlinkMacSystemFont,Arial,sans-serif;
+.daily-progress {
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:4px 12px;
+  margin-top:9px;
   font-variant-numeric:tabular-nums;
-  background:radial-gradient(closest-side,#46ebcc2b,transparent);
 }
-.allowance-hero .allowance-ring {width:clamp(80px,29%,106px)}
+.daily-progress .num {max-width:100%; overflow-wrap:anywhere; white-space:normal}
+.daily-track {
+  flex:1 0 62px;
+  display:block;
+  height:7px;
+  border-radius:8px;
+  background:#d3dff026;
+  overflow:hidden;
+  box-shadow:inset 0 1px 2px #03091643,0 1px 0 #ffffff0f;
+}
+.daily-track > span {
+  display:block;
+  height:100%;
+  transform-origin:left;
+  border-radius:inherit;
+  background:linear-gradient(95deg,color-mix(in srgb,currentColor 70%,#102839),currentColor 88%);
+  box-shadow:inset 0 1px 0 #ffffff30;
+}
+.allowance-hero .daily-progress {display:grid; gap:7px; margin-top:14px}
+.allowance-hero .daily-track {grid-row:2}
 .cash36-hero:is(.nf-daily,.allowance-hero)::before {
   content:""; position:absolute; inset:1px; border-radius:inherit; pointer-events:none; z-index:-1;
-  background:radial-gradient(ellipse 42% 84% at 86% 32%,#358f832e,transparent),
-    linear-gradient(118deg,#28334740,transparent 62%);
+  background:radial-gradient(ellipse 70% 105% at 100% -12%,#348f843b,transparent),
+    linear-gradient(135deg,#242d3db8,#121a29bd 65%,#0d1622);
 }
 .nf-summary .nf-daily.cash36-hero .allowance-readout .horizon-caption {
-  font-size:calc(clamp(15px,4.2vw,18px) * var(--text-scale)); gap:3px; justify-content:flex-start;
+  font-size:calc(clamp(15px,4.2vw,18px) * var(--text-scale)); gap:6px; justify-content:space-between;
 }
 .nf-summary .nf-daily.cash36-hero .allowance-readout .horizon-caption svg {width:15px}
 
@@ -49,15 +79,14 @@
   display:block; font-size:clamp(29px,9vw,44px); line-height:1.14; margin-top:5px;
 }
 .cash36-hero .allowance-caption {text-wrap:balance; text-shadow:0 1px 6px #030713}
-.allowance-progress {display:grid; gap:7px; margin-top:16px; text-shadow:0 1px 6px #030713}
 .allowance-tally {margin-top:16px; border-top:1px solid var(--line); padding-top:12px}
-.allowance-progress + .allowance-tally {border-top:0; padding-top:0}
+.daily-progress + .allowance-tally {border-top:0; padding-top:0}
 .allowance-tally .num {display:block; margin-top:2px}
 .allowance-tally > div:last-child {text-align:right}
 .nf-summary .horizon-metric.nf-daily.cash36-hero {
-  padding:12px 4% 11px; margin-bottom:9px; border:0; background:#080e19;
+  padding:15px 4.5% 14px; margin-bottom:9px; border:0; background:#080e19;
+  box-shadow:inset 0 1px 0 #ffffff24,inset 0 0 0 1px #ffffff18,0 12px 20px -17px #03071675;
 }
-.nf-summary .nf-daily.cash36-hero .ard-track {height:7px; background:var(--line)}
 .nf-summary .nf-daily.cash36-hero .horizon-caption {text-shadow:0 1px 6px #030713}
 .nf-summary .nf-daily.cash36-hero .horizon-caption svg {color:var(--ard-chart); flex:none}
 @media(min-width:1024px) {
@@ -65,7 +94,13 @@
 }
 .allowance-tabs button{min-height:44px;height:auto;padding-block:6px;line-height:1.2}
 .allowance-tabs button > span{white-space:normal;overflow-wrap:anywhere}
-.allowance-focus{border-radius:24px;padding:17px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--line);overflow-wrap:anywhere}
+.allowance-focus {
+  border-radius:22px;
+  padding:16px;
+  background:linear-gradient(150deg,color-mix(in srgb,var(--ink) 4%,var(--surface)),var(--surface) 55%);
+  box-shadow:inset 0 1px 0 var(--line-strong),inset 0 0 0 1px var(--line),var(--shadow-panel);
+  overflow-wrap:anywhere;
+}
 .allowance-focus .flow-total .num{font-size:calc(18px * var(--text-scale))}
 .allowance-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center;font-size:calc(14px * var(--text-scale));font-variant-numeric:tabular-nums}
 .allowance-grid > span{font-size:12px;color:var(--ink-2);overflow:hidden;padding-bottom:3px}

@@ -17,6 +17,7 @@ const carousel = (page: Page) => page.locator('[aria-roledescription="карус
 
 async function create(page: Page, what: string) {
   await page.getByRole("button", { name: "Создать" }).click();
+  if (!["Расход","Доход","Перевод"].includes(what)) await page.getByRole("dialog",{name:"Создать"}).getByRole("button",{name:"Ещё",exact:true}).click();
   await page.getByRole("dialog", { name: "Создать" }).getByRole("button", { name: what, exact: true }).click();
   await expect(page.getByRole("dialog", { name: "Создать" })).toHaveCount(0);
 }
@@ -108,7 +109,7 @@ test("путь пользователя: счёт → доход → расхо�
   // analytics: only the real expense counts — not the transfer, the goal or the loan
   await page.getByRole("tab", { name: "Деньги" }).click();
   await onView(page).getByRole("tab", { name: "Аналитика" }).click();
-  await expect(onView(page).getByRole("img", { name: "Распределение по категориям" }).locator("..")).toContainText("1 000");
+  await expect(onView(page).getByRole("group", { name: "Распределение по категориям" }).getByRole("button").first()).toContainText("1 000");
   await expect(onView(page).locator(".fin-summary-tile > div:nth-child(2)")).toHaveText([
     "100 000 ₽", "1 000 ₽", "+99 000 ₽"
   ]);

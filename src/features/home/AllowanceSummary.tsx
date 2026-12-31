@@ -1,9 +1,7 @@
-import { AllowanceRing } from "./DayBudget";
+import { AllowanceProgress } from "./DayBudget";
 import { useOpticalMotion } from "../../ui/useOpticalMotion";
-import { ProgressBar } from "../../ui/primitives";
 import { tr } from "../../i18n/i18n";
 import { formatDate } from "../../lib/dates";
-import { formatPercent } from "../../lib/money";
 import { toBase } from "../../lib/finance";
 import { spendableBalance, spendingBalances, spendingWallets } from "../../lib/analytics";
 import type { SafeToSpend } from "../../lib/safeToSpend";
@@ -19,7 +17,6 @@ export function AllowanceSummary({ limit: s, conservative, accountsOpen, showAcc
   const animated = useOpticalMotion();
   const over = s.today < 0;
   const ratio = s.allowance ? Math.max(0, s.today / s.allowance) : 0;
-  const tone = hidden ? "var(--ink-2)" : over || s.shortfall ? "var(--negative)" : ratio <= .2 ? "var(--warning)" : "var(--ard-chart)";
   const accounts = spendingWallets(data);
   return (
     <>
@@ -29,14 +26,8 @@ export function AllowanceSummary({ limit: s, conservative, accountsOpen, showAcc
             <p className="allowance-caption text-subhead font-medium text-ink-2">{hidden ? tr("Можно потратить сегодня") : over ? tr("Сегодня сверх нормы") : s.today ? tr("Ещё можно потратить сегодня") : tr("На сегодня лимит исчерпан")}</p>
             <Money value={Math.abs(s.today)} currency={base} variant="hero" tone={over && !hidden ? "negative" : "default"} className="allowance-figure" />
           </div>
-          {!hidden && s.allowance > 0 && <AllowanceRing fraction={ratio} animated={animated} />}
         </div>
-        {!hidden && s.allowance > 0 && (
-          <div className="allowance-progress" style={{ color:tone }}>
-            <span className="num text-footnote font-semibold">{tr("Осталось {0} дневного лимита", formatPercent(ratio))}</span>
-            <ProgressBar value={ratio} color="var(--cash-fill)" height={7} />
-          </div>
-        )}
+        {!hidden && s.allowance > 0 && <AllowanceProgress fraction={ratio} animated={animated} warning={over || !!s.shortfall} />}
         <div className="allowance-tally grid grid-cols-2 gap-3">
           <div><p className="text-footnote text-ink-2">{tr("Обычные траты")}</p><Money value={s.spentToday} currency={base} className="text-body font-semibold" /></div>
           <div><p className="text-footnote text-ink-2">{tr("Лимит на день")}</p><Money value={s.allowance} currency={base} className="text-body font-semibold" /></div>

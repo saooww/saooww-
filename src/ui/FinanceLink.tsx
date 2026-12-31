@@ -1,28 +1,24 @@
 import { tr } from "../i18n/i18n";
 import { nav } from "../store/ui";
-import payday from "../assets/atlas36/payday.webp";
-import allocation from "../assets/atlas36/allocation.webp";
-import receipt from "../assets/atlas36/receipt.webp";
-import weekly from "../assets/atlas36/weekly.webp";
-import { ChevronRight } from "./glyphs";
+import { CalendarDays, ChartColumn, ChevronRight, ReceiptText, WalletCards } from "./glyphs";
 import "./financeLink.css";
 
 function destinations() {
   return {
-    payday: [payday, tr("До зарплаты"), tr("Лимит на день и перенос выплаты")],
-    allocation: [allocation, tr("Распределить доход"), tr("Платежи, цели и резерв")],
-    weekly: [weekly, tr("Обзор недели"), tr("Что изменилось в расходах")],
-    receipt: [receipt, tr("Сканировать чек"), tr("Фото или текст чека")]
-  };
+    payday: [CalendarDays, tr("До зарплаты"), tr("Лимит на день и перенос выплаты")],
+    allocation: [WalletCards, tr("Распределить доход"), tr("Платежи, цели и резерв")],
+    weekly: [ChartColumn, tr("Обзор недели"), tr("Что изменилось в расходах")],
+    receipt: [ReceiptText, tr("Сканировать чек"), tr("Фото или текст чека")]
+  } as const;
 }
 
 type Destination = keyof ReturnType<typeof destinations>;
 
 export function FinanceLink({ to, onClick, tile }: { to: Destination; onClick: () => void; tile?: boolean }) {
-  const [image, title, caption] = destinations()[to];
+  const [Icon, title, caption] = destinations()[to];
   return <button type="button" className={tile ? "finance-link finance-tile" : "finance-link"}
     aria-label={title} onClick={onClick}>
-    <img alt="" src={image} loading="lazy" decoding="async" />
+    <Icon size={20} aria-hidden />
     <span><strong>{title}</strong>{!tile && <small>{caption}</small>}</span>
     {!tile && <ChevronRight size={16} aria-hidden />}
   </button>;

@@ -27,7 +27,8 @@ import { LifeScreen as Screen } from "../planner/LifeScreen";
 import { Avatar, IconButton, FormRow, Group, IconChip, Row, Segmented, SwitchRow, Toggle, inputCls } from "../../ui/primitives";
 import { Insignia, Engraving } from "../../ui/Signature";
 import { FullLogo } from "../../ui/Brand";
-import { OpticalGlyph, type OpticalGlyphName } from "../../ui/OpticalGlyph";
+import { Facet } from "../../ui/Facet";
+import { ShortcutMark } from "../more/ShortcutMark";
 import { Sheet, SheetAction, useSheet } from "../../ui/Sheet";
 import { NUMBER_FONTS, type NumberFont } from "../../ui/numFont";
 import { NEW_ACCENTS, PALETTES, paletteOf, type PaletteId } from "../../ui/palettes";
@@ -36,11 +37,66 @@ import { WidgetExport } from "./WidgetExport";
 import { StatementCheck } from "./StatementCheck";
 import { LANGS, getLang, langInfo, languageName, switchLanguage, tr, type Lang } from "../../i18n/i18n";
 
-function SettingHeading({ icon, text }: { icon: OpticalGlyphName; text: string }) {
-  return <span data-setting={icon} className="af-life-setting-heading"><OpticalGlyph name={icon} size={16} />{text}</span>;
+function SettingHeading({ icon, text }: { icon: string; text: string }) {
+  return <span data-setting={icon} className="af-life-setting-heading"><ShortcutMark name={icon} size={25}/>{text}</span>;
 }
 
 const offlineBundle = typeof location !== "undefined" && location.protocol === "file:";
+
+interface SettingLink {
+  key: string;
+  label: string;
+  title: string;
+  sub: string;
+  icon: typeof Palette;
+  section?: string;
+}
+
+/** Keep live search local. A keystroke shouldn't re-render every theme preview and widget. */
+function SettingsIndex({links, terms, jump, inputRef}: {
+  links: SettingLink[];
+  terms: Record<string,string[]>;
+  jump: (key:string)=>void;
+  inputRef: React.RefObject<HTMLInputElement>;
+}) {
+  const [query, setQuery] = useState("");
+  const searching = !!query.trim();
+  const matches = links.filter(item => searching
+    ? matchesSetting(query, item.label, item.title, item.section && item.section !== "system" ? "" : item.sub, ...terms[item.key] ?? [])
+    : !item.section);
+  const results = matches.filter(item => !matches.some(child => child.section === item.key && child.key !== item.key));
+  function choose(key: string) {
+    if (!searching) return jump(key);
+    inputRef.current?.blur();
+    setQuery("");
+    // Wait for the default index height before positioning the selected control.
+    requestAnimationFrame(() => { if (inputRef.current) jump(key); });
+  }
+  return <>
+    <div className="settings-find">
+      <Facet name="search" size={22} tone="silver"/>
+      <input ref={inputRef} type="search" autoComplete="off" enterKeyHint="search" value={query} aria-label={tr("Поиск по настройкам")} placeholder={tr("Поиск по настройкам")}
+        onChange={event=>setQuery(event.target.value)} onKeyDown={event=>{
+          if (event.key === "Escape" && query) {event.stopPropagation(); setQuery("");}
+          if (event.key === "Enter" && results.length && !event.nativeEvent.isComposing) {event.preventDefault(); choose(results[0].key);}
+        }}/>
+      {query && <IconButton icon={X} label={tr("Очистить")} onClick={()=>{setQuery("");inputRef.current?.focus();}}/>}
+    </div>
+    <nav className="personal-index" data-filtering={searching} aria-label={tr("Разделы настроек")}>
+      {!results.length && <span role="status" className="p-3 text-subhead text-ink-2">{tr("Ничего не найдено")}</span>}
+      {results.map(({key, section, label, title, sub, icon: Icon}) => (
+        <button type="button" aria-label={label} key={key} data-section={section ?? key} onClick={() => choose(key)}>
+          <ShortcutMark name={section && section!=="system" ? section : key} icon={Icon} />
+          <span className="min-w-0 flex-1">
+            <span className="block text-body font-semibold">{title}</span>
+            <span className="mt-1 block text-footnote text-ink-2">{sub}</span>
+          </span>
+          <ChevronRight className="text-ink-3" size={17} />
+        </button>
+      ))}
+    </nav>
+  </>;
+}
 
 export function SettingsScreen({section}: {section?: string}) {
   const s = useData((st) => st.settings);
@@ -48,7 +104,6 @@ export function SettingsScreen({section}: {section?: string}) {
   const update = useData((st) => st.updateSettings);
   const scroll = useRef<HTMLDivElement>(null);
   const today = useToday();
-  const [query, setQuery] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
   const display = usePrivateText();
   const sounds = useSounds(state=>state.enabled);
@@ -56,7 +111,11 @@ export function SettingsScreen({section}: {section?: string}) {
   const quick = profileShortcuts();
   const active = wallets.filter(w => !w.archived);
   const terms:Record<string,string[]> = {
-    palette:[tr("Режим"),tr("Тёмный"),tr("Светлый"),tr("Темы, свой цвет, шрифт цифр"),tr("Стиль"),tr("Текст"),tr("Анимации"),tr("Быстрая смена счёта"),tr("Тактильный отклик"),tr("Звуки интерфейса"),tr("Акцент")],
+    size:[tr("Крупный"),tr("Огромный")],
+    font:[tr("Цифры")],
+    accent:[tr("Цвет акцента")],
+    style:[tr("Кино"),tr("Стекло"),tr("Компакт")],
+    palette:[tr("Тема"),tr("Режим"),tr("Тёмный"),tr("Светлый"),tr("Темы, свой цвет, шрифт цифр"),tr("Стиль"),tr("Текст"),tr("Анимации"),tr("Быстрая смена счёта"),tr("Тактильный отклик"),tr("Звуки интерфейса"),tr("Акцент")],
     home:[tr("Открывать"),tr("Новый расход"),tr("Профиль"),tr("Главная"),tr("Быстрые действия")],
     wallet:[tr("Основная валюта"),tr("Курсы валют"),tr("Категории"),tr("Счёт по умолчанию")],
     lock:[tr("Блокировать"),tr("Скрывать при запуске"),"Face ID","PIN"],
@@ -73,16 +132,45 @@ export function SettingsScreen({section}: {section?: string}) {
     ...(!isEmbedded() ? [{key:"widgets",label:tr("Открыть виджеты"),title:tr("Виджеты iPhone"),sub:tr("Сегодня, платёж и английский"),icon:Smartphone}] : []),
     {key:"categories", label:tr("Форматы"), title:tr("Форматы"), sub:amountPreview + " · " + formatDate(today), icon:Hash}
   ];
-  const results = [...links, ...(query.trim() ? [
-    {key:"language",label:tr("Выбрать язык"),title:tr("Язык"),sub:langInfo().name,icon:Globe},
-    {key:"about",label:tr("Версия"),title:tr("Версия"),sub:__APP_VERSION__,icon:Info}
-  ] : [])].filter(item=>matchesSetting(query,item.label,item.title,item.sub,...terms[item.key] ?? []));
+  // Jump directly to a control for a specific query. Section links stay short at rest.
+  const direct: [string, string, string, typeof Palette][] = [
+    ["palette","style",tr("Стиль"),Palette],
+    ["palette","accent",tr("Акцент"),Sparkles],
+    ["palette","font",tr("Шрифт сумм"),Type],
+    ["palette","size",tr("Текст"),ALargeSmall],
+    ["palette","motion",tr("Анимации"),Sparkles],
+    ["palette","vibration",tr("Тактильный отклик"),Vibrate],
+    ["palette","sound",tr("Звуки интерфейса"),Music],
+    ["wallet","base",tr("Основная валюта"),Coins],
+    ["wallet","rates",tr("Курсы валют"),Hash],
+    ["wallet","categoryList",tr("Категории"),Shapes],
+    ["home","shortcut",tr("Кнопка в профиле"),SlidersHorizontal],
+    ["home","layout",tr("Настроить главную"),SlidersHorizontal],
+    ["lock","hide",tr("Скрыть суммы"),EyeOff],
+    ["lock","onLaunch",tr("Скрывать при запуске"),EyeOff],
+    ["categories","date",tr("Дата"),Calendar],
+    ["categories","number",tr("Числа"),Hash],
+    ["categories","fraction",tr("Копейки"),Palette]
+  ];
+  if (s.animations) direct.push(["palette","camera",tr("Быстрая смена счёта"),Sparkles]);
+  if (active.length) direct.push(["wallet","default",tr("Счёт по умолчанию"),WalletCards]);
+  const index = [...links,
+    {key:"language",label:tr("Выбрать язык"),title:tr("Язык"),sub:langInfo().name,icon:Globe,section:"system"},
+    {key:"about",label:tr("Версия"),title:tr("Версия"),sub:__APP_VERSION__,icon:Info,section:"system"},
+    ...direct.map(([section,key,title,icon])=>({
+      section,key,label:title,title,icon,sub:links.find(link=>link.key===section)!.title
+    }))
+  ];
   function jump(key:string) {
     if (key === "language") { pickLanguage(); return; }
     if (key === "backup") { nav.push("data"); return; }
+    if (key === "categoryList") { nav.push("categories"); return; }
+    if (key === "rates") { nav.push("currencies"); return; }
+    if (key === "layout") { nav.sheet("homeLayout"); return; }
     const root = scroll.current;
-    const target = Array.from(root?.querySelectorAll<HTMLElement>("[data-setting]") ?? []).find(el => el.dataset.setting === key);
-    if (!target || !root) return;
+    const anchor = Array.from(root?.querySelectorAll<HTMLElement>("[data-setting]") ?? []).find(el => el.dataset.setting === key);
+    if (!anchor || !root) return;
+    const target = anchor.closest<HTMLElement>("label") ?? anchor.closest<HTMLElement>(".optics-group-material > div") ?? anchor;
     target.tabIndex = -1;
     target.focus({preventScroll:true});
     const inset = parseFloat(getComputedStyle(root).paddingTop);
@@ -114,34 +202,13 @@ export function SettingsScreen({section}: {section?: string}) {
           </div>
         </Group>
 
-        <div className="settings-find">
-          <Search size={19} />
-          <input ref={inputRef} type="search" autoComplete="off" enterKeyHint="search" value={query} aria-label={tr("Поиск по настройкам")} placeholder={tr("Поиск по настройкам")}
-            onChange={event=>setQuery(event.target.value)} onKeyDown={event=>{
-              if (event.key === "Escape" && query) {event.stopPropagation(); setQuery("");}
-              if (event.key === "Enter" && results.length && !event.nativeEvent.isComposing) jump(results[0].key);
-            }}/>
-          {query && <IconButton icon={X} label={tr("Очистить")} onClick={()=>{setQuery("");inputRef.current?.focus();}}/>}
-        </div>
-        <nav className="personal-index" aria-label={tr("Разделы настроек")}>
-          {!results.length && <span role="status" className="p-3 text-subhead text-ink-2">{tr("Ничего не найдено")}</span>}
-          {results.map(({key, label, title, sub, icon: Icon}) => (
-            <button type="button" aria-label={label} key={key} onClick={() => jump(key)}>
-              <IconChip icon={Icon} size={34} />
-              <span className="min-w-0 flex-1">
-                <span className="block text-body font-semibold">{title}</span>
-                <span className="mt-1 block text-footnote text-ink-2">{sub}</span>
-              </span>
-              <ChevronRight className="text-ink-3" size={17} />
-            </button>
-          ))}
-        </nav>
+        <SettingsIndex links={index} terms={terms} jump={jump} inputRef={inputRef}/>
         <Group>
-          <Row icon={Globe} title={tr("Язык")} value={langInfo().name} chevron onClick={pickLanguage} />
+          <Row leading={<Facet name="globe" tone="silver" size={30}/>} title={tr("Язык")} value={langInfo().name} chevron onClick={pickLanguage} />
         </Group>
 
         <Group header={<SettingHeading icon="wallet" text={tr("Деньги")} />}>
-          <FormRow label={<span className="flex items-center gap-3"><IconChip icon={Coins} size={30} />{tr("Основная валюта")}</span>}>
+          <FormRow label={<span data-setting="base" className="flex items-center gap-3"><Facet name="money" tone="mint" size={30}/>{tr("Основная валюта")}</span>}>
             <select
               value={s.baseCurrency}
               onChange={(e) => {
@@ -163,16 +230,16 @@ export function SettingsScreen({section}: {section?: string}) {
               ))}
             </select>
           </FormRow>
-          {active.length > 0 && <FormRow label={tr("Счёт по умолчанию")} className="profile-dropdown">
+          {active.length > 0 && <FormRow label={<span data-setting="default">{tr("Счёт по умолчанию")}</span>} className="profile-dropdown">
             <select aria-label={tr("Счёт по умолчанию")} value={active.find(w=>w.id===s.defaultWalletId)?.id ?? ""}
               onChange={e=>update({defaultWalletId:e.target.value || undefined})}>
               <option value="">{tr("Первый доступный")}</option>
               {active.map(w=><option value={w.id} key={w.id}>{display(w.name)} · {w.currency}</option>)}
             </select>
           </FormRow>}
-          <Row icon={Hash} title={tr("Курсы валют")} value={Object.keys(s.rates).length ? `${Object.keys(s.rates).length}` : tr("не заданы")} chevron onClick={() => nav.push("currencies")} />
-          <Row icon={Shapes} title={tr("Категории")} chevron onClick={() => nav.push("categories")} />
-          <Row icon={WalletCards} title={tr("Кошельки")} value={String(wallets.filter((w) => !w.archived).length)} chevron onClick={() => nav.tab("wallets")} />
+          <Row leading={<Facet name="transfer" tone="ice" size={30}/>} title={tr("Курсы валют")} value={Object.keys(s.rates).length ? `${Object.keys(s.rates).length}` : tr("не заданы")} chevron onClick={() => nav.push("currencies")} />
+          <Row leading={<Facet name="widgets" tone="silver" size={30}/>} title={tr("Категории")} chevron onClick={() => nav.push("categories")} />
+          <Row leading={<Facet name="wallet" tone="mint" size={30}/>} title={tr("Кошельки")} value={String(wallets.filter((w) => !w.archived).length)} chevron onClick={() => nav.tab("wallets")} />
         </Group>
 
         <Group header={<SettingHeading icon="palette" text={tr("Оформление")} />}>
@@ -197,13 +264,13 @@ export function SettingsScreen({section}: {section?: string}) {
             />
           )}
           <AccentPicker value={s.accent} custom={s.customAccent} themeAccent={paletteOf(s.palette).accent} onChange={(accent, customAccent) => update(customAccent ? { accent, customAccent } : { accent })} />
-          <SwitchRow icon={Palette} label={tr("Стиль")} width="lg" value={s.appearance ?? "cinema"}
+          <SwitchRow icon={Palette} label={<span data-setting="style">{tr("Стиль")}</span>} width="lg" value={s.appearance ?? "cinema"}
             onChange={(appearance) => update({ appearance })}
             options={[{ value: "cinema", label: tr("Кино") }, { value: "glass", label: tr("Стекло") }, { value: "compact", label: tr("Компакт") }]} />
           <NumberFontPicker value={s.numberFont} onChange={(numberFont) => update({ numberFont })} />
           <SwitchRow
             icon={ALargeSmall}
-            label={tr("Текст")}
+            label={<span data-setting="size">{tr("Текст")}</span>}
             width="lg"
             value={s.textSize}
             onChange={(textSize) => update({ textSize })}
@@ -213,16 +280,16 @@ export function SettingsScreen({section}: {section?: string}) {
               { value: "xl", label: tr("Огромный") }
             ]}
           />
-          <FormRow label={<span className="flex items-center gap-3"><IconChip icon={Sparkles} size={30} />{tr("Анимации")}</span>}>
+          <FormRow label={<span data-setting="motion" className="flex items-center gap-3"><Facet name="spark" size={30}/>{tr("Анимации")}</span>}>
             <Toggle checked={s.animations} onChange={(v) => update({ animations: v })} label={tr("Анимации")} />
           </FormRow>
-          {s.animations && <FormRow label={tr("Быстрая смена счёта")}>
+          {s.animations && <FormRow label={<span data-setting="camera">{tr("Быстрая смена счёта")}</span>}>
             <Toggle checked={!!s.quickCamera} onChange={(quickCamera) => update({ quickCamera })} label={tr("Быстрая смена счёта")} />
           </FormRow>}
-          <FormRow label={<span className="flex items-center gap-3"><IconChip icon={Vibrate} size={30} />{tr("Тактильный отклик")}</span>}>
+          <FormRow label={<span data-setting="vibration" className="flex items-center gap-3"><IconChip icon={Vibrate} size={30} />{tr("Тактильный отклик")}</span>}>
             <Toggle checked={s.haptics} onChange={(v) => update({ haptics: v })} label={tr("Тактильный отклик")} />
           </FormRow>
-          <FormRow label={<span className="flex items-center gap-3"><IconChip icon={Music} size={30} />{tr("Звуки интерфейса")}</span>}>
+          <FormRow label={<span data-setting="sound" className="flex items-center gap-3"><IconChip icon={Music} size={30} />{tr("Звуки интерфейса")}</span>}>
             <Toggle checked={sounds} onChange={setSounds} disabled={!sounds && !soundSupported()} label={tr("Звуки интерфейса")} />
           </FormRow>
           <p className="px-4 pb-3 text-footnote text-ink-2">
@@ -232,13 +299,13 @@ export function SettingsScreen({section}: {section?: string}) {
         </Group>
 
         <Group header={<SettingHeading icon="home" text={tr("Запуск")} />} footer={s.launchAction === "expense" ? tr("При открытии сразу появляется ввод расхода — сумма, категория, готово. Закройте его, чтобы попасть на главную.") : tr("Самый быстрый способ записывать траты — открывать сразу ввод расхода.")}>
-          <FormRow label={tr("Кнопка в профиле")} className="profile-dropdown">
+          <FormRow label={<span data-setting="shortcut">{tr("Кнопка в профиле")}</span>} className="profile-dropdown">
             <select aria-label={tr("Кнопка в профиле")} value={quick.find(q=>q.key===s.profileShortcut)?.key ?? "home"}
               onChange={e=>update({profileShortcut:quick.find(q=>q.key===e.target.value)?.key})}>
               {quick.map(q=><option value={q.key} key={q.key}>{q.title}</option>)}
             </select>
           </FormRow>
-          <Row icon={SlidersHorizontal} title={tr("Настроить главную")} chevron onClick={()=>nav.sheet("homeLayout")} />
+          <Row leading={<Facet name="home" tone="red" size={30}/>} title={tr("Настроить главную")} chevron onClick={()=>nav.sheet("homeLayout")} />
           <SwitchRow
             icon={Zap}
             label={tr("Открывать")}
@@ -259,16 +326,16 @@ export function SettingsScreen({section}: {section?: string}) {
             <div className="num-display my-1 text-title-1">{amountPreview}</div>
             <p className="text-footnote text-ink-2">{formatDate(today, {year:"always"})}</p>
           </div>
-          <SwitchRow icon={Calendar} label={tr("Дата")} width="sm" value={s.dateStyle} onChange={(dateStyle) => update({ dateStyle })} options={[{ value: "short", label: tr("21 окт") }, { value: "numeric", label: "21.10.26" }]} />
-          <SwitchRow icon={Hash} label={tr("Числа")} width="sm" value={s.numberFormat} onChange={(numberFormat) => update({ numberFormat })} options={[{ value: "ru", label: "1 234,5" }, { value: "en", label: "1,234.5" }]} />
-          <SwitchRow icon={Palette} label={tr("Копейки")} width="lg" value={s.kopecks} onChange={(kopecks) => update({ kopecks })} options={[{ value: "auto", label: tr("Авто") }, { value: "always", label: tr("Всегда") }, { value: "never", label: tr("Нет") }]} />
+          <SwitchRow icon={Calendar} label={<span data-setting="date">{tr("Дата")}</span>} width="sm" value={s.dateStyle} onChange={(dateStyle) => update({ dateStyle })} options={[{ value: "short", label: tr("21 окт") }, { value: "numeric", label: "21.10.26" }]} />
+          <SwitchRow icon={Hash} label={<span data-setting="number">{tr("Числа")}</span>} width="sm" value={s.numberFormat} onChange={(numberFormat) => update({ numberFormat })} options={[{ value: "ru", label: "1 234,5" }, { value: "en", label: "1,234.5" }]} />
+          <SwitchRow icon={Palette} label={<span data-setting="fraction">{tr("Копейки")}</span>} width="lg" value={s.kopecks} onChange={(kopecks) => update({ kopecks })} options={[{ value: "auto", label: tr("Авто") }, { value: "always", label: tr("Всегда") }, { value: "never", label: tr("Нет") }]} />
         </Group>
 
         <Group header={<SettingHeading icon="lock" text={tr("Приватность")} />} footer={tr("Скрытые суммы заменяются точками на картах, в капитале и целях. Коснитесь «глаза» на карте, чтобы переключить.")}>
-          <FormRow label={<span className="flex items-center gap-3"><IconChip icon={EyeOff} size={30} />{tr("Скрыть суммы")}</span>}>
+          <FormRow label={<span data-setting="hide" className="flex items-center gap-3"><IconChip icon={EyeOff} size={30} />{tr("Скрыть суммы")}</span>}>
             <Toggle checked={s.hideAmounts} onChange={(v) => update({ hideAmounts: v })} label={tr("Скрыть суммы")} />
           </FormRow>
-          <FormRow label={tr("Скрывать при каждом запуске")}>
+          <FormRow label={<span data-setting="onLaunch">{tr("Скрывать при каждом запуске")}</span>}>
             <Toggle checked={s.hideOnLaunch} onChange={(v) => update({ hideOnLaunch: v })} label={tr("Скрывать при запуске")} />
           </FormRow>
           <div className="personal-security flex items-center justify-between gap-3 p-4">
@@ -283,7 +350,7 @@ export function SettingsScreen({section}: {section?: string}) {
         {!showcase && <SecuritySettings />}
 
         <Group header={<SettingHeading icon="backup" text={tr("Данные")} />}>
-          <Row icon={Database} title={tr("Резервные копии и данные")} chevron onClick={() => nav.push("data")} />
+          <Row leading={<ShortcutMark name="backup" size={30}/>} title={tr("Резервные копии и данные")} chevron onClick={() => nav.push("data")} />
         </Group>
 
         <Group footer={offlineBundle ? tr("Курсы задаются вручную.") : tr("Ardessa хранит все данные только на этом устройстве. На сервер уходит только запрос курсов валют ЦБ — без ваших данных. Чтобы перенести данные на другое устройство, сохраните копию в Файлы и загрузите её там.")}>
@@ -468,7 +535,7 @@ export function DataScreen() {
   if (showcase) return (
     <Screen title={tr("Демонстрационные данные")}>
       <Group footer={tr("Демо откроется отдельно. Изменения в нём действуют до перезагрузки.")}>
-        <Row icon={Sparkles} title={tr("Выйти из демо")} onClick={exitShowcase} />
+        <Row leading={<Facet name="spark" size={30}/>} title={tr("Выйти из демо")} onClick={exitShowcase} />
       </Group>
     </Screen>
   );
@@ -640,7 +707,7 @@ function PersonalData() {
     <Screen title={tr("Резервные копии")} className="personal-backup">
       <div className="flex flex-col gap-5">
         <div className="mx-5 border-b border-line pb-5 pt-4">
-          <IconChip icon={Database} size={42} />
+          <ShortcutMark name="backup" size={42}/>
           <h2 className="mb-1 mt-5 text-title-2 font-semibold">{tr("Данные на этом устройстве")}</h2>
           <p className="text-subhead text-ink-2">{pluralN(counts.wallets,["кошелёк","кошелька","кошельков"])} · {pluralN(counts.tx,["операция","операции","операций"])}</p>
         </div>
@@ -729,7 +796,7 @@ function PersonalData() {
         )}
 
         <Group footer={tr("Демо откроется отдельно. Изменения в нём действуют до перезагрузки.")}>
-          <Row icon={Sparkles} title={tr("Открыть демо")} onClick={async () => {
+          <Row leading={<Facet name="spark" size={30}/>} title={tr("Открыть демо")} onClick={async () => {
             await flushPersist();
             if (!storageHealthy()) return nav.toast(tr("Не удалось сохранить данные"), { tone:"warning" });
             window.location.assign(window.location.pathname + "?demo=1");
@@ -830,7 +897,7 @@ function NumberFontPicker({ value, onChange }: { value: NumberFont; onChange: (v
     <div className="px-4 py-3">
       <div className="flex items-center gap-3">
         <IconChip icon={Type} size={30} />
-        <span className="text-body">{tr("Цифры")}</span>
+        <span data-setting="font" className="text-body">{tr("Цифры")}</span>
       </div>
       <div className="personal-fonts mt-3 grid grid-cols-4 gap-2" role="radiogroup" aria-label={tr("Шрифт сумм")}>
         {NUMBER_FONTS.map((f) => {
@@ -888,7 +955,7 @@ function ThemeGallery({ value, onChange }: { value: PaletteId; onChange: (v: Pal
   return (
     <div className="py-3">
       <div className="flex items-center gap-3 px-4">
-        <IconChip icon={Palette} size={30} />
+        <Facet name="palette" size={30}/>
         <span className="text-body">{tr("Тема")}</span>
       </div>
       <div className="scroll-x mt-2 flex gap-3 px-4 py-1" role="radiogroup" aria-label={tr("Тема оформления")}>
@@ -945,8 +1012,8 @@ function AccentPicker({ value, custom, themeAccent, onChange }: { value: Setting
   return (
     <div className="px-4 py-3">
       <div className="flex items-center gap-3">
-        <IconChip icon={Sparkles} size={30} />
-        <span className="text-body">{tr("Акцент")}</span>
+        <Facet name="spark" size={30}/>
+        <span data-setting="accent" className="text-body">{tr("Акцент")}</span>
       </div>
       <div className="-mx-1 mt-3 flex flex-wrap gap-1 px-1" role="radiogroup" aria-label={tr("Цвет акцента")}>
         {options.map((a) => {

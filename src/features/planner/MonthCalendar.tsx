@@ -1,3 +1,4 @@
+import { DateMark } from "../../ui/Facet";
 import { usePrivateText } from "../../ui/privateText";
 import { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
@@ -43,28 +44,28 @@ export function MonthCalendar() {
     return out;
   }, [month, open, today]);
   const list = useMemo(() => (picked ? tasks.filter((t) => t.due === picked && !t.done).sort(compareTasks) : []), [tasks, picked]);
-  const m = parseDay(month);
+  const m = parseDay(open ? month : today);
 
   return (
     <section className="px-4">
       <div className="af-life-calendar panel rounded-[22px] px-3 pb-2 pt-2.5">
         <div className="flex items-center justify-between px-1">
           {open ? (
-            <button type="button" aria-label={tr("Предыдущий месяц")} onClick={() => setMonth((x) => addMonths(x, -1, 1))} className="grid h-11 w-11 place-items-center rounded-full text-ink-2 active:bg-surface-press">
+            <button type="button" aria-label={tr("Предыдущий месяц")} onClick={() => {setPicked(null); setMonth((x) => addMonths(x, -1, 1));}} className="grid h-11 w-11 place-items-center rounded-full text-ink-2 active:bg-surface-press">
               <ChevronLeft size={18} />
             </button>
           ) : (
             <span className="h-11 w-11" />
           )}
-          <button type="button" onClick={() => setMonth(startOfMonth(today))} className="text-headline font-semibold">
+          <button type="button" onClick={() => {setPicked(null); setMonth(startOfMonth(today));}} className="text-headline font-semibold">
             {capitalize(MONTHS_NOM[m.getMonth()])} {m.getFullYear() !== parseDay(today).getFullYear() ? m.getFullYear() : ""}
           </button>
           {open ? (
-            <button type="button" aria-label={tr("Следующий месяц")} onClick={() => setMonth((x) => addMonths(x, 1, 1))} className="grid h-11 w-11 place-items-center rounded-full text-ink-2 active:bg-surface-press">
+            <button type="button" aria-label={tr("Следующий месяц")} onClick={() => {setPicked(null); setMonth((x) => addMonths(x, 1, 1));}} className="grid h-11 w-11 place-items-center rounded-full text-ink-2 active:bg-surface-press">
               <ChevronRight size={18} />
             </button>
           ) : (
-            <button type="button" aria-label={tr("Показать месяц")} aria-expanded={false} onClick={() => setOpen(true)} className="grid h-11 w-11 place-items-center rounded-full text-ink-2 active:bg-surface-press">
+            <button type="button" aria-label={tr("Показать месяц")} aria-expanded={false} onClick={() => {setMonth(startOfMonth(picked ?? today)); setOpen(true);}} className="grid h-11 w-11 place-items-center rounded-full text-ink-2 active:bg-surface-press">
               <ChevronDown size={18} />
             </button>
           )}
@@ -76,7 +77,7 @@ export function MonthCalendar() {
             </span>
           ))}
           {days.map((d) => {
-            const inMonth = d.slice(0, 7) === month.slice(0, 7);
+            const inMonth = !open || d.slice(0, 7) === month.slice(0, 7);
             const isToday = d === today;
             const isPicked = d === picked;
             const n = counts.get(d) ?? 0;
@@ -129,9 +130,10 @@ export function MonthCalendar() {
       <AnimatePresence initial={false}>
         {picked && (
           <motion.div key={picked} initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} className="-mx-4 overflow-hidden">
-            <div className="flex items-baseline justify-between px-5 pb-2 pt-4">
-              <span className="text-headline font-semibold">{capitalize(formatDayHeading(picked))}</span>
-              <button type="button" onClick={() => nav.sheet("quickAdd", { due: picked })} className="text-footnote font-medium text-accent-ink">
+            <div className="flex items-center gap-3 px-4 pb-2 pt-4">
+              <DateMark date={picked} size={36}/>
+              <span className="flex-1 text-headline font-semibold">{capitalize(formatDayHeading(picked))}</span>
+              <button type="button" onClick={() => nav.sheet("quickAdd", { due: picked })} className="min-h-11 max-w-[42%] text-footnote font-medium text-accent-ink">
                 {tr("Записать дело")}
               </button>
             </div>

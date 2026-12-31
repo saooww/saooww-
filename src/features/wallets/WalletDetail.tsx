@@ -1,7 +1,7 @@
 import "../../styles/optics-finance.css";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { animate, motion, useMotionValue, usePresence } from "framer-motion";
-import { Archive, ArchiveRestore, Pencil, SlidersHorizontal, Star, Trash2 } from "../../ui/glyphs";
+import { Archive, ArchiveRestore, Pencil, SlidersHorizontal, Trash2 } from "../../ui/glyphs";
 import { addDays, dayOf, formatDate, formatDayHeading, startOfMonth } from "../../lib/dates";
 import { balanceSeries, rateOf, toBase } from "../../lib/finance";
 import { haptic } from "../../lib/haptics";
@@ -21,7 +21,8 @@ import { EmptyState, FormRow, Group, Row, SectionHeader, Segmented, Toggle } fro
 import { EditFace } from "../../ui/cardFace";
 import { WalletCard } from "../../ui/WalletCard";
 import { TxRow, usePresentCtx } from "../transactions/TxRow";
-import { OpticalGlyph, type OpticalGlyphName } from "../../ui/OpticalGlyph";
+import { DateMark, Facet } from "../../ui/Facet";
+import { MoneyMark } from "../../ui/MoneyMark";
 import { tr } from "../../i18n/i18n";
 
 interface Origin {
@@ -139,7 +140,7 @@ export function WalletDetail({ id, from }: { id: ID; from?: Origin }) {
     <>
       <motion.div className="app-canvas absolute inset-0" style={{ opacity: fade }} />
       <Screen title={wallet.name} className="optics-view fin-view" bare chromeOpacity={fade}>
-        <div className="px-5 pt-2">
+        <div className="px-4 pt-2">
           <motion.div ref={cardRef} style={{ x: tx, y: ty, scale: ts, transformOrigin: "0 0" }} transformTemplate={gpu}>
             <WalletCard
               className="fin-wallet-surface"
@@ -174,14 +175,14 @@ export function WalletDetail({ id, from }: { id: ID; from?: Origin }) {
             <p className="text-caption text-ink-2">{wallet.archived || !wallet.includeInTotal || wallet.kind === "savings" || wallet.kind === "investment" || !rate ? tr("Исключён из суммы для трат") : tr("Входит в сумму для трат")}</p>
           </section>}
           {!wallet.archived && (
-            <div className="fin-mini-actions mt-5 px-5">
+            <div className="fin-mini-actions red-account-actions mt-3 px-4">
               <MiniAction kind="income" label={tr("Доход")} onClick={() => open("income")} />
               <MiniAction kind="expense" label={tr("Расход")} onClick={() => open("expense")} />
               <MiniAction kind="transfer" label={tr("Перевод")} onClick={() => open("transfer")} />
             </div>
           )}
 
-          <div className="mt-6 grid grid-cols-2 gap-2 px-5">
+          <div className="red-account-pair mt-4 grid grid-cols-2 gap-3 px-4">
             <div className="fin-rim fin-quiet fin-tone-income px-3.5 py-3">
               <div className="text-caption font-medium text-ink-2">{tr("Поступления в этом месяце")}</div>
               <Money value={monthStats.inflow} sign="always" tone="positive" currency={wallet.currency} className="fin-money-display mt-0.5 block text-callout font-semibold" />
@@ -195,7 +196,7 @@ export function WalletDetail({ id, from }: { id: ID; from?: Origin }) {
           {!hidden && rate !== null && <section className="fin-rim mx-4 mt-6 px-4 py-4">
             <div className="flex flex-wrap items-end gap-3">
               <div className="min-w-0 grow-[999] basis-[140px]">
-                <div className="text-footnote font-medium text-ink-2">{shown ? formatDate(shown.day, { year: "auto" }) : tr("История баланса")}</div>
+                <div className="flex items-center gap-2 text-footnote font-medium text-ink-2"><Facet name="analytics" size={22}/>{shown ? formatDate(shown.day, { year: "auto" }) : tr("История баланса")}</div>
                 <Money value={shown ? shown.value : series[series.length - 1]?.value ?? 0} currency={base} privacy className="text-title-3 font-semibold" />
               </div>
               <Segmented
@@ -236,7 +237,7 @@ export function WalletDetail({ id, from }: { id: ID; from?: Origin }) {
             ) : (
               groups.map((g) => (
                 <div key={g.day} className="mb-3">
-                  <div className="section-label px-5 pb-2.5">{formatDayHeading(g.day)}</div>
+                  <div className="red-account-date"><DateMark date={g.day} size={38}/>{formatDayHeading(g.day)}</div>
                   <Group>
                     {g.items.map((t) => (
                       <TxRow key={t.id} tx={t} ctx={ctx} walletId={wallet.id} onOpen={(x) => nav.sheet("tx", { id: x.id })} />
@@ -258,7 +259,7 @@ export function WalletDetail({ id, from }: { id: ID; from?: Origin }) {
               />
             </Group>
             <Group footer={tr("Основной кошелёк подставляется в новые операции по умолчанию.")}>
-              <FormRow label={<span className="flex items-center gap-3"><Star size={18} className="text-ink-2" />{tr("Основной кошелёк")}</span>}>
+              <FormRow label={<span className="flex items-center gap-3"><Facet name="flag" size={24} />{tr("Основной кошелёк")}</span>}>
                 <Toggle checked={isDefault} onChange={(v) => useData.getState().updateSettings({ defaultWalletId: v ? wallet.id : undefined })} label={tr("Основной кошелёк")} />
               </FormRow>
               {wallet.currency === base && <FormRow label={tr("Учитывать в общем балансе")}>
@@ -300,18 +301,18 @@ export function WalletDetail({ id, from }: { id: ID; from?: Origin }) {
   );
 }
 
-function MiniAction({ kind, label, onClick }: { kind: Extract<OpticalGlyphName, "income" | "expense" | "transfer">; label: string; onClick: () => void }) {
+function MiniAction({ kind, label, onClick }: { kind: "income" | "expense" | "transfer"; label: string; onClick: () => void }) {
   return (
     <motion.button
       type="button"
       whileTap={{ scale: 0.95 }}
       transition={spring.press}
       onClick={onClick}
-      data-fin-kind={kind}
+      data-fin-kind={kind} data-action-tone={kind}
       className="fin-kind fin-control flex flex-col items-center justify-center rounded-[17px] text-footnote font-medium active:bg-surface-press"
     >
-      <OpticalGlyph name={kind} size={20} />
-      {label}
+      <MoneyMark kind={kind} />
+      <span>{label}</span>
     </motion.button>
   );
 }

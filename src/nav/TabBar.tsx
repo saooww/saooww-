@@ -1,3 +1,4 @@
+import { Facet } from "../ui/Facet";
 import { useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { useData } from "../store/store";
@@ -49,7 +50,7 @@ export function TabBar() {
           const target: Tab = id === "money" ? moneyTab : id;
           return (
             <button key={id} type="button" role="tab" aria-selected={active} aria-label={label} onClick={() => setTab(active ? tab : target)} className={cn("flex h-11 items-center gap-3 rounded-full px-3.5 text-callout font-medium transition-colors", active ? "bg-surface text-ink" : "text-ink-2 hover:bg-[color-mix(in_srgb,var(--ink)_5%,transparent)] hover:text-ink")}>
-              <OpticalGlyph name={optical} size={21} active={active} className={active ? "text-accent-ink" : undefined} />
+              <Facet name={optical} size={25} tone={active ? "red" : "silver"} />
               {label}
             </button>
           );
@@ -101,7 +102,7 @@ export function TabBar() {
               style={{ gridColumn: col + 1, gridRow: 1 }}
               className={cn("relative flex flex-col items-center justify-center gap-[4px] rounded-[21px]", animate && "transition-colors duration-200", active ? "text-ink" : "text-ink-2")}
             >
-              <OpticalGlyph name={optical} size={23} active={active} className={cn("relative", active && "text-accent-ink")} />
+              <Facet name={optical} size={25} tone={active ? "red" : "silver"} />
               <span className="relative max-w-full truncate text-[11px] font-semibold leading-tight max-[359px]:text-[10px]">{label}</span>
             </motion.button>
           );

@@ -8,12 +8,14 @@ import { Screen } from "../../nav/Screen";
 import { useAppData, useToday } from "../../store/hooks";
 import { useData } from "../../store/store";
 import { nav, useUI } from "../../store/ui";
-import { ArrowDownToLine, ChevronLeft, ChevronRight, EyeOff, ReceiptText } from "../../ui/glyphs";
+import { ArrowDownToLine, ChevronLeft, ChevronRight, EyeOff } from "../../ui/glyphs";
 import { Money } from "../../ui/Money";
 import { Segmented } from "../../ui/primitives";
 import { makeReport, span, type Flow, type Period, type Report } from "./statement";
 import { pdfBlob } from "./pdf";
 import { xlsxBlob } from "./xlsx";
+import { Facet } from "../../ui/Facet";
+import { ReviewPlot } from "./ReviewPlot";
 import "./reports.css";
 
 export function Reports() {
@@ -34,7 +36,7 @@ export function Reports() {
       </div>
       {report.state==="ready" ? <Details key={period+offset} report={report}/> :
         <section className="r35-hero">
-          {report.state==="private" ? <EyeOff size={28}/> : <ReceiptText size={28}/>}
+          {report.state==="private" ? <EyeOff size={28}/> : <Facet name="diary" size={36}/>}
           <h2 className="mt-4 text-title-3 font-semibold">{report.state==="private" ? tr("Суммы скрыты") : report.state==="empty" ? tr("Нет операций за период") : tr("Отчёт недоступен")}</h2>
           <p className="mt-2 text-subhead">{report.state==="private" ? tr("Для просмотра и экспорта откройте суммы на главной.") :
             report.state==="rates" ? tr("Укажите недостающие курсы валют.") :
@@ -54,7 +56,6 @@ function Details({report:r}:{report:Report}) {
   const running=useRef(false);
   const [index,setIndex]=useState<number|null>(null);
   const point=index!==null ? r.series[index] : undefined;
-  const peak=Math.max(1,...r.series.flatMap(s=>[s.income,s.expense]));
   const rows=r[kind], currency=r.currency;
   const active=point??r.current;
   const compare=r.previous?r.current.net-r.previous.net:0;
@@ -72,13 +73,13 @@ function Details({report:r}:{report:Report}) {
   }
   return <>
     <section className="r35-hero">
-      <div className="r35-flex text-subhead"><span>{tr("Доходы минус расходы")}</span><b className="text-caption">{currency}</b></div>
+      <div className="r35-flex text-subhead"><span className="review-key"><Facet name="analytics" size={25}/>{tr("Доходы минус расходы")}</span><b className="text-caption">{currency}</b></div>
       <Money className="r35-value" value={r.current.net} sign="always" variant="hero" currency={currency}/>
       <div className="r35-vs text-footnote">
         {r.previous ? <>{tr("Изменение")} <strong><Money currency={currency} sign="always" value={compare}/></strong> · {tr("к периоду")} {r.compared}</> : tr("Недостаточно данных для сравнения")}
       </div>
       <div className="r35-pair">{(["income","expense"] as const).map(flow=><div key={flow}>
-        <span><i data-flow={flow}/>{flow==="income"?tr("Доходы"):tr("Расходы")}</span>
+        <span className="review-key"><Facet name={flow} size={20} tone={flow==="income" ? "mint" : "red"}/>{flow==="income"?tr("Доходы"):tr("Расходы")}</span>
         <Money value={r.current[flow]} currency={currency}/>
       </div>)}</div>
     </section>
@@ -88,7 +89,7 @@ function Details({report:r}:{report:Report}) {
       </button>)}</div>
     <p className="text-caption text-ink-2">{tr("В файле будут суммы и названия категорий. Без шифрования.")}</p>
     <section className="r35-box panel">
-      <div className="r35-flex"><h2>{tr("Динамика")}</h2>
+      <div className="r35-flex"><h2 className="review-key"><Facet name="analytics" size={24}/>{tr("Динамика")}</h2>
         <button className="r35-reset text-footnote" disabled={!point} onClick={()=>setIndex(null)}>{point ? point.tip+" ×" : tr("За период")}</button>
       </div>
       <div className="r35-flex text-footnote font-semibold">
@@ -96,17 +97,20 @@ function Details({report:r}:{report:Report}) {
         <span><i data-flow="expense"/><Money currency={currency} value={active.expense}/></span>
       </div>
       <div className="r35-plot">
-        {r.series.map((s,i)=><div key={s.from} data-dim={!!point && i!==index}>
-          {(["income","expense"] as const).map(k=><b key={k} data-flow={k} style={{height:s[k]?Math.max(3,100*s[k]/peak)+"%":"0"}}/>)}
-        </div>)}
+        <ReviewPlot columns={r.series.length} selected={index} lines={[
+          { values:r.series.map(s=>s.income), color:"var(--positive)" },
+          { values:r.series.map(s=>s.expense), color:"var(--negative)" }
+        ]}/>
         <input aria-label={tr("Выбрать дату на графике")} type="range" min={0} max={Math.max(0,r.series.length-1)} value={point?index!:0}
           aria-valuetext={point?.tip??tr("За период")} onChange={e=>setIndex(+e.currentTarget.value)}
           onPointerDown={e=>{ const rect=e.currentTarget.getBoundingClientRect();setIndex(Math.max(0,Math.min(r.series.length-1,Math.floor(r.series.length*(e.clientX-rect.left)/rect.width))));}}/>
       </div>
-      <div className="r35-flex text-caption text-ink-2">{r.series.filter((_,i)=>i%Math.ceil(r.series.length/7)===0).map(b=><span key={b.from}>{b.label}</span>)}</div>
+      <div className="review-axis text-caption text-ink-2" style={{gridTemplateColumns:"repeat("+r.series.length+",minmax(0,1fr))"}}>
+        {r.series.map((b,i)=>i%Math.ceil(r.series.length/6)===0 && <span key={b.from} style={{gridColumn:i+1}}>{b.label}</span>)}
+      </div>
     </section>
     <section className="r35-box panel">
-      <h2 className="mb-3">{tr("Категории")}</h2>
+      <h2 className="mb-3 review-key"><Facet name="budget" size={24}/>{tr("Категории")}</h2>
       <Segmented<Flow> options={[{value:"expense",label:tr("Расходы")},{value:"income",label:tr("Доходы")}]} value={kind} onChange={v=>{setKind(v);setAll(false);}}/>
       {!rows.length && <p className="mt-3 text-subhead text-ink-2">{tr("Нет операций за период")}</p>}
       {(all ? rows : rows.slice(0,5)).map(({name,amount,previous},i)=><div key={i} className="r35-row">

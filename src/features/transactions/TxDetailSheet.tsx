@@ -7,7 +7,8 @@ import { useMemo } from "react";
 import { motion } from "framer-motion";
 import { dur, ease } from "../../ui/motion";
 import { useOpticalMotion } from "../../ui/useOpticalMotion";
-import { ChevronRight, Copy, WalletCards, Pencil, Star, Trash2 } from "../../ui/glyphs";
+import { Facet, DateMark } from "../../ui/Facet";
+import { ChevronRight, Copy, Pencil, Star, Trash2 } from "../../ui/glyphs";
 import { formatDayHeading, dayOf, pluralN, timeOf } from "../../lib/dates";
 import { haptic } from "../../lib/haptics";
 import { KIND_LABEL, presentTx } from "../../lib/present";
@@ -111,7 +112,7 @@ export function TxDetailSheet({ id }: { id: ID }) {
         </motion.div>
         {tx.kind === "income" && !settings.hideAmounts && dayOf(tx.date) <= useUI.getState().today &&
           <button type="button" className="journal-allocation" onClick={() => nav.allocation(tx.id)}>
-            <WalletCards size={20} aria-hidden />
+            <Facet name="wallet" tone="mint" size={25}/>
             {tx.allocation36 ? tr("Как распределён доход") : tr("Распределить доход")}
             <ChevronRight size={17} aria-hidden />
           </button>}
@@ -129,7 +130,7 @@ export function TxDetailSheet({ id }: { id: ID }) {
           ) : (
             <Row title={tr("Кошелёк")} value={display(w?.name ?? tr("Без движения по счёту"))} chevron={!!w} onClick={w ? ()=>showRelated({walletId:w.id}) : undefined} />
           )}
-          <Row title={tr("Дата")} value={`${formatDayHeading(dayOf(tx.date))}${timeOf(tx.date) ? `, ${timeOf(tx.date)}` : ""}`} />
+          <Row leading={<DateMark date={dayOf(tx.date)} size={36}/>} title={tr("Дата")} value={`${formatDayHeading(dayOf(tx.date))}${timeOf(tx.date) ? `, ${timeOf(tx.date)}` : ""}`} />
           {goal && <Row title={tr("Цель")} value={display(goal.name)} chevron onClick={()=>{close();nav.push("goal",{id:goal.id});}}/>}
           {debt && <Row title={tr("Долг")} value={display(debt.counterparty)} chevron onClick={()=>{close();nav.push("debt",{id:debt.id});}}/>}
           {tx.tags.length>0 && <div className="flex flex-wrap gap-2 px-4 py-2">{tx.tags.map((tag,i)=>

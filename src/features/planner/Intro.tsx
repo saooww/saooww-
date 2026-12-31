@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { motion } from "framer-motion";
 import { cn } from "../../lib/cn";
 import { haptic } from "../../lib/haptics";
@@ -7,7 +7,8 @@ import { useData } from "../../store/store";
 import { Button } from "../../ui/primitives";
 import { Sheet, useSheet } from "../../ui/Sheet";
 import { createAreas } from "./ListsView";
-import { Enso } from "./Enso";
+import { LogoMark } from "../../ui/Brand";
+import { useOpticalMotion } from "../../ui/useOpticalMotion";
 import { tr } from "../../i18n/i18n";
 
 const HABITS = [
@@ -21,17 +22,12 @@ export function PlannerIntroSheet() {
   const { close } = useSheet();
   const hasProjects = useData((s) => s.projects.length > 0);
   const [picked, setPicked] = useState<Set<string>>(new Set([tr("Личное"), tr("Работа"), tr("Дом"), tr("Здоровье")]));
-  const [drawn, setDrawn] = useState(0);
-  useEffect(() => {
-    const t = window.setTimeout(() => setDrawn(1), 250);
-    return () => window.clearTimeout(t);
-  }, []);
+  const animate = useOpticalMotion();
 
   const seen = () => useData.getState().updateSettings({ plannerIntroSeen: true });
 
   return (
     <Sheet
-      tall
       ariaLabel={tr("Как вести дела")}
       onClose={seen}
       footer={
@@ -47,15 +43,14 @@ export function PlannerIntroSheet() {
       }
     >
       <div className="flex flex-col items-center px-6 pt-1 text-center">
-        <Enso value={drawn} complete={drawn === 1} size={108} />
-        <h2 className="mt-4 text-title-2 font-semibold text-balance">{tr("Голова — для идей, а не для хранения")}</h2>
-        <p className="mt-1.5 max-w-[310px] text-callout text-ink-2">{tr("Три привычки, и дела перестанут теряться.")}</p>
+        <LogoMark size={42}/>
+        <h2 className="mt-4 text-title-2 font-semibold text-balance">{tr("Как вести дела")}</h2>
       </div>
 
       <ol className="mt-6 flex flex-col gap-4 px-6">
         {HABITS.map((h, i) => (
-          <motion.li key={h.title} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 + i * 0.07 }} className="flex gap-3.5">
-            <span className="fill-accent mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-[8px] text-footnote font-bold text-[var(--accent-on)]" style={{ transform: "rotate(-4deg)" }}>
+          <motion.li key={h.title} initial={animate ? { opacity: 0, y: 8 } : false} animate={{ opacity: 1, y: 0 }} transition={{ delay: animate ? i * 0.05 : 0 }} className="flex gap-3.5">
+            <span className="tile mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-[11px] text-footnote font-semibold text-accent-ink">
               {i + 1}
             </span>
             <span>

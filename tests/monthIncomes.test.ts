@@ -88,7 +88,13 @@ const under = summary([plan],[{...tx,amount:25_000_00}]);
 assert.deepEqual(metrics(under),[52_000_00,25_000_00,25_000_00,0,0]);
 assert.equal(under.next,undefined);
 assert.deepEqual(metrics(summary([{...plan,status:"planned"}],[{...tx,date:dec}])),[52_000_00,0,0,0,52_000_00]);
-assert.deepEqual(metrics(summary([plan],[{...tx,date:dec}],nov,dec)),[52_000_00,70_000_00,52_000_00,18_000_00,0]);
+const settledLate = summary([plan],[{...tx,date:dec}],nov,dec);
+assert.deepEqual(metrics(settledLate),[52_000_00,0,52_000_00,0,0]);
+assert.equal(settledLate.late,52_000_00);
+const unplanned = summary([plan],[{...tx,date:dec}],dec,dec);
+assert.deepEqual(metrics(unplanned),[0,70_000_00,0,18_000_00,0]);
+assert.equal(unplanned.towardsPast,52_000_00);
+assert.equal(unplanned.rows[0].receipts[0].id,tx.id);
 assert.deepEqual(metrics(summary([{...plan,status:"skipped"}],[tx])),[0,0,0,0,0]);
 
 const across:Plan = {...plan,parts:[{date:dec,id:"b",amount:32_000_00},{date:nov,id:"a",amount:20_000_00}]};
@@ -99,13 +105,14 @@ const multi:Transaction[] = [
 const untouched=JSON.stringify([across,multi]);
 const november = summary([across],multi,nov,dec);
 const december = summary([across],multi,dec,dec);
-assert.deepEqual(metrics(november),[20_000_00,20_000_00,20_000_00,0,0]);
-assert.deepEqual(metrics(december),[32_000_00,50_000_00,32_000_00,18_000_00,0]);
+assert.deepEqual(metrics(november),[20_000_00,70_000_00,20_000_00,18_000_00,0]);
+assert.deepEqual(metrics(december),[32_000_00,0,32_000_00,0,0]);
 assert.equal(november.received+december.received,70_000_00);
 assert.equal(december.carry,false);
 assert.equal(JSON.stringify([across,multi]),untouched);
 const pending = summary([{...across,status:"planned"}],[{...tx,amount:18_000_00,planPartId:"b"}],dec,dec);
-assert.deepEqual(metrics(pending),[32_000_00,18_000_00,18_000_00,0,14_000_00]);
+assert.deepEqual(metrics(pending),[32_000_00,0,18_000_00,0,14_000_00]);
+assert.equal(pending.advance,18_000_00);
 assert.equal(pending.carry,true);
 assert.equal(pending.next?.slot.id,"a");
 assert.equal(pending.next?.slot.left,20_000_00);
@@ -131,3 +138,38 @@ for (const m of excessive) {
   assert.ok(metrics(m).every(Number.isSafeInteger));
 }
 console.log("Salary 70,000/52,000; surplus 18,000; partial closures, future rows, rollover, rates and overflow passed");
+
+// Regression: a 44k + 8k salary with a 70k December payment used to
+// report 26k in January (8k slot + 18k surplus) on a 108k combined plan.
+const endYear = "2026-12-31", jan = "2027-01-01";
+const salary:Plan = {...plan, date:endYear, parts:[
+  {date:endYear,id:"current",amount:44_000_00},{date:jan,id:"advance",amount:8_000_00}
+]};
+const januaryPlan:Plan = {...plan,id:"new",status:"planned",date:jan,amount:100_000_00};
+const decemberPost = {...tx,date:endYear+"T23:59"};
+const endOfYear = summary([salary,januaryPlan],[decemberPost],endYear,endYear);
+const future = summary([salary,januaryPlan],[decemberPost],jan,endYear);
+assert.deepEqual(metrics(endOfYear),[44_000_00,70_000_00,44_000_00,18_000_00,0]);
+assert.equal(endOfYear.towardsFuture,8_000_00);
+assert.deepEqual(metrics(future),[108_000_00,0,8_000_00,0,100_000_00]);
+assert.equal(future.advance,8_000_00);
+assert.equal(future.next?.plan.id,januaryPlan.id);
+assert.deepEqual(future.rows.map(r => [r.expected,r.received,r.advance]),[[100_000_00,0,0],[8_000_00,0,8_000_00]]);
+assert.deepEqual(metrics(summary([januaryPlan],[decemberPost],jan,endYear)),[100_000_00,0,0,0,100_000_00]);
+const janReceipt = {...tx,id:"j",planId:"new",amount:26_000_00,date:jan+"T00:00"};
+assert.deepEqual(metrics(summary([salary,januaryPlan],[decemberPost,janReceipt],jan,endYear)),metrics(future));
+assert.deepEqual(metrics(summary([salary,januaryPlan],[decemberPost,janReceipt],jan,jan)),[108_000_00,26_000_00,34_000_00,0,74_000_00]);
+assert.deepEqual(metrics(summary([salary,januaryPlan],[janReceipt,decemberPost],endYear,jan)),metrics(endOfYear));
+
+// Explicit instalment assignment takes priority when the actual dates differ.
+const split = {...salary,status:"planned" as const};
+const early = {...decemberPost,amount:10_000_00};
+const specific = {...janReceipt,planId:salary.id,planPartId:"current",amount:44_000_00};
+const reassigned = summary([split],[specific,early],jan,jan);
+assert.equal(reassigned.advance,8_000_00);
+assert.equal(reassigned.received,44_000_00);
+assert.equal(reassigned.surplus,2_000_00);
+assert.equal(reassigned.left,0);
+assert.equal(reassigned.towardsPast,42_000_00);
+assert.equal(reassigned.towardsPast + reassigned.surplus,reassigned.received);
+console.log("Calendar year boundary, future payments, prepayment, settlement and excess passed");

@@ -1,9 +1,10 @@
+import { DateMark, Facet } from "../../ui/Facet";
 import "./agenda.css";
 import { useOpticalMotion } from "../../ui/useOpticalMotion";
 import { useMemo, useState, type Dispatch, type SetStateAction } from "react";
-import { CalendarCheck, ChevronLeft, ChevronRight, Plus } from "../../ui/glyphs";
+import { ChevronLeft, ChevronRight, Plus } from "../../ui/glyphs";
 import { cn } from "../../lib/cn";
-import { MONTHS_GEN, WEEKDAYS_LONG, WEEKDAYS_SHORT, addDays, capitalize, parseDay, startOfWeek, weekdayIndex, type DayKey } from "../../lib/dates";
+import { MONTHS_GEN, formatDate, WEEKDAYS_LONG, WEEKDAYS_SHORT, addDays, capitalize, parseDay, startOfWeek, weekdayIndex, type DayKey } from "../../lib/dates";
 import { haptic } from "../../lib/haptics";
 import { compareTasks } from "../../lib/tasks";
 import { useToday } from "../../store/hooks";
@@ -64,12 +65,12 @@ export function WeekView({offset, setOffset}:{offset:number; setOffset:Dispatch<
     <div>
       <div className="agenda-cover agenda-week mx-4">
       <div className="flex items-center justify-between">
-        <IconButton icon={ChevronLeft} label={tr("Предыдущая неделя")} variant="plain" onClick={() => setOffset((o) => o - 1)} />
+        <IconButton icon={ChevronLeft} label={tr("Предыдущая неделя")} variant="plain" onClick={() => {setSelected(undefined); setOffset((o) => o - 1);}} />
         <button type="button" onClick={() => { setSelected(undefined); setOffset(0); }} className="text-center" aria-label={tr("К этой неделе")}>
           <div className="text-headline font-semibold">{rangeTitle(from, to)}</div>
-          <div className="text-caption text-white/85">{label || from.slice(0,4)}</div>
+          <div className="text-caption text-ink-2">{label || from.slice(0,4)}</div>
         </button>
-        <IconButton icon={ChevronRight} label={tr("Следующая неделя")} variant="plain" onClick={() => setOffset((o) => o + 1)} />
+        <IconButton icon={ChevronRight} label={tr("Следующая неделя")} variant="plain" onClick={() => {setSelected(undefined); setOffset((o) => o + 1);}} />
       </div>
 
       <div className="mt-4 flex flex-wrap justify-between gap-1 text-footnote">
@@ -90,7 +91,7 @@ export function WeekView({offset, setOffset}:{offset:number; setOffset:Dispatch<
               type="button"
               aria-current={isToday ? "date" : undefined}
               onClick={() => jump(d)}
-              aria-label={[tr("{0}: {1} дел", capitalize(WEEKDAYS_LONG[i]), n), tr("События"), slot.money.length].join(" ")}
+              aria-label={[tr("{0}: {1} дел", capitalize(WEEKDAYS_LONG[i]) + ", " + formatDate(d), n), tr("События"), slot.money.length].join(" ")}
               aria-pressed={d === (selected ?? today)}
               className="flex flex-col items-center gap-1 rounded-[14px] pb-2 pt-2 transition-colors active:opacity-80"
               style={{
@@ -119,7 +120,7 @@ export function WeekView({offset, setOffset}:{offset:number; setOffset:Dispatch<
       {from <= today && (
         <div className="mt-3 px-4">
           <button type="button" onClick={() => nav.sheet("weekReview", { from })} className="tile flex h-11 w-full items-center justify-center gap-2 rounded-[14px] text-subhead font-semibold text-ink active:opacity-80">
-            <CalendarCheck size={17} strokeWidth={2} className="text-[var(--plan)]" />{tr("Итоги недели")}</button>
+            <Facet name="analytics" size={24} />{tr("Итоги недели")}</button>
         </div>
       )}
 
@@ -132,8 +133,9 @@ export function WeekView({offset, setOffset}:{offset:number; setOffset:Dispatch<
           const empty = slot.open.length + slot.done.length === 0 && slot.money.length === 0;
           if (empty)
             return (
-              <section key={d} id={`wk-${d}`} className="-my-2.5 flex items-center justify-between px-5" style={{ scrollMarginTop: "calc(var(--safe-top) + 64px)" }}>
-                <span className={cn("text-subhead", past ? "text-ink-3" : "text-ink-2")}>
+              <section key={d} id={`wk-${d}`} className="red-week-empty flex items-center gap-3 px-4" style={{ scrollMarginTop: "calc(var(--safe-top) + 64px)" }}>
+                <DateMark date={d} size={36} />
+                <span className={cn("flex-1 text-subhead", past ? "text-ink-3" : "text-ink-2")}>
                   {isToday ? tr("Сегодня") : capitalize(WEEKDAYS_LONG[weekdayIndex(d)])} <span className="text-ink-3">{dd.getDate()} {MONTHS_GEN[dd.getMonth()]}</span>
                 </span>
                 {past ? (
@@ -147,8 +149,9 @@ export function WeekView({offset, setOffset}:{offset:number; setOffset:Dispatch<
             );
           return (
             <section key={d} id={`wk-${d}`} style={{ scrollMarginTop: "calc(var(--safe-top) + 64px)" }}>
-              <div className="flex items-center justify-between px-5 pb-2.5">
-                <h3 className={cn("text-headline font-semibold", past && "text-ink-2")}>
+              <div className="flex items-center gap-3 px-4 pb-2.5">
+                <DateMark date={d} size={36} />
+                <h3 className={cn("flex-1 text-headline font-semibold", past && "text-ink-2")}>
                   {isToday ? tr("Сегодня") : capitalize(WEEKDAYS_LONG[weekdayIndex(d)])}
                   <span className="ml-1.5 font-normal text-ink-3">
                     {dd.getDate()} {MONTHS_GEN[dd.getMonth()]}

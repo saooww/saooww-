@@ -58,6 +58,7 @@ function hydrate(root: HTMLElement, onOpen: (id: string) => void) {
  */
 export function RichEditor({
   noteId,
+  saveId,
   html,
   body,
   placeholder,
@@ -65,6 +66,7 @@ export function RichEditor({
   onChange
 }: {
   noteId: string;
+  saveId?: () => string;
   html?: string;
   body: string;
   placeholder: string;
@@ -212,7 +214,7 @@ export function RichEditor({
     const wallet = matching.find(w => w.id === settings.defaultWalletId) ?? matching[0];
     if (!wallet) return nav.toast(tr("Нет счёта в валюте {0}", draft.currency));
     flush();
-    nav.sheet("plan", { kind: "expense", date: draft.date, fromNote: { noteId, walletId: wallet.id, amount: draft.amount, title: draft.title } });
+    nav.sheet("plan", { kind: "expense", date: draft.date, fromNote: { noteId: saveId?.() ?? noteId, walletId: wallet.id, amount: draft.amount, title: draft.title } });
   };
 
   return (

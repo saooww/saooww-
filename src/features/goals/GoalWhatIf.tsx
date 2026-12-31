@@ -1,13 +1,13 @@
 import { GoalScenarios } from "./GoalScenarios";
 import { useMemo, useState } from "react";
-import { Check, TriangleAlert } from "../../ui/glyphs";
+import { Check, ChevronDown, TriangleAlert } from "../../ui/glyphs";
 import { cn } from "../../lib/cn";
 import { monthTitle, pluralN } from "../../lib/dates";
 import type { GoalInfo } from "../../lib/finance";
-import { goalPace, goalWhatIf, whatIfSteps } from "../../lib/goals";
+import { goalWhatIf, whatIfSteps } from "../../lib/goals";
 import { haptic } from "../../lib/haptics";
 import { formatMoney } from "../../lib/money";
-import { useAppData, useBalances, useToday } from "../../store/hooks";
+import { useToday } from "../../store/hooks";
 import type { Goal } from "../../store/types";
 import { Chip } from "../../ui/primitives";
 import { tr } from "../../i18n/i18n";
@@ -17,22 +17,33 @@ import { tr } from "../../i18n/i18n";
  * date the goal is reached and whether the deadline is kept. Only a
  * calculation: nothing is saved or changed.
  */
-export function GoalWhatIf({ goal, info }: { goal: Goal; info: GoalInfo }) {
-  const data = useAppData();
-  const balances = useBalances();
+type Props = { goal: Goal; info: GoalInfo; pace: number };
+
+export function GoalWhatIf(props: Props) {
+  const [open, setOpen] = useState(false);
+  if (props.info.done) return null;
+  return (
+    <section className="fin-group mx-4 mt-3 px-4" aria-label={tr("А если откладывать больше?")}>
+      <button type="button" aria-expanded={open} className="goal-forecast-toggle" onClick={() => setOpen(v => !v)}>
+        {tr("А если откладывать больше?")}
+        <ChevronDown size={17} className={cn("shrink-0 text-ink-2", open && "rotate-180")} />
+      </button>
+      {open && <Projection {...props} />}
+    </section>
+  );
+}
+
+function Projection({ goal, info, pace }: Props) {
   const today = useToday();
   const [extra, setExtra] = useState(0);
-  const pace = useMemo(() => goalPace(goal, data, balances, today), [goal, data, balances, today]);
   const steps = useMemo(() => whatIfSteps(goal.target), [goal.target]);
   const fmt = (v: number) => formatMoney(v, { currency: goal.currency });
   const base = goalWhatIf(goal, info, pace, 0, today);
   const now = goalWhatIf(goal, info, pace, extra, today);
-  if (info.done) return null;
 
   const when = (eta: string | null) => (eta ? monthTitle(eta, "always") : null);
   return (
-    <section className="panel mx-4 mt-3 rounded-[22px] px-4 py-4" aria-label={tr("А если откладывать больше?")}>
-      <h2 className="text-headline font-semibold">{tr("А если откладывать больше?")}</h2>
+    <div className="border-t border-line py-3 [overflow-wrap:anywhere]">
       <p className="mt-0.5 text-footnote text-ink-2">
         {pace > 0 ? tr("Сейчас вы откладываете {0} в месяц", fmt(Math.round(pace / 100) * 100)) : tr("Пополнений за последние 3 месяца не было")}
       </p>
@@ -54,7 +65,7 @@ export function GoalWhatIf({ goal, info }: { goal: Goal; info: GoalInfo }) {
         ))}
       </div>
 
-      <div className="mt-3.5 flex items-baseline justify-between gap-3">
+      <div className="mt-3.5 flex flex-wrap items-baseline justify-between gap-2">
         <span className="text-subhead text-ink-2">{tr("{0} в месяц", fmt(Math.round(now.monthly / 100) * 100))}</span>
         <span className="num-display text-[22px] leading-none">{when(now.eta) ?? "—"}</span>
       </div>
@@ -79,6 +90,6 @@ export function GoalWhatIf({ goal, info }: { goal: Goal; info: GoalInfo }) {
         </div>
       )}
       <GoalScenarios goal={goal} info={info} monthly={now.monthly}/>
-    </section>
+    </div>
   );
 }

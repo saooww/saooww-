@@ -9,7 +9,8 @@ import { outlook, type Horizon, type Outlook, type Scenario } from "../../lib/ou
 import { useData } from "../../store/store";
 import type { AppData, ID } from "../../store/types";
 import { nav } from "../../store/ui";
-import { ChevronLeft, ChevronRight, CircleCheck, HandCoins, PiggyBank, TrendingUp, TriangleAlert } from "../../ui/glyphs";
+import { DateMark, Facet } from "../../ui/Facet";
+import { ChevronLeft, ChevronRight, TriangleAlert } from "../../ui/glyphs";
 import { Money } from "../../ui/Money";
 
 type Page = "health" | "calendar" | "debts";
@@ -49,7 +50,7 @@ export function ForecastHub({ data, balances, ledger, today }: {
       {tr("Для расчёта нужен курс {0}",report.missing.join(", "))}<ChevronRight size={18}/></button> :
       !o.hasWallets ? <div className="a35-card">{tr("Добавьте счёт и включите его в общий баланс.")}</div> : <>
       <div className="a35-hero">
-        <h2><TrendingUp size={19}/>{tr("Капитал к {0}",formatDate(point.day,{year:"always"}))}</h2>
+        <h2><Facet name="analytics" size={24}/>{tr("Капитал к {0}",formatDate(point.day,{year:"always"}))}</h2>
         <Money value={point.value} currency={currency} variant="hero" className="a35-main"/>
         <div className="a35-delta">
           <Money value={point.value-o.worth.total} sign="always" currency={currency} className={point.value>=o.worth.total ? "a35-profit" : "a35-loss"}/>
@@ -94,19 +95,19 @@ function Row({label,value,currency,signed=false}:{label:string;value:number;curr
 function Health({o,currency,onDay,onLoans}:Details & {onDay:(d:string)=>void;onLoans:()=>void}) {
   const overdue = o.debtRows.some(d=>d.overdue);
   const low = o.gap ? o.gap.day : o.lowestCash.day;
-  const Status = o.gap || overdue ? TriangleAlert : CircleCheck;
+
   return <>
     <section className="a35-card">
       <h3>{tr("Финансовое здоровье")}</h3>
       {o.cashEnabled ? <button className="a35-item" type="button" onClick={()=>onDay(low)}>
-        <Status size={21} className={o.gap ? "text-warning" : "text-positive"}/>
+        {o.gap || overdue ? <TriangleAlert size={25} className="text-warning"/> : <Facet name="check" size={28} tone="mint"/>}
         <span><b>{o.gap ? tr("Нехватка денег с {0}",formatDate(low)) : tr("По плану денег хватает")}</b>
           <small>{o.gap ? tr("В день первого дефицита на расходных счетах не хватает {0}.",formatMoney(o.gap.amount,{currency})) :
             tr("Минимум для трат — {0} на {1}.",formatMoney(o.lowestCash.value,{currency}),formatDate(low))}</small></span>
         <ChevronRight size={16}/>
       </button> : <p className="a35-copy">{tr("Нет расходных счетов для проверки платежей.")}</p>}
       <div className="a35-item">
-        <PiggyBank size={21} className="text-saving"/>
+        <Facet name="wallet" size={28} tone="ice"/>
         <span><b>{o.reserveMonths===null ? tr("Запас пока неизвестен") : tr("Запас на {0} мес.",formatNumber(o.reserveMonths*100))}</b>
           <small>{o.avg===null ? tr("Нужны расходы хотя бы за один прошедший месяц.") :
             tr("Накопления {0}. Средние расходы {1} за месяц.",formatMoney(o.reserve,{currency}),formatMoney(o.avg,{currency}))}</small>
@@ -114,7 +115,7 @@ function Health({o,currency,onDay,onLoans}:Details & {onDay:(d:string)=>void;onL
         </span>
       </div>
       <button className="a35-item" type="button" onClick={onLoans}>
-        <HandCoins size={21} className={overdue ? "text-warning" : "text-ink-2"}/>
+        <Facet name="debt" size={28} tone={overdue ? "amber" : "red"}/>
         <span><b>{overdue ? tr("Есть просроченные долги") : o.debtRows.length ? tr("Вы должны") : tr("У вас нет долгов к выплате")}</b>
           {o.debtRows.length>0 && <small>{tr("Остаток {0}. К выплате за период {1}.",formatMoney(o.worth.liabilities,{currency}),formatMoney(o.debtDue,{currency}))}</small>}</span>
         <ChevronRight size={16}/>
@@ -168,7 +169,7 @@ function Calendar({o,currency,date,pick}:Details & {date:string;pick:(d:string)=
       </div>
       <p className="a35-copy">{tr("• Платёж или поступление")}<span className="ml-3 text-negative">{tr("! Дефицит")}</span></p>
       <hr/>
-      <h3>{tr("Капитал к {0}",formatDate(date))}</h3>
+      <h3 className="red-chart-title"><DateMark date={date} size={40}/>{tr("Капитал к {0}",formatDate(date))}</h3>
       <Row label={tr("На конец дня")} value={point.value} currency={currency}/>
       <Row label={tr("На счетах")} value={point.accounts} currency={currency}/>
       {o.cashEnabled && <Row label={tr("Для трат")} value={point.cash} currency={currency}/>}
@@ -186,7 +187,7 @@ function Loans({o,currency}:Details) {
     <Row label={tr("К выплате до {0}",formatDate(o.until))} value={o.debtDue} currency={currency}/>
     {o.debtRows.length>0 && <p className="a35-copy">{tr("Если откладывать с сегодняшнего дня раз в месяц. В прогнозе весь остаток списывается в срок. Проценты не начисляются.")}</p>}
     {o.debtRows.map(d=><button key={d.id} type="button" className="a35-item" onClick={()=>nav.push("debt",{id:d.id})}>
-      <HandCoins size={20} className={d.overdue?"text-warning":"text-ink-2"}/>
+      {d.date ? <DateMark date={d.date} size={40}/> : <Facet name="debt" size={32}/>}
       <span><b>{d.name} · <Money value={d.remaining} currency={d.currency}/></b>
         <small>{d.date ? (d.overdue ? tr("Просрочено") : tr("Срок возврата"))+" · "+formatDate(d.date) : tr("Укажите срок для расчёта")}</small>
         {!!d.monthly && d.steps && d.steps>1 && <small>{tr("Откладывать по {0} в месяц",formatMoney(d.monthly,{currency:d.currency}))}</small>}

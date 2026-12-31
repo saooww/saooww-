@@ -1,8 +1,9 @@
-import { useId, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Plus, Star, Pencil, Target } from "../../ui/glyphs";
+import { Plus, Star, Pencil, Target, ArrowDownToLine, ArrowUpFromLine } from "../../ui/glyphs";
 import { cn } from "../../lib/cn";
-import { NamedIcon } from "../../ui/icons";
+import { GoalMark } from "./GoalMark";
+import { Facet } from "../../ui/Facet";
 import { ease, dur } from "../../ui/motion";
 import { goalPace, goalStatus, goalPlan } from "../../lib/goals";
 import { pluralN } from "../../lib/dates";
@@ -101,7 +102,7 @@ export function GoalsScreen() {
             <div className="scroll-x g36-tabs" role="tablist" aria-label={tr("Цели")}>
               {items.map((x, k) => (
                 <button key={x.g.id} type="button" role="tab" aria-selected={k === at} aria-label={display(x.g.name)} onClick={() => go(k)} className="g36-tab">
-                  <NamedIcon name={x.g.icon} size={19} aria-hidden />
+                  <GoalMark name={x.g.icon} active={k===at} size={26} />
                   <motion.span aria-hidden animate={{scaleX:k === at ? 1 : 0}} transition={{duration:animated ? dur.base : 0,ease:ease.out}}/>
                 </button>
               ))}
@@ -122,7 +123,9 @@ export function GoalsScreen() {
               <div className="fin-group mx-4 overflow-hidden text-ink [&>*+*]:hairline-t">
                 {items.map(({ g, info }, k) => (
                   <button key={g.id} type="button" onClick={() => nav.push("goal", {id:g.id})} className="g36-item" data-current={k===at}>
-                    <span className="h-11 w-14 shrink-0 rounded-xl bg-[#10141b] bg-cover bg-[position:80%_center]" style={{backgroundImage:coverImage(goalCover(g), g.color ?? "#6458ab")}}/>
+                    <span className="g36-thumb grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-cover bg-[position:80%_center]" style={goalCover(g)==="none" ? undefined : {backgroundImage:coverImage(goalCover(g), g.color ?? "#6458ab")}}>
+                      {goalCover(g)==="none" && <GoalMark name={g.icon} size={28} active={k===at}/>}
+                    </span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-callout font-medium">{g.primary && <Star size={13} className="g36-star mr-1 inline fill-current"/>}{display(g.name)}</span>
                       <span className="block text-caption text-ink-2">{info.done ? tr("Цель достигнута") : data.settings.hideAmounts ? "" : info.monthly ? tr("{0} в месяц", formatMoney(info.monthly, { currency: g.currency })) : g.deadline ? tr("Срок прошёл") : tr("Без срока")}</span>
@@ -148,37 +151,8 @@ export function GoalsScreen() {
   );
 }
 
-const arc = "M 23.59 84.41 A 43 43 0 1 1 84.41 84.41";
-
-/** 24 engraved divisions over 270°. The arc itself stays continuous down
- * to the last kopeck. A zero balance leaves the entire track unlit. */
-function GoalDial({ goal, progress }: { goal:Goal; progress:number }) {
-  const id = useId().replace(/:/g,"");
-  const animated = useOpticalMotion();
-  return <div className="g36-dial" aria-hidden>
-    <svg viewBox="0 0 108 98" fill="none">
-      <defs>
-        <linearGradient id={id+"arc"} x1="0" x2="1" y1="1" y2="0">
-          <stop stopColor="var(--goal-mint)"/><stop offset=".55" stopColor="var(--goal-mint)"/>
-          <stop offset="1" stopColor="var(--goal-gold)"/>
-        </linearGradient>
-      </defs>
-      <path d={arc} stroke="var(--line-strong)" strokeWidth="8" strokeLinecap="round"/>
-      <path d={arc} stroke="var(--line)" strokeWidth="4" strokeLinecap="round"/>
-      {progress>0 && <motion.path stroke={`url(#${id}arc)`} d={arc} strokeWidth="8" strokeLinecap="round"
-        initial={animated ? {pathLength:0} : false} animate={{pathLength:progress}} transition={{duration:animated ? .55 : 0,ease:ease.out}}/>}
-      {Array.from({length:25},(_,i)=><path key={i} d={i%6 ? "M54 19V21" : "M54 19V24"}
-        transform={`rotate(${i*11.25-135} 54 54)`} stroke={i%6 ? "var(--ink-2)" : "var(--goal-gold)"}
-        opacity={i%6 ? .56 : 1} strokeWidth={i%6 ? 1 : 1.6} strokeLinecap="round"/>)}
-    </svg>
-    <NamedIcon name={goal.icon} size={20}/>
-    <strong className="num">{goalPercent(progress)}</strong>
-  </div>;
-}
-
-/** What is left and the monthly amount, «Пополнить», and the next task of the goal's list. */
+/** Amount shortcuts open a prefilled transfer, never an immediate charge. */
 function GoalActions({ g, info }: { g: Goal; info: GoalInfo }) {
-  const animated = useOpticalMotion();
   const display = usePrivateText();
   const hidden = useData(s => s.settings.hideAmounts);
   const today = useToday();
@@ -189,56 +163,46 @@ function GoalActions({ g, info }: { g: Goal; info: GoalInfo }) {
     <div className="g36-actions relative mx-4">
       <div className="g36-plan">
         <div className="flex items-center justify-between gap-2">
-          <h2 className="text-headline font-semibold">{info.done ? tr("Цель достигнута") : tr("План накоплений")}</h2>
+          <h2 className="goal-title text-headline font-semibold"><Facet name={info.done ? "check" : "goal"} size={24} />{info.done ? tr("Цель достигнута") : tr("План накоплений")}</h2>
           <button type="button" className="g36-edit flex min-h-11 items-center gap-1 text-footnote" onClick={()=>nav.sheet("goal",{editId:g.id})}>
             <Pencil size={14}/>{tr("Изменить")}
           </button>
         </div>
         {!info.done && <>
-          <div className="g36-remain">
-            <div className="min-w-0">
-              <span className="text-subhead text-ink-2">{tr("Осталось")}</span>
-              <Money value={info.remaining} currency={g.currency} variant="hero" className="g36-amount"/>
-            </div>
-            {!hidden && <GoalDial goal={g} progress={info.progress}/>}
-          </div>
           {monthly && weekly && !hidden ? (
             <div className="g36-rates">
-              {[{title:tr("В неделю"), value:weekly},{title:tr("В месяц"),value:monthly}].map(({title,value})=>
+              {(weekly === monthly
+                ? [{title:tr("Осталось"), value:monthly}]
+                : [{title:tr("В неделю"), value:weekly},{title:tr("В месяц"),value:monthly}]).map(({title,value})=>
                 <button key={title} type="button" className="g36-rate" onClick={()=>nav.sheet("goalMoney",{goalId:g.id,direction:"deposit",amount:value})}>
                   <span className="flex items-center justify-between gap-1 text-caption text-ink-2">{title}<Plus size={14} /></span>
                   <Money value={value} currency={g.currency} variant="hero" className="mt-1 block !whitespace-normal text-[19px] leading-tight [overflow-wrap:anywhere]"/>
                 </button>)}
             </div>
-          ) : !monthly && <button type="button" className="mb-3 min-h-11 w-full rounded-[14px] tile px-3 text-subhead" onClick={()=>nav.sheet("goal",{editId:g.id})}>
+          ) : !monthly && <button type="button" className="g36-deadline mb-3 min-h-11 w-full rounded-[14px] px-3 text-subhead" onClick={()=>nav.sheet("goal",{editId:g.id})}>
             {g.deadline ? tr("Перенести срок") : tr("Указать срок для расчёта")}
           </button>}
         </>}
-        <motion.button type="button" whileTap={animated ? { scale: 0.98 } : undefined}
-          onClick={() => {
-            haptic();
-            nav.sheet("goalMoney", {goalId:g.id, direction:info.done ? "withdraw" : "deposit"});
-          }}
-          className="g36-transfer flex min-h-[50px] w-full items-center justify-center gap-1.5 rounded-[16px] text-headline font-semibold">
-          {!info.done && <Plus size={18} strokeWidth={2.6}/>}
+        <Button block icon={info.done ? ArrowUpFromLine : ArrowDownToLine} className="g36-transfer"
+          onClick={() => nav.sheet("goalMoney", {goalId:g.id, direction:info.done ? "withdraw" : "deposit"})}>
           {info.done ? tr("Снять") : tr("Пополнить")}
-        </motion.button>
+        </Button>
       </div>
       {open.length > 0 && (
-        <div className="panel mt-2.5 flex items-center gap-3 rounded-[16px] px-4 py-3">
+        <div className="panel mt-3 flex items-center gap-3 rounded-[16px] px-4 py-1">
           <TaskCheck task={open[0]} size={22} />
-          <button type="button" onClick={() => nav.sheet("task", { editId: open[0].id })} className="min-w-0 flex-1 truncate text-left text-callout">
+          <button type="button" onClick={() => nav.sheet("task", { editId: open[0].id })} className="min-h-11 min-w-0 flex-1 truncate text-left text-callout">
             {display(open[0].title)}
           </button>
           {open.length > 1 && (
-            <button type="button" onClick={() => nav.push("project", { id: g.projectId! }, "planner")} className="shrink-0 text-footnote text-ink-2">
+            <button type="button" onClick={() => nav.push("project", { id: g.projectId! }, "planner")} className="min-h-11 min-w-11 shrink-0 text-footnote text-ink-2">
               {tr("ещё {0}", open.length - 1)} ›
             </button>
           )}
         </div>
       )}
       {!hidden && !info.done && <div className="g36-pace-card mt-3 rounded-[22px] p-4">
-        <h2 className="mb-2 text-headline font-semibold">{tr("Темп накоплений")}</h2>
+        <h2 className="goal-title mb-2 text-headline font-semibold"><Facet name="analytics" size={24}/>{tr("Темп накоплений")}</h2>
         <GoalPaceChart goal={g} info={info} />
       </div>}
     </div>

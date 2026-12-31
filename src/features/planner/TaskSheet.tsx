@@ -1,6 +1,7 @@
+import { DateMark, Facet } from "../../ui/Facet";
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { CalendarDays, CalendarPlus, Hash, NotebookPen, Plus, Repeat, Stamp, Trash2, X } from "../../ui/glyphs";
+import { CalendarPlus, Hash, NotebookPen, Plus, Stamp, Trash2, X } from "../../ui/glyphs";
 import { cn } from "../../lib/cn";
 import { dayOf, formatDate, formatDateTime, type DayKey } from "../../lib/dates";
 import { haptic } from "../../lib/haptics";
@@ -140,7 +141,7 @@ function TaskDetails({ task }: { task: Task }) {
         </section>
 
         <Group header={tr("Когда")}>
-          <Row icon={CalendarDays} iconTone={task.due && task.due < today && !task.done ? "negative" : undefined} title={tr("Дата")} value={task.due ? `${dueLabel(task.due, today)}${task.time ? `, ${task.time}` : ""}` : tr("Без даты")} chevron onClick={pickDate} />
+          <Row leading={task.due ? <DateMark date={task.due} size={34}/> : <Facet name="calendar" size={34}/>} title={tr("Дата")} value={task.due ? `${dueLabel(task.due, today)}${task.time ? `, ${task.time}` : ""}` : tr("Без даты")} chevron onClick={pickDate} />
           <div className="scroll-x flex gap-2 px-4 py-3">
             {(["today", "tomorrow", "weekend", "nextweek"] as QuickDate[]).map((k) => {
               const d = quickDate(k, today);
@@ -151,7 +152,7 @@ function TaskDetails({ task }: { task: Task }) {
               );
             })}
           </div>
-          <Row icon={Repeat} title={tr("Повтор")} value={task.repeat === "none" ? tr("Нет") : REPEAT_LABEL[task.repeat]} chevron onClick={pickRepeat} />
+          <Row leading={<Facet name="repeat" tone="silver" size={34}/>} title={tr("Повтор")} value={task.repeat === "none" ? tr("Нет") : REPEAT_LABEL[task.repeat]} chevron onClick={pickRepeat} />
         </Group>
 
         <Group>

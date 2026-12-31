@@ -1,0 +1,110 @@
+/* Only the single-posting editor. Split receipts use a different form. */
+.receipt37 .menu36-title .optics-pressable.text-accent-ink {
+  color:var(--positive);
+  font-weight:650;
+}
+.receipt37 .menu36-title .optics-pressable:disabled {opacity:1;color:var(--ink-3)}
+.receipt37 .income-editor .cash36-hero {
+  padding:15px 14px 14px;
+  cursor:text;
+}
+.receipt37 .receipt-head {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:baseline;
+  justify-content:space-between;
+  gap:4px 12px;
+  padding-inline:3px;
+}
+.receipt37 .income-editor .income-editor-sum {
+  display:flex;
+  align-items:baseline;
+  gap:6px;
+  margin:12px 0 0;
+  padding:9px 10px 9px 14px;
+  min-height:62px;
+  line-height:1.15;
+  border-radius:17px;
+  background:#060b1296;
+  box-shadow:inset 0 0 0 1px #bdeae526;
+}
+.receipt37 .income-editor .income-editor-sum[data-long=medium] {font-size:clamp(22px,8cqw,35px)}
+.receipt37 .income-editor .income-editor-sum[data-long=long] {font-size:clamp(17px,5.5cqw,26px)}
+.receipt37 .income-editor-sum .receipt-value {
+  display:grid;
+  position:relative;
+  min-width:1ch;
+  align-self:center;
+  font:inherit;
+  color:inherit;
+}
+/* The grouped amount owns the width, even on mobile engines without
+   field-sizing support. Tapping the amount still targets the native input. */
+.receipt37 .income-editor-sum .receipt-value input {
+  position:absolute;
+  inset:0;
+  height:100%;
+}
+.receipt37 .income-editor-sum .receipt-value input,
+.receipt37 .income-editor-sum .receipt-value .receipt-preview {
+  grid-area:1/1;
+  min-width:0;
+  width:100%;
+  font:inherit;
+  color:inherit;
+  letter-spacing:inherit;
+}
+.receipt37 .receipt-preview {pointer-events:none;overflow-wrap:anywhere}
+.receipt37 .receipt-value input:not(:focus) {opacity:0}
+.receipt37 .receipt-value input:focus {outline:0}
+.receipt37 .receipt-value input:focus + .receipt-preview {visibility:hidden}
+.receipt37 .income-editor-sum .receipt-unit {
+  align-self:center;
+  font-size:.62em;
+  padding-top:.35em;
+  font-weight:500;
+}
+.receipt37 .income-editor-sum .receipt-pencil {
+  display:grid;
+  place-items:center;
+  align-self:center;
+  margin-inline-start:auto;
+  width:34px;
+  height:34px;
+  flex:none;
+  border-radius:50%;
+  background:#70dec31c;
+  color:var(--positive);
+}
+.receipt37 .income-editor-sum:focus-within .receipt-pencil {
+  background:var(--positive);
+  color:#0a2724;
+}
+.receipt37 .income-editor .income-editor-sum:focus-within,
+.receipt37 .income-editor .income-editor-note:focus,
+.receipt37 .income-editor .income-editor-date .tile:focus-within {
+  outline:2px solid var(--positive);
+  outline-offset:1px;
+}
+.receipt37 .income-editor-date .tile {
+  gap:8px;
+  padding-inline:13px;
+  border-radius:22px;
+}
+.receipt37 .income-editor-date svg {color:var(--positive)}
+.receipt37 .income-editor .income-accounts button[aria-pressed=true] {
+  background:color-mix(in srgb,var(--positive) 10%,var(--surface));
+  box-shadow:inset 0 0 0 1.5px var(--positive);
+}
+.receipt37 .income-editor .income-accounts button>svg {
+  border-radius:50%;
+  width:19px;
+  height:19px;
+  padding:3px;
+  color:var(--bg);
+  background:var(--positive);
+}
+.receipt37 .receipt-note {position:relative}
+.receipt37 .income-editor-note {padding-inline-end:44px}
+.receipt37 .receipt-note>svg {position:absolute;inset-inline-end:16px;bottom:16px;pointer-events:none}
+.receipt37 .receipt-note:focus-within>svg {color:var(--positive)}

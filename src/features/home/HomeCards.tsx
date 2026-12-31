@@ -1,5 +1,5 @@
 import { usePrivateText } from "../../ui/privateText";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { CalendarCheck, ChevronRight, Share, Sparkles, X, type LucideIcon } from "../../ui/glyphs";
 import { addDays, addMonths, diffDays, parseDay, startOfMonth } from "../../lib/dates";
@@ -38,6 +38,8 @@ type FeedItem = {
  * payment worth knowing about. Each line can be hidden with ×.
  */
 export function HomeFeed() {
+  const [expanded, setExpanded] = useState(false);
+  const tasks = useData(s=>s.tasks);
   const settings = useData((s) => s.settings);
   const meta = useData((s) => s.meta);
   const txCount = useData((s) => s.transactions.length);
@@ -71,13 +73,13 @@ export function HomeFeed() {
   const brief = useMemo(() => {
     if (!settings.weekendBrief || parseDay(today).getDay() !== 5) return null;
     const sun = addDays(today,2);
-    const tasks = data.tasks.filter(t => t.due && t.due > today && t.due <= sun && !t.done);
+    const weekendTasks = tasks.filter(t => t.due && t.due > today && t.due <= sun && !t.done);
     const f = capitalForecast(data,balances,entries,today,sun);
-    const count = tr("Дел на выходных: {0}", tasks.length);
+    const count = tr("Дел на выходных: {0}", weekendTasks.length);
     if (settings.hideAmounts || f.cashMissingRates.length) return count;
     const money = (n: number) => formatMoney(n, { currency: settings.baseCurrency });
     return count + " · " + tr("Платежи до понедельника {0}, прогноз на вечер воскресенья {1}", money(f.cashObligations),money(f.cashEnd));
-  }, [today, data, settings, balances, entries]);
+  }, [today, data, settings, balances, entries, tasks]);
   if (brief) items.push({
     id:"weekend", icon: CalendarCheck, title:tr("Планы на выходные"), subtitle: brief,
     onOpen: () => nav.planner("week"),
@@ -153,14 +155,15 @@ export function HomeFeed() {
     });
   }
 
+  const preview = expanded ? items : [...items].sort((a,b)=>Number(b.id==="backup")-Number(a.id==="backup")).slice(0,1);
   return (
     <AnimatePresence initial={false}>
       {items.length > 0 && (
         <motion.div key="feed" className="mt-8" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} transition={{ duration: 0.3 }}>
-          <SectionHeader title={tr("Важное")} />
-          <div className="panel mx-4 overflow-hidden rounded-lg">
+          <SectionHeader title={tr("Важное")} action={items.length>1 ? {label: expanded ? tr("Свернуть") : tr("Все")+" · "+items.length, onClick:()=>setExpanded(!expanded)} : undefined} />
+          <div className="panel home-reminders mx-4 overflow-hidden rounded-lg">
             <AnimatePresence initial={false}>
-              {items.map((it, i) => (
+              {preview.map((it, i) => (
                 <motion.div key={it.id} layout="position" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} transition={{ duration: 0.25 }}>
                   {i > 0 && <div className="ml-[62px] h-px bg-line" />}
                   <FeedRow item={it} />
@@ -201,7 +204,7 @@ function FeedRow({ item }: { item: FeedItem }) {
           {item.action.label}
         </button>
       )}
-      <button type="button" aria-label={item.dismissLabel ?? tr("Скрыть")} onClick={item.onDismiss} className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-ink-3 active:bg-surface-press">
+      <button type="button" aria-label={item.dismissLabel ?? tr("Скрыть")} onClick={item.onDismiss} className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink-3 active:bg-surface-press">
         <X size={16} />
       </button>
     </div>

@@ -1,0 +1,101 @@
+/* The row of tools lines up with the live card, spending keys and list.
+   Use one common icon height even with multi-line or scaled captions. */
+body .account36-tools.red-account-tools {
+  display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;
+  margin-top:12px;padding:8px 5px;border-radius:22px;border:none;
+  background:var(--pane37,var(--surface));box-shadow:var(--edge37)
+}
+body .red-account-tools button {
+  min-height:68px;min-width:0;gap:7px;line-height:1.26;
+  border-radius:15px;flex-direction:column;justify-content:flex-start;
+  padding:8px 0;font-weight:600;letter-spacing:-.02em;
+  font-size:clamp(11px,calc(11.5px * var(--text-scale)),17px)
+}
+body .red-account-tools button .ard-facet {width:29px;height:29px}
+body .nf-card-pager .fin-mini-actions,body .red-account-actions {gap:12px}
+body .nf-card-pager .fin-mini-actions .fin-control,body .red-account-actions .fin-control {
+  display:flex;flex-direction:column;gap:6px;min-height:76px;text-align:center;
+  border-radius:19px;min-width:0;padding:10px 4px;line-height:1.24
+}
+body .nf-card-pager .fin-mini-actions .fin-control .ard-facet,
+body .red-account-actions .fin-control .money-mark {width:26px;height:26px}
+body .red-account-actions .fin-control {
+  background:linear-gradient(140deg,color-mix(in srgb,var(--move) 8%,transparent),transparent 80%),var(--pane37,var(--surface));
+  color:var(--ink);box-shadow:var(--edge37);font-weight:600
+}
+body .red-account-actions .fin-control span {max-width:100%;overflow-wrap:anywhere;white-space:normal}
+body .red-account-actions .fin-control:active {background:var(--surface-press)}
+body .nf-card-pager .fin-wallet-pagination button[aria-pressed=true] .card-thumb {outline-color:var(--accent-ink)}
+.red-account-date {
+  display:flex;align-items:center;gap:12px;color:var(--ink);
+  padding:4px 16px 10px;font-size:calc(15px * var(--text-scale));font-weight:620
+}
+.red-account-stats {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.red-account-pair>div,.red-account-stats>button {min-width:0;display:flex;flex-direction:column;justify-content:space-between;gap:8px;overflow-wrap:anywhere}
+body :is(.red-account-stats,.red-account-pair) .num {max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.red-type-grid {
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:12px;gap:10px
+}
+.red-type-grid button {
+  min-height:52px;padding:12px 6px;min-width:0;white-space:normal;overflow-wrap:anywhere;
+  border-radius:16px;background:var(--mist37);box-shadow:inset 0 0 0 1px var(--line)
+}
+.red-type-grid button span {min-width:0;max-width:100%;line-height:1.28;text-wrap:pretty}
+.red-type-grid button[aria-pressed=true] {
+  background:color-mix(in srgb,var(--accent) 10%,var(--surface));
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 66%,transparent)
+}
+.red-type-grid button:active {background:var(--surface-press)}
+.red-category-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
+.red-category-grid button {padding:10px 12px}
+.red-category-grid button>svg {flex:none}
+.red-budget-label {display:flex;gap:10px;align-items:center;margin-bottom:10px}
+body .red-budget .a34-hero.flow-main {
+  background:radial-gradient(ellipse 75% 100% at 100% 0%,#6a162945,transparent 90%),#11151d;
+  border-radius:24px;padding:18px 16px;box-shadow:inset 0 1px #fff2,inset 0 0 0 1px #ffffff08
+}
+body .red-budget .a34-hero .fin33-remainder {
+  color:var(--ink);border-radius:0;background:transparent;
+  margin:8px 0 0;padding:14px 0 0;border-top:1px solid #ffffff21
+}
+body .red-budget .a34-hero .fin33-remainder .num {font-size:calc(18px * var(--text-scale))}
+.red-budget .flow-pair {align-items:baseline;line-height:1.42}
+.red-budget .nf-over {margin-top:12px;margin-bottom:6px}
+.red-budget .fin33-budget.fin33-panel,.red-budget-scenario.fin33-panel {
+  background:var(--pane37,var(--surface));border:0;
+  box-shadow:var(--edge37);padding:16px;border-radius:22px
+}
+.red-budget .fin33-budget.fin33-panel {padding-bottom:6px}
+.red-budget .fin33-budget.fin33-panel[data-focus=true] {
+  box-shadow:var(--edge37),inset 0 0 0 1px color-mix(in srgb,var(--accent) 45%,transparent)
+}
+.red-budget-links,.red-category-links {display:flex;align-items:stretch;justify-content:space-between;flex-wrap:wrap;gap:6px 12px}
+.red-category-links {border-top:1px solid var(--line);margin-top:13px;padding-top:3px}
+.red-budget .fin33-link {min-height:44px;font-weight:600;color:var(--ink);gap:8px;overflow-wrap:anywhere}
+.red-budget-links .fin33-link {
+  min-height:48px;flex:1 0 auto;max-width:100%;padding:6px 12px;justify-content:center;
+  border-radius:16px;background:var(--pane37,var(--surface));box-shadow:var(--edge37)
+}
+.red-budget .a34-switch {gap:5px;padding:4px}
+.red-budget .a34-switch button {line-height:1.28}
+.red-budget .a34-switch button[aria-pressed=true] {background:var(--ink);color:var(--ink-inverse)}
+@media (min-width:730px) {
+  body .red-account-tools button {flex-direction:row;justify-content:center;font-size:calc(13px * var(--text-scale))}
+}
+@media (max-width:365px) {
+  body .nf-card-pager .fin-mini-actions,body .red-account-actions {gap:8px}
+  .red-type-grid:not(.red-category-grid) {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:729px) {
+  body:is([data-text=l],[data-text=xl]) .account36-tools.red-account-tools {grid-template-columns:repeat(6,minmax(0,1fr));padding:8px;gap:8px}
+  body:is([data-text=l],[data-text=xl]) .red-account-tools button {grid-column:span 2}
+  body:is([data-text=l],[data-text=xl]) .red-account-tools button:nth-child(n+4) {grid-column:span 3}
+  body:is([data-text=l],[data-text=xl]) .red-type-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
+  body:is([data-text=l],[data-text=xl]) :is(.red-account-stats,.red-account-pair,.red-category-grid) {grid-template-columns:1fr}
+}
+@media (max-width:365px) {
+  body .account36-tools.red-account-tools {grid-template-columns:repeat(6,minmax(0,1fr))}
+  body .red-account-tools button {grid-column:span 2}
+  body .red-account-tools button:nth-child(n+4) {grid-column:span 3}
+  .red-account-stats {grid-template-columns:1fr}
+}
